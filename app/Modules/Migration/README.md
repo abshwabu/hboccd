@@ -1,17 +1,38 @@
-# Migration Module
+# Migration Module (Import Framework)
 
 ## Responsibility
 
-Owns the Migration domain within Haji Buno OCCD ERP.
+Owns the reusable Excel (`.xlsx`) and CSV import framework used across the ERP for initial data loading and master updates (`import_runs`, `import_errors`, `ImportDefinition`, `ImportRegistry`, `ImportRunnerService`, chunked transactional queue jobs, and the Filament `Imports` page).
 
-## Structure
+## Tables
 
-- `MigrationServiceProvider.php` — Module bindings and event listeners.
-- `routes.php` — Module HTTP routes (loaded by `App\Providers\ModuleServiceProvider`).
-- `Database/Migrations/` — Module database migrations.
-- `Database/Seeders/` — Module database seeders.
-- `Tests/` — Module Pest tests.
+| Table | Purpose |
+| --- | --- |
+| `import_runs` | Audit trail of every `dry_run` and `commit` run (`type`, `file_path`, `mode`, `status`, row counts, `started_by`, `finished_at`, `summary` JSON) |
+| `import_errors` | Per-row validation errors and data-quality warnings (`run_id`, `row_number`, `column`, `severity`, `message`, `raw` JSON) |
+
+## Contracts, DTOs & Services
+
+- `App\Modules\Migration\Contracts\ImportDefinition` — abstract base class (`type`, `label`, `headers`, `sampleRow`, `rules`, `naturalKey`, `rowToModel`, `dataQualityChecks`, `reconcile`).
+- `App\Modules\Migration\Contracts\ImportRegistryContract` / `ImportRegistry` — modules register their own `ImportDefinition` instances during `boot()`.
+- `App\Modules\Migration\Contracts\ImportRunnerContract` / `ImportRunnerService` — `dryRun()`, `commit()`, `exportTemplateCsv()`, `exportTemplateXlsx()`, `exportErrorsCsv()`.
+- `ProcessImportChunkJob` — executes each chunk inside a `DB::transaction()` so a failing chunk rolls back cleanly without corrupting other chunks.
+
+## Registered Importers (Module 03)
+
+- **Catalog**: `catalog.products` (with blank status/weight, Coke Zero master-vs-computed price tolerance, and missing empty-case SKU checks), `catalog.price_components`, `catalog.price_lists`, `catalog.returnables`.
+- **Parties**: `parties.customers` (with credit limits, tiers & credit-limit total reconciliation), `parties.suppliers`, `parties.banks_accounts`, `parties.routes`, `parties.reason_codes`.
+
+## Filament Screen & Routes
+
+- `ImportsPage` (`/admin/imports`, Administration group) — upload `.xlsx`/`.csv`, download templates, inspect run history and per-run errors/warnings.
+- `GET /admin/imports/templates/{type}?format=csv|xlsx`
+- `GET /admin/imports/runs/{run}/errors.csv`
+
+## Permissions
+
+- `migration.imports.{view,create,post}`
 
 ## Cross-Module Communication
 
-Other modules may interact with `Migration` only through classes under `Contracts/`, `DTOs/`, and `Events/`.
+Other modules register importers through `App\Modules\Migration\Contracts\ImportRegistryContract` and extend `App\Modules\Migration\Contracts\ImportDefinition`.

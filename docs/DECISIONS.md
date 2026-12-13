@@ -247,3 +247,11 @@
    - `suppliers`, `supplier_plants`, `banks`, and `reason_codes` are global company masters, while `bank_accounts`, `routes`, and `outlets` are branch-scoped via `BelongsToBranch`.
    - `PartiesReferenceSeeder` idempotently seeds `East Africa Bottling S.C.` (`bottler`) with 4 bottling plants, `Commercial Bank of Oromia` and `Awash Bank` (per Decision D11), and all required `stock_count` (`A`–`G`), `short_pick` (`S`, `D`, `L`, `O`), `adjustment`, and `loss` reason codes.
    - Added granular `parties.banks.*`, `parties.routes.*`, and `parties.reason_codes.*` permissions in `RolesAndPermissionsSeeder` and dedicated Filament maintenance screens (`SupplierResource`, `BankResource`, `RouteResource`, `ReasonCodeResource`).
+
+### 2026-12-13 — Module 03, Task 3: Import Framework
+
+1. **Reusable Cross-Module Import Engine (`app/Modules/Migration`)**
+   - `Migration` owns `import_runs`, `import_errors`, `ImportDefinition`, `ImportRegistryContract`, `ImportRunnerContract`, `SpreadsheetReader` (via PhpSpreadsheet for `.xlsx` and `.csv`), `ProcessImportChunkJob`, and the Filament `ImportsPage` (`/admin/imports`).
+   - Domain modules (`Catalog`, `Parties`, and later `Warehouse`, `Empties`, `Finance`, `Hr`) register their own `ImportDefinition` implementations via `ImportRegistryContract` during `boot()`, preserving strict modular monolith boundaries.
+   - `dryRun()` validates every row and executes `dataQualityChecks()` without modifying any business table; `commit()` runs chunked transactional jobs (`ProcessImportChunkJob`) so a failed chunk rolls back cleanly and is logged while valid chunks commit, and every `rowToModel()` performs an idempotent natural-key upsert so re-running a file is safe.
+   - `ProductsImportDefinition` implements source-data quality checks for blank `status`/`weight_kg`, master-vs-computed landed/shelf price mismatches beyond `price_difference_tolerance` (reporting both values, e.g. Coke Zero 300ml `682.04` vs `613.04`), and missing referenced `empty_case_code` SKUs.
