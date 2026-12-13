@@ -9,6 +9,7 @@ use App\Modules\Core\Contracts\ApprovalServiceContract;
 use App\Modules\Core\Contracts\BranchContextContract;
 use App\Modules\Core\Contracts\DocumentNumberContract;
 use App\Modules\Core\Contracts\ReversalApprovalCheckerContract;
+use App\Modules\Core\Contracts\SeparationOfDutiesContract;
 use App\Modules\Core\Contracts\SettingsContract;
 use App\Modules\Core\Database\Seeders\RolesAndPermissionsSeeder;
 use App\Modules\Core\Database\Seeders\SettingsSeeder;
@@ -25,6 +26,7 @@ use App\Modules\Core\Services\DefaultReversalApprovalChecker;
 use App\Modules\Core\Services\DocumentGapDetector;
 use App\Modules\Core\Services\DocumentNumberService;
 use App\Modules\Core\Services\PasswordPolicy;
+use App\Modules\Core\Services\SeparationOfDutiesService;
 use App\Modules\Core\Services\SettingsService;
 use App\Modules\Core\Services\TotpService;
 use Illuminate\Support\Facades\Gate;
@@ -51,6 +53,8 @@ class CoreServiceProvider extends ServiceProvider
         $this->app->alias(DefaultReversalApprovalChecker::class, ReversalApprovalCheckerContract::class);
         $this->app->singleton(ApprovalService::class);
         $this->app->alias(ApprovalService::class, ApprovalServiceContract::class);
+        $this->app->singleton(SeparationOfDutiesService::class);
+        $this->app->alias(SeparationOfDutiesService::class, SeparationOfDutiesContract::class);
         $this->app->singleton(TotpService::class);
         $this->app->singleton(AuthService::class);
     }

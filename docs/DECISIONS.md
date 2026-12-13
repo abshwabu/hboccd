@@ -178,3 +178,10 @@
    - `Approvals::request($document, $value)` creates an `ApprovalRequest` and ordered `ApprovalStep` rows and notifies active users holding step 1's role on that branch (excluding the requester). `Approvals::approve($step, $user, $comment)` enforces sequence order, branch role membership, and SoD (requester cannot self-approve), notifies the next step's role, and marks the request `approved` when all steps complete.
    - `PostableDocument::post()` automatically calls `ApprovalServiceContract::assertApprovedForPosting($this)`, throwing `ApprovalRequiredException` if a document has a pending or rejected approval request.
    - `ApprovalRuleResource` (`/admin/approval-rules`) provides the back-office UI under `Administration`, gated by `ApprovalRulePolicy` (`core.approval_rules.*`).
+
+### 2026-12-13 — Module 01, Task 7: Separation-of-Duties Engine
+
+1. **Strict 10-Rule SoD Engine (`config/sod.php`)**
+   - `document_actions` is an append-only ledger linking related documents (e.g., PO -> GRN -> Supplier Invoice -> Payment) via `chain_key`.
+   - `App\Modules\Core\Contracts\SodActions` exposes all canonical action key constants under `Contracts/` so every module can call `SeparationOfDuties::assert()` / `assertAndRecord()` without violating module boundaries.
+   - All 10 SoD rules are enforced in code (`SeparationOfDutiesService`) with **no manager override** (even `Owner/General Manager` receives `SodViolation`), including Rule 2's narrow GM-approved unordered-receipt exception, Rule 3's Finance role block on GRN/stock posting, and Rule 5's picker-never-sole-counter check.

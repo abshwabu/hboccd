@@ -14,6 +14,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `document_sequences` (`branch_id`, `type`, `prefix`, `next_number`, `padding`) and `document_numbers` (issued number ledger for gap auditing).
 - `document_reversals` (append-only linked reversal records with `reason`, `reversed_by`, `approved_by`, `reversed_at`).
 - `approval_rules`, `approval_requests`, `approval_steps` (multi-step value-tiered approval engine).
+- `document_actions` (append-only ledger linking related documents by `chain_key` for Separation-of-Duties enforcement).
 
 ## Services & Contracts
 
@@ -28,6 +29,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `App\Modules\Core\Contracts\DocumentNumberContract` / `DocumentNumberService` / `DocumentNumber::next(type, branchId)` — transactional row-locked numbering (`SHA-PO-000123`), `DocumentGapDetector`, and `php artisan core:document-gaps`.
 - `App\Support\Concerns\PostableDocument` & `App\Modules\Core\Contracts\ReversalApprovalCheckerContract` (`DefaultReversalApprovalChecker`) — `draft`/`posted`/`reversed` lifecycle, model update/delete immutability guard (`ImmutableDocumentException`), permission-gated `reverse(reason, user, approver)`, and post-commit `DocumentPosted` / `DocumentReversed` events.
 - `App\Modules\Core\Contracts\ApprovalServiceContract` / `ApprovalService` / `Approvals::request(...)`, `approve(...)`, `reject(...)` — sequential role-based approval workflow with next-approver notifications (`ApprovalStepAssignedNotification`), post-commit `ApprovalRequested` / `ApprovalCompleted` events, and automatic posting gate inside `PostableDocument::post()`.
+- `App\Modules\Core\Contracts\SeparationOfDutiesContract` / `SodActions` / `SeparationOfDuties::assert(user, actionKey, chainKey)` (`config/sod.php`) — enforces all 10 Separation-of-Duties rules with zero manager override (`SodViolation`).
 - `App\Modules\Core\Http\Middleware\ApplyBranchAndSessionPolicy` — resolves branch context and enforces idle session timeout from `session_timeout_minutes` setting.
 
 ## Filament Screens
