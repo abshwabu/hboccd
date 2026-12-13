@@ -255,3 +255,10 @@
    - Domain modules (`Catalog`, `Parties`, and later `Warehouse`, `Empties`, `Finance`, `Hr`) register their own `ImportDefinition` implementations via `ImportRegistryContract` during `boot()`, preserving strict modular monolith boundaries.
    - `dryRun()` validates every row and executes `dataQualityChecks()` without modifying any business table; `commit()` runs chunked transactional jobs (`ProcessImportChunkJob`) so a failed chunk rolls back cleanly and is logged while valid chunks commit, and every `rowToModel()` performs an idempotent natural-key upsert so re-running a file is safe.
    - `ProductsImportDefinition` implements source-data quality checks for blank `status`/`weight_kg`, master-vs-computed landed/shelf price mismatches beyond `price_difference_tolerance` (reporting both values, e.g. Coke Zero 300ml `682.04` vs `613.04`), and missing referenced `empty_case_code` SKUs.
+
+### 2026-12-13 — Module 03, Task 4: Tests, Acceptance & Wrap-Up
+
+1. **Customer Activation SoD & Sales Eligibility Contract**
+   - Added `customers.created_by` (auto-populated from `auth()->id()` on create) so `CustomerAccountService::activateAccount()` enforces that the activating manager differs from the user who opened/proposed the account.
+   - Exposed `canBeInvoiced(Customer)`, `assertCanBeInvoiced(Customer)`, and `activeCollectors(Customer)` on `CustomerAccountServiceContract` for Module 09 (`Sales`) and warehouse collection verification.
+   - Verified end-to-end Excel (`.xlsx`) 100-row dry-run/commit/idempotent re-import, `682.04` vs `613.04` price-mismatch & blank-status detection, branch isolation for customers & bank accounts, active-only collectors, and runtime registration of third-party module importers in `PartiesAcceptanceTest`.

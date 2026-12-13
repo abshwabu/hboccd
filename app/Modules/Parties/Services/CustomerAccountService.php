@@ -8,6 +8,7 @@ use App\Modules\Core\Contracts\SeparationOfDutiesContract;
 use App\Modules\Core\Contracts\SodActions;
 use App\Modules\Parties\Contracts\CustomerAccountServiceContract;
 use App\Modules\Parties\DTOs\CustomerTermsDTO;
+use App\Modules\Parties\Models\AuthorisedCollector;
 use App\Modules\Parties\Models\Customer;
 use App\Modules\Parties\Models\CustomerTermChange;
 use App\Support\Rounding;
@@ -17,6 +18,7 @@ use Carbon\CarbonInterface;
 use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -42,6 +44,10 @@ class CustomerAccountService implements CustomerAccountServiceContract
 
         if (! $customer->isPending()) {
             throw new DomainException("Only pending customers can be activated (current status: {$customer->status}).");
+        }
+
+        if ($customer->created_by !== null && $customer->created_by === $manager->id) {
+            throw new AuthorizationException('SoD violation: the user who proposed or opened this customer account cannot activate it.');
         }
 
         $roundedLimit = $this->validateTerms($creditLimit, $termsDays, $priceTierId);
@@ -229,6 +235,26 @@ class CustomerAccountService implements CustomerAccountServiceContract
             priceTierId: $priceTierId,
             tierCode: $tierCode,
         );
+    }
+
+    public function canBeInvoiced(Customer $customer): bool
+    {
+        return $customer->isActive();
+    }
+
+    public function assertCanBeInvoiced(Customer $customer): void
+    {
+        if (! $this->canBeInvoiced($customer)) {
+            throw new DomainException("Customer [{$customer->code}] cannot be invoiced while status is [{$customer->status}].");
+        }
+    }
+
+    /**
+     * @return Collection<int, AuthorisedCollector>
+     */
+    public function activeCollectors(Customer $customer): Collection
+    {
+        return $customer->activeCollectors()->orderBy('name')->get();
     }
 
     private function validateTerms(string $creditLimit, int $termsDays, ?int $priceTierId): BigDecimal

@@ -25,9 +25,16 @@ Owns customers, authorised collectors, customer vehicles, effective-dated credit
 - `WalkInParty` DTO (`App\Modules\Parties\DTOs\WalkInParty`) — counter walk-in value object (`id_number` required, `name` optional; `hasCredit()` and `hasBalance()` always `false`).
 - `CustomerTermsDTO` — effective-dated `creditLimit`, `termsDays`, `priceTierId`, and `tierCode`.
 - `CustomerAccountServiceContract` / `CustomerAccountService`:
-  - `activateAccount(...)` — manager activates a `pending` customer and sets initial limit, terms, and tier.
+  - `activateAccount(...)` — manager activates a `pending` customer (must differ from `created_by` proposer) and sets initial limit, terms, and tier.
   - `proposeTermChange(...)` / `approveTermChange(...)` / `rejectTermChange(...)` — effective-dated limit/tier change workflow enforcing SoD Rule 10 (proposer cannot approve).
   - `effectiveTerms($customer, $date)` — returns the approved terms effective on `$date`.
+  - `canBeInvoiced($customer)` / `assertCanBeInvoiced($customer)` — contract exposed for Module 09 (`Sales`) blocking invoices to `pending`, `blocked`, or `closed` customers.
+  - `activeCollectors($customer)` — returns only active authorised collectors (`is_active = true`).
+
+## Events & Settings Keys
+
+- Mutations on customers, collectors, vehicles, term changes, suppliers, banks, routes, and reason codes are audited via `Auditable` and SoD actions recorded in `document_actions` (`SodActions::CREDIT_LIMIT_PROPOSE/APPROVE`, `SodActions::PRICE_CHANGE_PROPOSE/APPROVE`).
+- No module-specific settings keys yet (consumes Core branch context and access permissions).
 
 ## Filament Screens & Seeders
 

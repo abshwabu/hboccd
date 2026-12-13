@@ -29,9 +29,11 @@ Owns the reusable Excel (`.xlsx`) and CSV import framework used across the ERP f
 - `GET /admin/imports/templates/{type}?format=csv|xlsx`
 - `GET /admin/imports/runs/{run}/errors.csv`
 
-## Permissions
+## Permissions & Settings Keys
 
-- `migration.imports.{view,create,post}`
+- Permissions: `migration.imports.{view,create,post}`
+- Settings keys consumed by `catalog.products` importer: `price_difference_tolerance` (fallback `0.01`), `vat_rate` (fallback `15`).
+- Events: `ImportRun` mutations are audited via `Auditable`.
 
 ## Cross-Module Communication
 

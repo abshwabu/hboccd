@@ -28,6 +28,7 @@ use InvalidArgumentException;
  * @property int $terms_days
  * @property CarbonInterface|null $credit_blocked_at
  * @property string|null $notes
+ * @property int|null $created_by
  * @property CarbonInterface|null $archived_at
  */
 class Customer extends Model
@@ -87,6 +88,7 @@ class Customer extends Model
         'terms_days',
         'credit_blocked_at',
         'notes',
+        'created_by',
     ];
 
     protected function casts(): array
@@ -101,6 +103,12 @@ class Customer extends Model
 
     protected static function booted(): void
     {
+        static::creating(static function (self $customer): void {
+            if ($customer->created_by === null && is_numeric(auth()->id())) {
+                $customer->created_by = (int) auth()->id();
+            }
+        });
+
         static::saving(static function (self $customer): void {
             if (! in_array($customer->type, self::TYPES, true)) {
                 throw new InvalidArgumentException(
@@ -136,6 +144,14 @@ class Customer extends Model
     public function authorisedCollectors(): HasMany
     {
         return $this->hasMany(AuthorisedCollector::class);
+    }
+
+    /**
+     * @return HasMany<AuthorisedCollector, $this>
+     */
+    public function activeCollectors(): HasMany
+    {
+        return $this->hasMany(AuthorisedCollector::class)->where('is_active', true);
     }
 
     /**
