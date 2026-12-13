@@ -1,6 +1,39 @@
 # Architectural Decisions & Assumptions
 
-## 2026-12-13 — Module 00, Task 1: Application Setup
+## Core Architectural Decisions
+
+- **D1 — Branch Separation**: Shashemene and Kofele operate with fully separate operational, inventory, customer, empties, and financial data. Every transactional table includes `branch_id` and is protected by the `BelongsToBranch` scope. Cross-branch visibility is restricted to authorized head-office roles via explicit branch switching and consolidated reports.
+- **D2 — All Modules in Scope**: The ERP is structured as a 16-module modular monolith under `app/Modules/`: `Core`, `Catalog`, `Parties`, `Warehouse`, `Purchasing`, `Receiving`, `Empties`, `Sales`, `Van`, `Credit`, `Finance`, `Hr`, `Fleet`, `Reporting`, `Documents`, and `Migration`. Modules communicate only through provider-owned `Contracts`, `DTOs`, and post-commit `Events`.
+- **D4 — Excise and Service Charge Rules**: Bottler invoices follow the exact Ethiopian OCCD tax and charge formula, with each line/component rounded half-up to 2 decimal places (`App\Support\Rounding::money()`):
+  - `A = sum(qty × unit_price)`
+  - `B = 25% × A` (soft drinks excise)
+  - `C = 10% × A` (carbonated mineral water excise)
+  - `D = sum(qty × fixed_service_charge_per_case)` (no excise applied to `D`)
+  - `E = A + B + C + D`
+  - `F = 15% × E` (VAT)
+  - `G = E + F`
+  - `H = 3% × (A + D)` (withholding tax)
+  - `Payable = G - H`
+- **D11 — Bank-Only Non-Cash Electronic Payments**: Accepted payment methods are `cash`, `bank` (requiring bank name and transaction reference number), `cheque`, `prepaid`, and `credit`. Mobile money is explicitly out of scope.
+- **D13 — Van Quantity Model**: Van salesmen do not record individual customer sales in the system. End-of-day van settlement derives sold quantities strictly from `load + top-ups - breakage - physical return count`, valued against the active van price list.
+- **D16 — MySQL 8 and Web-App Van (Field PWA)**: MySQL 8 (`utf8mb4`) is the single transactional database. Field and van workflows run in an installable, offline-first Vue 3 + Pinia + Dexie PWA served at `/field` (syncing via `/api/field/v1/sync`) rather than a native mobile app.
+- **D19 — Strict Separation of Duties (SoD)**: Separation of duties is enforced in application code via a dedicated SoD service—not by policy alone. The user who creates a controlled document cannot approve or post it.
+
+## Key Assumptions
+
+- **A1 — Branch Visibility**: Standard branch operators can view and transact only within their assigned branch. Multi-branch/head-office users switch active branch context explicitly in the top bar and view cross-branch totals only in Reporting.
+- **A2 — Quantity Tiers**: Customer pricing and volume discounts may vary by quantity tiers and customer segments, configured as effective-dated pricing rules rather than hardcoded logic.
+- **A4 — Single Van Price List**: Each branch uses a single active van-sale price list effective on the settlement date rather than separate price lists per van.
+- **A5 — Deposit Settings**: Returnable bottle and crate deposit amounts are stored as effective-dated settings so rate changes from the bottler take effect without code deployments or retroactive distortion of posted documents.
+- **A7 — 4-Decimal Bottler Unit Prices**: Bottler unit prices are stored at `DECIMAL(18,4)` and rounded half-up via `App\Support\Rounding::unitPrice()`, while invoice subtotals, taxes, and payables are `DECIMAL(18,2)` via `Rounding::money()`. Floats are prohibited.
+- **A8 — Stack**: PHP 8.3+, Laravel, MySQL 8 (`utf8mb4`), Filament v3 back office (`/admin`), Vue 3 + Pinia + `vue-router` + Dexie + `vite-plugin-pwa` field app (`/field`), Sanctum, Pest (with Laravel & Arch plugins), Pint, and Larastan (level 6).
+- **A12 — Bank Payment Confirmation**: Bank transfers must capture both the bank name and transaction reference number and require confirmation/verification before stock release or customer balance clearance.
+
+---
+
+## Implementation Decision Log
+
+### 2026-12-13 — Module 00, Task 1: Application Setup
 
 1. **Laravel & PHP Version Alignment**
    - `composer.json` requires `php: ^8.3` and installs `laravel/framework: ^13.17`.
@@ -25,7 +58,7 @@
    - Health endpoint `/up` is enabled in `bootstrap/app.php`.
    - Baseline maintenance tasks (`queue:prune-batches`, `sanctum:prune-expired`, `model:prune`, and local-only `telescope:prune`) are registered in `routes/console.php`.
 
-## 2026-12-13 — Module 00, Task 2: Module Skeleton
+### 2026-12-13 — Module 00, Task 2: Module Skeleton
 
 1. **Module Loading & Ordering**
    - `config/modules.php` defines the ordered list of all 16 enabled modules (`Core`, `Catalog`, `Parties`, `Warehouse`, `Purchasing`, `Receiving`, `Empties`, `Sales`, `Van`, `Credit`, `Finance`, `Hr`, `Fleet`, `Reporting`, `Documents`, `Migration`) and uses `dirname(__DIR__).'/app/Modules'` for `path` so the config file can also be required directly by Pest architecture tests before the Laravel container boots.
@@ -35,7 +68,7 @@
    - `phpunit.xml` includes `tests/Arch` (`Arch` testsuite) and `app/Modules/*/Tests` (`Modules` testsuite), and `tests/Pest.php` binds `Tests\TestCase` and `RefreshDatabase` to module test directories.
    - `tests/Arch/ModuleBoundariesTest.php` enforces that no module may import another module's `Models` or `Services` namespaces; cross-module interaction is permitted via `Contracts`, `DTOs`, and `Events`.
 
-## 2026-12-13 — Module 00, Task 3: Shared Kernel (`app/Support`)
+### 2026-12-13 — Module 00, Task 3: Shared Kernel (`app/Support`)
 
 1. **No-Float Money & Rounding**
    - `App\Support\Rounding` and `App\Support\Money` accept only `BigDecimal|int|string` (no `float`), enforcing `RoundingMode::HalfUp` at scale 2 for ETB money and scale 4 for bottler unit prices.
@@ -46,9 +79,9 @@
 
 3. **DomainEvent & BaseModel Traits**
    - `App\Support\DomainEvent` implements `Illuminate\Contracts\Events\ShouldDispatchAfterCommit` and captures `id` (UUID), `occurred_at` (`Africa/Addis_Ababa`), `branch_id`, `user_id`, `source_type`, and `source_id`.
-   - `App\Support\Concerns\{BelongsToBranch, Auditable, PostableDocument}` ship with documented, unit-test-ready method signatures and safe defaults; global branch scoping, audit ledger recording, and posting immutability guards will be wired in Module 01 (`Core`).
+   - `App\Support\Concerns\{BelongsToBranch, Auditable, PostableDocument}` ship with documented, unit-test-ready method signatures and safe defaults, composed into `App\Support\BaseDocument`; global branch scoping, audit ledger recording, and posting immutability guards will be wired in Module 01 (`Core`).
 
-## 2026-12-13 — Module 00, Task 4: Back-Office Shell (Filament)
+### 2026-12-13 — Module 00, Task 4: Back-Office Shell (Filament)
 
 1. **Admin Panel Configuration**
    - `App\Providers\Filament\AdminPanelProvider` registers the default Filament v3 panel `admin` at `/admin` with brand name `Haji Buno OCCD ERP`, `Color::Red` primary + `Color::Slate` gray palette, collapsible desktop sidebar, and global search disabled (`globalSearch(false)`).
@@ -58,10 +91,10 @@
 2. **Top-Bar Branch Switcher Slot**
    - Registered via `PanelsRenderHook::USER_MENU_BEFORE` rendering `resources/views/filament/topbar-branch-switcher-slot.blade.php` (`data-slot="branch-switcher"`), reserving space in the top bar for Module 01's interactive branch switcher.
 
-## 2026-12-13 — Module 00, Task 5: Field PWA Shell
+### 2026-12-13 — Module 00, Task 5: Field PWA Shell
 
 1. **Field PWA Architecture**
-   - Mounted at `/field/{any?}` via [resources/views/field.blade.php](resources/views/field.blade.php) and built from `resources/field/` using Vue 3, Pinia, `vue-router` (HTML5 history rooted at `/field`), Dexie (`hboccd_field` IndexedDB), Tailwind CSS v4, and `vite-plugin-pwa`.
+   - Mounted at `/field/{any?}` via `resources/views/field.blade.php` and built from `resources/field/` using Vue 3, Pinia, `vue-router` (HTML5 history rooted at `/field`), Dexie (`hboccd_field` IndexedDB), Tailwind CSS v4, and `vite-plugin-pwa`.
    - `OfflineQueue` stores queued commands (`uuid`, `type`, `payload`, `createdAt`, `attempts`, `status`, `nextRetryAt`, `lastError`) in IndexedDB and syncs against `POST /api/field/v1/sync` with exponential backoff (`min(60s, 2s * 2^attempts)`).
    - `CameraCapture.vue` resizes captured photos to max 1280px and compresses them to JPEG (quality `0.72`) on an offscreen `<canvas>` before upload.
 
@@ -70,7 +103,7 @@
    - `App\Field\Services\FieldCommandRegistry` allows later modules to register domain command handlers implementing `App\Field\Contracts\FieldCommandHandler`; ships with a built-in `ping` handler (`PingCommandHandler`) for end-to-end sync verification without TODO stubs.
    - `POST /api/field/v1/auth/login`, `GET /api/field/v1/auth/me`, and `POST /api/field/v1/auth/logout` authenticate field devices via Sanctum personal access tokens.
 
-## 2026-12-13 — Module 00, Task 6: Quality Tooling
+### 2026-12-13 — Module 00, Task 6: Quality Tooling
 
 1. **Structured JSON Logging & Request Correlation**
    - `App\Http\Middleware\AssignRequestId` is prepended globally in `bootstrap/app.php`, reading a validated incoming `X-Request-Id` header or generating a UUID, adding `request_id` (alongside `http_method` and `http_path`) to Laravel `Context`, and echoing `X-Request-Id` on every response.
@@ -82,3 +115,10 @@
 3. **CI & MySQL Test Execution**
    - `.github/workflows/ci.yml` runs three jobs on PHP 8.3: `lint` (`composer lint`), `analyse` (`composer analyse` at Larastan level 6), and `test` (`composer test` against a `mysql:8.0` service with `utf8mb4` and `Africa/Addis_Ababa`, with `RefreshDatabase` running each test inside a rolled-back transaction).
    - `phpunit.xml` keeps non-forced SQLite `:memory:` defaults so local `composer test` runs fast without a MySQL daemon, while `DB_CONNECTION=mysql` in CI (or locally) switches Pest to MySQL 8 seamlessly.
+
+### 2026-12-13 — Module 00, Task 7: Documentation
+
+1. **Baseline Documentation Structure**
+   - `README.md` provides a 5-command Docker setup and module/tooling reference.
+   - `docs/ARCHITECTURE.md` documents the 16-module layout, provider-owned Contracts/DTOs/Events boundaries, `app/Support` shared kernel, and the `/field` offline sync pipeline.
+   - `docs/DECISIONS.md` consolidates the core project decisions (`D1`, `D2`, `D4`, `D11`, `D13`, `D16`, `D19`) and assumptions (`A1`, `A2`, `A4`, `A5`, `A7`, `A8`, `A12`) alongside the chronological implementation log.
