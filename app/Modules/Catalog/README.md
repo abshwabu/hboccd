@@ -20,6 +20,14 @@ Owns the product master data, excise classes & effective-dated rates, bottler pr
 | `price_lists` | Selling price lists (`standard`, `van`, `tier` with optional `tier_code`) |
 | `price_list_items` | Effective-dated `price_pre_vat` (`DECIMAL(18,4)`) by `min_qty_cases` with `proposed_by`/`approved_by` |
 
+## Services, Contracts & DTOs
+
+- `LandedCostCalculatorContract` / `LandedCostCalculator::forProduct($product, $date)` -> `LandedCostDTO` (`bottlerPrice`, `excise`, `serviceCharge`, `costExVat`, `vat`, `shelfPriceInclVat`).
+- `SupplierInvoiceCalculatorContract` / `SupplierInvoiceCalculator::calculate($lines, $options)` -> `SupplierInvoiceResult` reproducing the exact Ethiopian OCCD `A`–`H` + `payable` formula with half-up rounding, bottler line total overrides, and difference reporting.
+- `PriceResolverContract` / `PriceResolver::resolve($product, $customer, $qtyCases, $channel, $date)` -> `ResolvedPriceDTO` (priority: `van` list for van channel; otherwise customer fixed tier > standard quantity tier > standard base price; flags below-cost prices; clamps net price >= 0).
+- `DepositResolverContract` / `DepositResolver::forCase($product, $date)` -> `DepositBreakdownDTO` summing linked returnable deposits (e.g. 24 bottles + 1 crate) with `inclusive`, `exclusive`, or `none` VAT treatment.
+- `PromotionApplier` contract with `NoOpPromotionApplier` default (implemented by Module 12).
+
 ## Cross-Module Communication
 
 Other modules interact with `Catalog` only through `Contracts/`, `DTOs/`, and `Events/`.

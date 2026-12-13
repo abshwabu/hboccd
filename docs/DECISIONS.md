@@ -212,3 +212,10 @@
    - `ReturnableLink::saving()` enforces that non-returnable products (e.g. PET with `is_returnable = false`) cannot have returnable links.
    - `ExciseClassSeeder` idempotently seeds `SOFT_DRINK` (`25%`), `CARBONATED_WATER` (`10%`), and `NONE` (`0%`) effective `2020-01-01`.
    - `ProductBranchLevel` uses `BelongsToBranch` and references `branches(id)` via FK without importing `Core\Models\Branch`, preserving strict modular monolith boundaries.
+
+### 2026-12-13 — Module 02, Task 2: Calculation Services & Contracts
+
+1. **Exact Half-Up Arithmetic (`brick/math`, Zero Floats)**
+   - `LandedCostCalculator`, `SupplierInvoiceCalculator`, `PriceResolver`, and `DepositResolver` use `Brick\Math\BigDecimal` and `App\Support\Rounding` exclusively (no PHP floats).
+   - `SupplierInvoiceCalculator` computes `A` from line totals (honouring supplied `bottlerLineTotal` and recording line variance), groups `A` by excise class (`SOFT_DRINK` 25% -> `B`, `CARBONATED_WATER` 10% -> `C`), sums fixed per-case service charges (`D`, no excise), sums rounded parts into `E`, computes `F = 15% * E` from rounded `E`, `G = E + F`, `H = 3% * (A + D)`, and `payable = G - H`.
+   - `PriceResolver` enforces channel & tier precedence (`van` channel -> van list; standard channel -> customer fixed tier > quantity tier > standard base), delegates promotional discounts to `PromotionApplier` (`NoOpPromotionApplier` default), prevents negative prices, and flags below-cost prices.
