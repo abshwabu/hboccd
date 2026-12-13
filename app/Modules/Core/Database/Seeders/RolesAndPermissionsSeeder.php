@@ -39,7 +39,7 @@ class RolesAndPermissionsSeeder extends Seeder
         PermissionRegistry::register('core', ['downtime'], ['backdate']);
         PermissionRegistry::register('catalog', ['products', 'price_lists'], ['view', 'create', 'edit', 'approve', 'export', 'view_cost']);
         PermissionRegistry::register('parties', ['customers'], ['view', 'create', 'edit', 'approve', 'export', 'view_pii']);
-        PermissionRegistry::register('parties', ['suppliers'], ['view', 'create', 'edit', 'export']);
+        PermissionRegistry::register('parties', ['suppliers', 'banks', 'routes', 'reason_codes'], ['view', 'create', 'edit', 'export']);
         PermissionRegistry::register('warehouse', ['stock', 'transfers', 'counts'], ['view', 'create', 'edit', 'approve', 'post', 'reverse', 'export', 'view_cost']);
         PermissionRegistry::register('purchasing', ['purchase_orders', 'bottler_invoices'], ['view', 'create', 'edit', 'approve', 'post', 'reverse', 'export', 'view_cost']);
         PermissionRegistry::register('receiving', ['goods_receipts'], ['view', 'create', 'edit', 'approve', 'post', 'reverse', 'export']);
@@ -65,7 +65,7 @@ class RolesAndPermissionsSeeder extends Seeder
         $rolePermissions = [
             'Owner/General Manager' => $allPermissions,
             'System Administrator' => $this->filterByPrefix($allPermissions, ['core.', 'migration.', 'documents.']),
-            'Operations Manager' => $this->filterByPrefix($allPermissions, ['warehouse.', 'purchasing.', 'receiving.', 'empties.', 'sales.', 'van.', 'fleet.', 'reporting.', 'documents.']),
+            'Operations Manager' => array_merge($this->filterByPrefix($allPermissions, ['warehouse.', 'purchasing.', 'receiving.', 'empties.', 'sales.', 'van.', 'fleet.', 'reporting.', 'documents.']), ['parties.suppliers.view', 'parties.routes.view', 'parties.routes.create', 'parties.routes.edit', 'parties.reason_codes.view', 'parties.reason_codes.create', 'parties.reason_codes.edit']),
             'Sales Manager' => $this->filterByPrefix($allPermissions, ['catalog.', 'parties.', 'sales.', 'van.', 'credit.', 'reporting.', 'documents.']),
             'Warehouse Manager/Supervisor' => $this->filterByPrefix($allPermissions, ['warehouse.', 'receiving.', 'empties.', 'van.loads.', 'documents.']),
             'Storekeeper' => ['warehouse.stock.view', 'warehouse.transfers.view', 'warehouse.transfers.create', 'warehouse.counts.view', 'warehouse.counts.create', 'receiving.goods_receipts.view', 'receiving.goods_receipts.create', 'van.loads.view', 'van.loads.create'],
@@ -75,7 +75,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'Salesman/Van driver' => ['van.loads.view', 'van.settlements.view', 'parties.customers.view', 'catalog.products.view', 'documents.prints.view'],
             'Dispatcher' => ['sales.orders.view', 'van.loads.view', 'van.loads.create', 'fleet.vehicles.view', 'documents.prints.view'],
             'Security Officer' => ['receiving.goods_receipts.view', 'van.loads.view', 'sales.invoices.view', 'documents.prints.view'],
-            'Finance/Accountant' => array_merge($this->filterByPrefix($allPermissions, ['finance.', 'purchasing.', 'credit.', 'sales.invoices.', 'van.settlements.', 'reporting.', 'documents.']), ['parties.customers.view', 'parties.customers.view_pii']),
+            'Finance/Accountant' => array_merge($this->filterByPrefix($allPermissions, ['finance.', 'purchasing.', 'credit.', 'sales.invoices.', 'van.settlements.', 'reporting.', 'documents.']), ['parties.customers.view', 'parties.customers.view_pii', 'parties.suppliers.view', 'parties.banks.view', 'parties.banks.create', 'parties.banks.edit']),
             'HR Officer' => $this->filterByPrefix($allPermissions, ['hr.', 'core.users.view', 'documents.']),
             'Quality and Safety Officer' => ['warehouse.stock.view', 'warehouse.counts.view', 'receiving.goods_receipts.view', 'fleet.vehicles.view', 'reporting.reports.view'],
             'Order Desk' => ['parties.customers.view', 'parties.customers.create', 'parties.customers.view_pii', 'catalog.products.view', 'sales.orders.view', 'sales.orders.create', 'sales.orders.edit', 'sales.invoices.view', 'sales.invoices.create', 'documents.prints.view'],

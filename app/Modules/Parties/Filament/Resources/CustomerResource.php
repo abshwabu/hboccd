@@ -95,6 +95,12 @@ class CustomerResource extends Resource
                             Forms\Components\TextInput::make('license_no')
                                 ->label('Trade License No')
                                 ->maxLength(100),
+                            Forms\Components\Select::make('route_id')
+                                ->label('Delivery Route')
+                                ->relationship('route', 'name')
+                                ->searchable()
+                                ->preload()
+                                ->nullable(),
                             Forms\Components\Textarea::make('address')
                                 ->rows(2)
                                 ->columnSpanFull(),

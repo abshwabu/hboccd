@@ -7,6 +7,7 @@ use App\Support\Concerns\Auditable;
 use App\Support\Concerns\BelongsToBranch;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use InvalidArgumentException;
 
@@ -111,6 +112,14 @@ class Customer extends Model
                 throw new InvalidArgumentException("Invalid customer status [{$customer->status}].");
             }
         });
+    }
+
+    /**
+     * @return BelongsTo<Route, $this>
+     */
+    public function route(): BelongsTo
+    {
+        return $this->belongsTo(Route::class, 'route_id');
     }
 
     /**

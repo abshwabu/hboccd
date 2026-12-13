@@ -240,3 +240,10 @@
    - Subsequent credit limit, payment terms, and price tier changes are recorded in `customer_term_changes` with `effective_from` / `effective_to`, audited via `Auditable`, and governed by SoD Rule 10 (`SodActions::CREDIT_LIMIT_PROPOSE/APPROVE` and `SodActions::PRICE_CHANGE_PROPOSE/APPROVE`).
    - Added `parties.customers.view_pii` permission so customer/collector `phone` and `id_number` are visible in Filament only to authorised roles (`Owner/General Manager`, `Sales Manager`, `Finance/Accountant`, `Order Desk`, `Cashier`).
    - Exposed `Core\Contracts\AttachmentServiceContract` so `Parties` and future modules can store private-disk polymorphic attachments without importing `Core\Services\AttachmentService`.
+
+### 2026-12-13 — Module 03, Task 2: Suppliers, Banks, Routes & Reason Codes
+
+1. **Reference Masters & Branch Isolation**
+   - `suppliers`, `supplier_plants`, `banks`, and `reason_codes` are global company masters, while `bank_accounts`, `routes`, and `outlets` are branch-scoped via `BelongsToBranch`.
+   - `PartiesReferenceSeeder` idempotently seeds `East Africa Bottling S.C.` (`bottler`) with 4 bottling plants, `Commercial Bank of Oromia` and `Awash Bank` (per Decision D11), and all required `stock_count` (`A`–`G`), `short_pick` (`S`, `D`, `L`, `O`), `adjustment`, and `loss` reason codes.
+   - Added granular `parties.banks.*`, `parties.routes.*`, and `parties.reason_codes.*` permissions in `RolesAndPermissionsSeeder` and dedicated Filament maintenance screens (`SupplierResource`, `BankResource`, `RouteResource`, `ReasonCodeResource`).
