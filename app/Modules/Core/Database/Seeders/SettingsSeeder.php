@@ -141,6 +141,15 @@ class SettingsSeeder extends Seeder
                 'validation_rules' => ['required', 'integer', 'min:5', 'max:1440'],
                 'is_branch_scoped' => false,
             ],
+            [
+                'key' => 'reversal_requires_supervisor_approval',
+                'group' => 'security',
+                'label' => 'Require Supervisor Approval for Reversals',
+                'type' => 'boolean',
+                'default' => false,
+                'validation_rules' => ['required', 'boolean'],
+                'is_branch_scoped' => true,
+            ],
 
             // Approval & operational limits (null = must be configured before go-live)
             [

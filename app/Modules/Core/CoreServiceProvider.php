@@ -7,6 +7,7 @@ use App\Modules\Core\Console\Commands\DetectDocumentGapsCommand;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\BranchContextContract;
 use App\Modules\Core\Contracts\DocumentNumberContract;
+use App\Modules\Core\Contracts\ReversalApprovalCheckerContract;
 use App\Modules\Core\Contracts\SettingsContract;
 use App\Modules\Core\Database\Seeders\RolesAndPermissionsSeeder;
 use App\Modules\Core\Database\Seeders\SettingsSeeder;
@@ -16,6 +17,7 @@ use App\Modules\Core\Policies\UserPolicy;
 use App\Modules\Core\Services\AccessService;
 use App\Modules\Core\Services\AuthService;
 use App\Modules\Core\Services\BranchContext;
+use App\Modules\Core\Services\DefaultReversalApprovalChecker;
 use App\Modules\Core\Services\DocumentGapDetector;
 use App\Modules\Core\Services\DocumentNumberService;
 use App\Modules\Core\Services\PasswordPolicy;
@@ -41,6 +43,8 @@ class CoreServiceProvider extends ServiceProvider
         $this->app->singleton(DocumentNumberService::class);
         $this->app->alias(DocumentNumberService::class, DocumentNumberContract::class);
         $this->app->singleton(DocumentGapDetector::class);
+        $this->app->singleton(DefaultReversalApprovalChecker::class);
+        $this->app->alias(DefaultReversalApprovalChecker::class, ReversalApprovalCheckerContract::class);
         $this->app->singleton(TotpService::class);
         $this->app->singleton(AuthService::class);
     }

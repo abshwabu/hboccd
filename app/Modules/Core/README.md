@@ -12,6 +12,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `role_assignments` (`user_id`, `role_id`, `branch_id` nullable where `null` = all branches).
 - `setting_definitions` (`key`, `group`, `label`, `type`, `default`, `validation_rules`, `is_branch_scoped`) and `settings` (`id`, `key`, `branch_id`, `value`, `effective_from`, `effective_to`, `changed_by`).
 - `document_sequences` (`branch_id`, `type`, `prefix`, `next_number`, `padding`) and `document_numbers` (issued number ledger for gap auditing).
+- `document_reversals` (append-only linked reversal records with `reason`, `reversed_by`, `approved_by`, `reversed_at`).
 
 ## Services & Contracts
 
@@ -24,6 +25,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `RolesAndPermissionsSeeder` — seeds all 16 official roles and initial role-to-permission mappings.
 - `App\Modules\Core\Contracts\SettingsContract` / `SettingsService` / `Settings::get(key, branchId, date)` & `SettingRegistry::register(...)` — effective-dated settings with branch override over global and validation rules (`SettingsSeeder` seeds 24 baseline settings including tax rates, warehouse KPIs, session timeout, approval limits, and variance tolerances).
 - `App\Modules\Core\Contracts\DocumentNumberContract` / `DocumentNumberService` / `DocumentNumber::next(type, branchId)` — transactional row-locked numbering (`SHA-PO-000123`), `DocumentGapDetector`, and `php artisan core:document-gaps`.
+- `App\Support\Concerns\PostableDocument` & `App\Modules\Core\Contracts\ReversalApprovalCheckerContract` (`DefaultReversalApprovalChecker`) — `draft`/`posted`/`reversed` lifecycle, model update/delete immutability guard (`ImmutableDocumentException`), permission-gated `reverse(reason, user, approver)`, and post-commit `DocumentPosted` / `DocumentReversed` events.
 - `App\Modules\Core\Http\Middleware\ApplyBranchAndSessionPolicy` — resolves branch context and enforces idle session timeout from `session_timeout_minutes` setting.
 
 ## Filament Screens

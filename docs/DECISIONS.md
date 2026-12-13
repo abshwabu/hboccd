@@ -163,3 +163,10 @@
 1. **Row-Locked Sequence Generation & Gap Detection**
    - `DocumentNumber::next($type, $branchId)` (`DocumentNumberService`, bound to `DocumentNumberContract`) runs inside `DB::transaction()` with `lockForUpdate()` on `document_sequences(branch_id, type)`, formats `{BRANCH_CODE}-{PREFIX}-{PADDED_SEQ}` (e.g. `SHA-PO-000123`), increments `next_number`, and records the issued number in `document_numbers`.
    - `DocumentGapDetector` checks registered transactional module tables (`registerSource($type, $table, $numberColumn)`) or falls back to `document_numbers` to detect any missing sequence integers in `1..(next_number - 1)`. Exposed via both `php artisan core:document-gaps` and the Filament `DocumentGapReport` page (`/admin/document-gap-report`).
+
+### 2026-12-13 — Module 01, Task 5: Immutable Documents
+
+1. **`PostableDocument` Lifecycle & Immutability Guard**
+   - `App\Support\Concerns\PostableDocument` enforces `draft -> posted -> reversed` transitions, throwing `App\Support\Exceptions\ImmutableDocumentException` on any direct `update()` or `delete()` once a document is posted or reversed.
+   - `post(?User $user)` transitions inside `DB::transaction()` and dispatches `App\Modules\Core\Events\DocumentPosted` (`ShouldDispatchAfterCommit`).
+   - `reverse(string $reason, User $user, ?User $approver = null, ?Model $reversalDocument = null)` enforces the document's `.reverse` permission via `AccessServiceContract`, validates supervisor approval (and separation of duties) via `ReversalApprovalCheckerContract` when enabled (`reversal_requires_supervisor_approval` setting or model override), creates an append-only `DocumentReversal` record, marks the document `reversed`, and dispatches `DocumentReversed` after commit.

@@ -98,10 +98,10 @@ class SettingsService implements SettingsContract
         return DB::transaction(function () use ($key, $branchId, $value, $fromString, $closingDate, $actorId): Setting {
             $existingQuery = Setting::query()
                 ->where('key', $key)
-                ->where('effective_from', '<', $fromString)
+                ->whereDate('effective_from', '<', $fromString)
                 ->where(static function (Builder $query) use ($fromString): void {
                     $query->whereNull('effective_to')
-                        ->orWhere('effective_to', '>=', $fromString);
+                        ->orWhereDate('effective_to', '>=', $fromString);
                 });
 
             if ($branchId === null) {
@@ -154,10 +154,10 @@ class SettingsService implements SettingsContract
     {
         $query = Setting::query()
             ->where('key', $key)
-            ->where('effective_from', '<=', $asOf)
+            ->whereDate('effective_from', '<=', $asOf)
             ->where(static function (Builder $builder) use ($asOf): void {
                 $builder->whereNull('effective_to')
-                    ->orWhere('effective_to', '>=', $asOf);
+                    ->orWhereDate('effective_to', '>=', $asOf);
             })
             ->orderByDesc('effective_from')
             ->orderByDesc('id');
