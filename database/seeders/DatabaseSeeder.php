@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Modules\Catalog\Database\Seeders\ExciseClassSeeder;
 use App\Modules\Core\Database\Seeders\BranchSeeder;
 use App\Modules\Core\Database\Seeders\DocumentSequenceSeeder;
 use App\Modules\Core\Database\Seeders\RolesAndPermissionsSeeder;
@@ -23,6 +24,7 @@ class DatabaseSeeder extends Seeder
             RolesAndPermissionsSeeder::class,
             SettingsSeeder::class,
             DocumentSequenceSeeder::class,
+            ExciseClassSeeder::class,
         ]);
     }
 }

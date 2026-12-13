@@ -204,3 +204,11 @@
    - Enabled `Auditable` on `User` (excluding `password`, `remember_token`, `two_factor_secret`, `updated_at`), `Branch`, `RoleAssignment`, `Setting`, and `ApprovalRule`, and added per-branch `roleAssignments` management to `UserResource`.
    - `AuditLog` applies a read-only global branch scope so system audit entries remain writable even when an Owner/GM operates in Consolidated mode.
    - `DocumentNumberService::next()` runs with `DB::transaction(..., 5)` retry attempts and is verified across 20 concurrent PHP child processes with zero duplicates.
+
+### 2026-12-13 — Module 02, Task 1: Catalog Tables
+
+1. **Precision & Non-Returnable Invariant**
+   - `price_components.bottler_unit_price` and `price_list_items.price_pre_vat` use `DECIMAL(18,4)` cast as `string`; `service_charge_per_case` and `returnable_deposits.deposit_amount` use `DECIMAL(18,2)` cast as `string`.
+   - `ReturnableLink::saving()` enforces that non-returnable products (e.g. PET with `is_returnable = false`) cannot have returnable links.
+   - `ExciseClassSeeder` idempotently seeds `SOFT_DRINK` (`25%`), `CARBONATED_WATER` (`10%`), and `NONE` (`0%`) effective `2020-01-01`.
+   - `ProductBranchLevel` uses `BelongsToBranch` and references `branches(id)` via FK without importing `Core\Models\Branch`, preserving strict modular monolith boundaries.
