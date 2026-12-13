@@ -10,6 +10,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `users` (extended via additive migration) — `username`, `phone`, `is_active`, `last_login_at`, `employee_id`, `failed_login_attempts`, `locked_until`, `two_factor_secret`, `two_factor_confirmed_at`.
 - `branch_user` (`user_id`, `branch_id`, `is_default`).
 - `role_assignments` (`user_id`, `role_id`, `branch_id` nullable where `null` = all branches).
+- `setting_definitions` (`key`, `group`, `label`, `type`, `default`, `validation_rules`, `is_branch_scoped`) and `settings` (`id`, `key`, `branch_id`, `value`, `effective_from`, `effective_to`, `changed_by`).
 
 ## Services & Contracts
 
@@ -20,7 +21,8 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `App\Modules\Core\Contracts\AccessServiceContract` / `App\Modules\Core\Services\AccessService` — branch-aware `can($user, $permission, $branchId)` wired into Laravel `Gate` and Filament resource policies (`ModuleResourcePolicy`, `BranchPolicy`, `UserPolicy`).
 - `App\Modules\Core\Services\PermissionRegistry` — `PermissionRegistry::register($module, $resources, $actions)` registry for `module.resource.action` permissions (`view`, `create`, `edit`, `approve`, `post`, `reverse`, `export`, `view_cost`).
 - `RolesAndPermissionsSeeder` — seeds all 16 official roles and initial role-to-permission mappings.
-- `App\Modules\Core\Http\Middleware\ApplyBranchAndSessionPolicy` — resolves branch context and enforces idle session timeout (`config/core.php`).
+- `App\Modules\Core\Contracts\SettingsContract` / `SettingsService` / `Settings::get(key, branchId, date)` & `SettingRegistry::register(...)` — effective-dated settings with branch override over global and validation rules (`SettingsSeeder` seeds 24 baseline settings including tax rates, warehouse KPIs, session timeout, approval limits, and variance tolerances).
+- `App\Modules\Core\Http\Middleware\ApplyBranchAndSessionPolicy` — resolves branch context and enforces idle session timeout from `session_timeout_minutes` setting.
 
 ## Filament Screens
 
@@ -28,6 +30,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - Top-bar branch switcher (`POST /admin/branch-context`) for `Owner` and `General Manager` (including `Consolidated (Read-Only)`).
 - `BranchResource` and `UserResource` under `Administration`.
 - `RolePermissionMatrix` page (`/admin/role-permission-matrix`) under `Administration` to view and edit role permissions per module.
+- `SettingsPage` (`/admin/settings`) under `Administration` grouped by area with effective-dated editing and change history.
 
 ## Cross-Module Communication
 

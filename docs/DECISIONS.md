@@ -149,3 +149,11 @@
 2. **Extensible Permission Registry & 16 Roles**
    - `PermissionRegistry::register($module, $resources, $actions)` lets every module register its own `module.resource.action` permissions with standard actions (`view`, `create`, `edit`, `approve`, `post`, `reverse`, `export`, `view_cost`).
    - `RolesAndPermissionsSeeder` seeds all 16 official roles (`Owner/General Manager`, `Operations Manager`, `Sales Manager`, `Warehouse Manager/Supervisor`, `Storekeeper`, `Picker/Checker/Loader`, `Cashier`, `Empties Clerk`, `Salesman/Van driver`, `Dispatcher`, `Security Officer`, `Finance/Accountant`, `HR Officer`, `Quality and Safety Officer`, `Order Desk`, `System Administrator`) and initial module permissions, editable via `/admin/role-permission-matrix`.
+
+### 2026-12-13 — Module 01, Task 3: Settings Engine
+
+1. **Effective-Dated Settings Architecture**
+   - `setting_definitions` defines metadata, defaults, validation rules, and whether a setting is branch-scoped (`is_branch_scoped`). `settings` stores effective-dated value rows (`effective_from`, `effective_to`, `changed_by`); writing a new effective-dated value closes the prior overlapping row (`effective_to = effective_from - 1 day`) in a transaction so full history is preserved.
+   - `Settings::get($key, $branchId, $date)` resolves branch override first (for branch-scoped keys), then global (`branch_id IS NULL`), then `setting_definitions.default`.
+   - `SettingsSeeder` seeds all 24 baseline keys (tax rates `15`/`3`/`25`/`10`, warehouse targets/windows, `session_timeout_minutes = 120`, `interbranch_transfers_enabled = false`, `damaged_empties_credit_mode = 'none'`, and nullable limits/tolerances that must be configured before go-live).
+   - `ApplyBranchAndSessionPolicy` reads `session_timeout_minutes` from `SettingsContract` with fallback to `config('core.session_timeout_minutes', 120)` when settings are not yet seeded.

@@ -5,7 +5,9 @@ namespace App\Modules\Core;
 use App\Models\User;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\BranchContextContract;
+use App\Modules\Core\Contracts\SettingsContract;
 use App\Modules\Core\Database\Seeders\RolesAndPermissionsSeeder;
+use App\Modules\Core\Database\Seeders\SettingsSeeder;
 use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Policies\BranchPolicy;
 use App\Modules\Core\Policies\UserPolicy;
@@ -13,6 +15,7 @@ use App\Modules\Core\Services\AccessService;
 use App\Modules\Core\Services\AuthService;
 use App\Modules\Core\Services\BranchContext;
 use App\Modules\Core\Services\PasswordPolicy;
+use App\Modules\Core\Services\SettingsService;
 use App\Modules\Core\Services\TotpService;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -29,6 +32,8 @@ class CoreServiceProvider extends ServiceProvider
         $this->app->alias(BranchContext::class, BranchContextContract::class);
         $this->app->singleton(AccessService::class);
         $this->app->alias(AccessService::class, AccessServiceContract::class);
+        $this->app->singleton(SettingsService::class);
+        $this->app->alias(SettingsService::class, SettingsContract::class);
         $this->app->singleton(TotpService::class);
         $this->app->singleton(AuthService::class);
     }
@@ -37,6 +42,7 @@ class CoreServiceProvider extends ServiceProvider
     {
         Password::defaults(static fn (): Password => PasswordPolicy::rule());
         RolesAndPermissionsSeeder::registerBaselinePermissions();
+        SettingsSeeder::registerBaselineDefinitions();
 
         Gate::policy(Branch::class, BranchPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
