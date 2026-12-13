@@ -57,3 +57,15 @@
 
 2. **Top-Bar Branch Switcher Slot**
    - Registered via `PanelsRenderHook::USER_MENU_BEFORE` rendering `resources/views/filament/topbar-branch-switcher-slot.blade.php` (`data-slot="branch-switcher"`), reserving space in the top bar for Module 01's interactive branch switcher.
+
+## 2026-12-13 — Module 00, Task 5: Field PWA Shell
+
+1. **Field PWA Architecture**
+   - Mounted at `/field/{any?}` via [resources/views/field.blade.php](resources/views/field.blade.php) and built from `resources/field/` using Vue 3, Pinia, `vue-router` (HTML5 history rooted at `/field`), Dexie (`hboccd_field` IndexedDB), Tailwind CSS v4, and `vite-plugin-pwa`.
+   - `OfflineQueue` stores queued commands (`uuid`, `type`, `payload`, `createdAt`, `attempts`, `status`, `nextRetryAt`, `lastError`) in IndexedDB and syncs against `POST /api/field/v1/sync` with exponential backoff (`min(60s, 2s * 2^attempts)`).
+   - `CameraCapture.vue` resizes captured photos to max 1280px and compresses them to JPEG (quality `0.72`) on an offscreen `<canvas>` before upload.
+
+2. **Server-Side Idempotency & Sync Pipeline**
+   - `idempotency_keys` table (`key`, `user_id`, `command_type`, `response` JSON, `created_at`) backed by `App\Field\Services\IdempotencyService` (using `DB::transaction` + `lockForUpdate()`) and `idempotent` route middleware (`App\Field\Http\Middleware\EnsureIdempotentRequest`).
+   - `App\Field\Services\FieldCommandRegistry` allows later modules to register domain command handlers implementing `App\Field\Contracts\FieldCommandHandler`; ships with a built-in `ping` handler (`PingCommandHandler`) for end-to-end sync verification without TODO stubs.
+   - `POST /api/field/v1/auth/login`, `GET /api/field/v1/auth/me`, and `POST /api/field/v1/auth/logout` authenticate field devices via Sanctum personal access tokens.

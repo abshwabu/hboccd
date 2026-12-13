@@ -40,6 +40,7 @@ Services started by `docker-compose.yml`:
 - [x] **Task 2**: Module skeleton (`app/Modules/*` for all 16 modules, `config/modules.php`, `App\Providers\ModuleServiceProvider`, `make:module` Artisan command, and Pest architecture boundary tests)
 - [x] **Task 3**: Shared kernel (`app/Support` — `Rounding`, `Money` (ETB), `Qty`, `DomainEvent` (`ShouldDispatchAfterCommit`), `Contracts\Printable`, and `Concerns\{BelongsToBranch, Auditable, PostableDocument}`)
 - [x] **Task 4**: Back-office shell (Filament v3 `admin` panel at `/admin`, 12 navigation groups, branded theme, global search disabled, top-bar branch switcher slot)
+- [x] **Task 5**: Field PWA shell (`resources/field` Vue 3 + Pinia + vue-router + Dexie + `vite-plugin-pwa` at `/field`, `OfflineQueue` with exponential backoff, `POST /api/field/v1/sync`, `idempotency_keys` table + `IdempotencyService` + `idempotent` middleware, Sanctum token login, and `CameraCapture` with client-side compression)
 
 ## Modules
 

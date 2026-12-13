@@ -1,0 +1,15 @@
+<?php
+
+use App\Field\Http\Controllers\FieldAuthController;
+use App\Field\Http\Controllers\FieldSyncController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('field/v1')->name('api.field.v1.')->group(function (): void {
+    Route::post('/auth/login', [FieldAuthController::class, 'login'])->name('auth.login');
+
+    Route::middleware('auth:sanctum')->group(function (): void {
+        Route::get('/auth/me', [FieldAuthController::class, 'me'])->name('auth.me');
+        Route::post('/auth/logout', [FieldAuthController::class, 'logout'])->name('auth.logout');
+        Route::post('/sync', [FieldSyncController::class, 'sync'])->name('sync');
+    });
+});
