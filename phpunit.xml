@@ -11,6 +11,12 @@
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
+        <testsuite name="Arch">
+            <directory>tests/Arch</directory>
+        </testsuite>
+        <testsuite name="Modules">
+            <directory>app/Modules/*/Tests</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>

@@ -24,3 +24,13 @@
 5. **Scheduler & Health Check**
    - Health endpoint `/up` is enabled in `bootstrap/app.php`.
    - Baseline maintenance tasks (`queue:prune-batches`, `sanctum:prune-expired`, `model:prune`, and local-only `telescope:prune`) are registered in `routes/console.php`.
+
+## 2026-12-13 — Module 00, Task 2: Module Skeleton
+
+1. **Module Loading & Ordering**
+   - `config/modules.php` defines the ordered list of all 16 enabled modules (`Core`, `Catalog`, `Parties`, `Warehouse`, `Purchasing`, `Receiving`, `Empties`, `Sales`, `Van`, `Credit`, `Finance`, `Hr`, `Fleet`, `Reporting`, `Documents`, `Migration`) and uses `dirname(__DIR__).'/app/Modules'` for `path` so the config file can also be required directly by Pest architecture tests before the Laravel container boots.
+   - `App\Providers\ModuleServiceProvider` registers each module's `<Module>ServiceProvider`, loads `Database/Migrations`, `routes.php`, and `Resources/views` (namespaced as lowercase module name), and hooks into `Filament\Panel::configureUsing()` to automatically discover Filament Resources, Pages, and Widgets under `app/Modules/<Module>/Filament` for any configured panel.
+
+2. **Test Suite Integration**
+   - `phpunit.xml` includes `tests/Arch` (`Arch` testsuite) and `app/Modules/*/Tests` (`Modules` testsuite), and `tests/Pest.php` binds `Tests\TestCase` and `RefreshDatabase` to module test directories.
+   - `tests/Arch/ModuleBoundariesTest.php` enforces that no module may import another module's `Models` or `Services` namespaces; cross-module interaction is permitted via `Contracts`, `DTOs`, and `Events`.

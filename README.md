@@ -37,5 +37,16 @@ Services started by `docker-compose.yml`:
 ## Module 00 — Project Foundation Progress
 
 - [x] **Task 1**: Application setup (Laravel app, packages, MySQL 8 `utf8mb4`, `Africa/Addis_Ababa`, `en`, database queue/cache, scheduler, `/up` health endpoint, Docker dev stack, Makefile, Pest, Pint, Larastan)
+- [x] **Task 2**: Module skeleton (`app/Modules/*` for all 16 modules, `config/modules.php`, `App\Providers\ModuleServiceProvider`, `make:module` Artisan command, and Pest architecture boundary tests)
+
+## Modules
+
+Enabled modules (in load order via `config/modules.php`): `Core`, `Catalog`, `Parties`, `Warehouse`, `Purchasing`, `Receiving`, `Empties`, `Sales`, `Van`, `Credit`, `Finance`, `Hr`, `Fleet`, `Reporting`, `Documents`, `Migration`.
+
+Scaffold a new module with:
+
+```bash
+php artisan make:module ModuleName
+```
 
 See [docs/DECISIONS.md](docs/DECISIONS.md) for architectural decisions and assumptions.
