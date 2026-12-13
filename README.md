@@ -38,6 +38,7 @@ Services started by `docker-compose.yml`:
 
 - [x] **Task 1**: Application setup (Laravel app, packages, MySQL 8 `utf8mb4`, `Africa/Addis_Ababa`, `en`, database queue/cache, scheduler, `/up` health endpoint, Docker dev stack, Makefile, Pest, Pint, Larastan)
 - [x] **Task 2**: Module skeleton (`app/Modules/*` for all 16 modules, `config/modules.php`, `App\Providers\ModuleServiceProvider`, `make:module` Artisan command, and Pest architecture boundary tests)
+- [x] **Task 3**: Shared kernel (`app/Support` — `Rounding`, `Money` (ETB), `Qty`, `DomainEvent` (`ShouldDispatchAfterCommit`), `Contracts\Printable`, and `Concerns\{BelongsToBranch, Auditable, PostableDocument}`)
 
 ## Modules
 

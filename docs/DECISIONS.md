@@ -34,3 +34,16 @@
 2. **Test Suite Integration**
    - `phpunit.xml` includes `tests/Arch` (`Arch` testsuite) and `app/Modules/*/Tests` (`Modules` testsuite), and `tests/Pest.php` binds `Tests\TestCase` and `RefreshDatabase` to module test directories.
    - `tests/Arch/ModuleBoundariesTest.php` enforces that no module may import another module's `Models` or `Services` namespaces; cross-module interaction is permitted via `Contracts`, `DTOs`, and `Events`.
+
+## 2026-12-13 — Module 00, Task 3: Shared Kernel (`app/Support`)
+
+1. **No-Float Money & Rounding**
+   - `App\Support\Rounding` and `App\Support\Money` accept only `BigDecimal|int|string` (no `float`), enforcing `RoundingMode::HalfUp` at scale 2 for ETB money and scale 4 for bottler unit prices.
+   - `Money::format()` formats directly from the exact `BigDecimal` string (never via PHP `float` / `number_format`), preserving full `DECIMAL(18,2)` precision.
+
+2. **Qty Value Object**
+   - `App\Support\Qty` stores integer base units and an optional pack size (`unitsPerCase`). Because PHP does not allow declaring a static method and an instance method with the same name on one class, `Qty` provides explicit `fromCases()` / `fromUnits()` / `casesCount()` / `totalUnits()` methods alongside typed `__callStatic` / `__call` dispatchers with PHPDoc `@method` annotations so both `Qty::cases(...)` / `Qty::units(...)` and `$qty->cases()` / `$qty->units()` work with full static analysis support.
+
+3. **DomainEvent & BaseModel Traits**
+   - `App\Support\DomainEvent` implements `Illuminate\Contracts\Events\ShouldDispatchAfterCommit` and captures `id` (UUID), `occurred_at` (`Africa/Addis_Ababa`), `branch_id`, `user_id`, `source_type`, and `source_id`.
+   - `App\Support\Concerns\{BelongsToBranch, Auditable, PostableDocument}` ship with documented, unit-test-ready method signatures and safe defaults; global branch scoping, audit ledger recording, and posting immutability guards will be wired in Module 01 (`Core`).
