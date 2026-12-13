@@ -1,0 +1,41 @@
+# Haji Buno OCCD ERP
+
+Multi-branch ERP for an Official Coca-Cola Distributor in Ethiopia (branches: Shashemene and Kofele; currency: ETB; locale: `en`; timezone: `Africa/Addis_Ababa`).
+
+## Stack
+
+- **Runtime**: PHP 8.3+ (`php:8.3-fpm` in Docker), Laravel 13, MySQL 8 (`utf8mb4`)
+- **Back Office**: Filament v3 (planned at `/admin`)
+- **Field PWA**: Vue 3 + Pinia + Dexie (planned at `/field`, API `/api/field/v1` via Sanctum)
+- **Packages**: `filament/filament` (v3), `spatie/laravel-permission`, `laravel/sanctum`, `brick/math`, `brick/money`, `barryvdh/laravel-dompdf`, `maatwebsite/excel`, `laravel/telescope` (dev-only)
+- **Quality & Testing**: Pest (with Laravel and Arch plugins), Larastan (level 6), Laravel Pint
+
+## Development Setup
+
+```bash
+cp .env.example .env
+make up
+```
+
+Services started by `docker-compose.yml`:
+- `php-fpm` — PHP 8.3 FPM with required extensions (`pdo_mysql`, `bcmath`, `intl`, `zip`, `gd`, `exif`, `pcntl`, `opcache`)
+- `nginx` — HTTP server on `http://localhost:8000` (health check at `/up`)
+- `mysql` — MySQL 8.0 (`utf8mb4`, `+03:00`)
+- `mailpit` — SMTP (`1025`) and web UI (`http://localhost:8025`)
+- `node` — Node 22 for Vite asset builds
+
+## Makefile Commands
+
+| Command | Description |
+| --- | --- |
+| `make up` | Start Docker dev containers (builds images if needed) |
+| `make down` | Stop Docker dev containers |
+| `make test` | Run Pest test suite (`composer test`) |
+| `make lint` | Run Laravel Pint check and Larastan static analysis |
+| `make fresh` | Run `migrate:fresh --seed` inside `php-fpm` |
+
+## Module 00 — Project Foundation Progress
+
+- [x] **Task 1**: Application setup (Laravel app, packages, MySQL 8 `utf8mb4`, `Africa/Addis_Ababa`, `en`, database queue/cache, scheduler, `/up` health endpoint, Docker dev stack, Makefile, Pest, Pint, Larastan)
+
+See [docs/DECISIONS.md](docs/DECISIONS.md) for architectural decisions and assumptions.
