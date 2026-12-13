@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use App\Modules\Catalog\Contracts\DepositResolverContract;
 use App\Modules\Catalog\Contracts\LandedCostCalculatorContract;
 use App\Modules\Catalog\Contracts\PriceResolverContract;
@@ -28,6 +29,7 @@ beforeEach(function (): void {
 });
 
 it('calculates landed cost and shelf price incl VAT accurately for soft drinks and carbonated mineral water', function (): void {
+    $approver = User::factory()->create();
     $cat = ProductCategory::query()->create(['name' => 'Full Goods', 'type' => ProductCategory::TYPE_FULL_GOODS]);
     $softDrink = ExciseClass::query()->where('code', ExciseClass::CODE_SOFT_DRINK)->firstOrFail();
     $water = ExciseClass::query()->where('code', ExciseClass::CODE_CARBONATED_WATER)->firstOrFail();
@@ -52,6 +54,7 @@ it('calculates landed cost and shelf price incl VAT accurately for soft drinks a
         'bottler_unit_price' => '400.0000',
         'service_charge_per_case' => '20.00',
         'effective_from' => '2026-01-01',
+        'approved_by' => $approver->id,
     ]);
 
     $ambo = Product::query()->create([
@@ -74,6 +77,7 @@ it('calculates landed cost and shelf price incl VAT accurately for soft drinks a
         'bottler_unit_price' => '300.0000',
         'service_charge_per_case' => '15.00',
         'effective_from' => '2026-01-01',
+        'approved_by' => $approver->id,
     ]);
 
     $calculator = app(LandedCostCalculatorContract::class);
@@ -96,6 +100,7 @@ it('calculates landed cost and shelf price incl VAT accurately for soft drinks a
 });
 
 it('reproduces the exact A-H bottler invoice formula, honours bottler line totals, and reports differences', function (): void {
+    $approver = User::factory()->create();
     $cat = ProductCategory::query()->create(['name' => 'Full Goods', 'type' => ProductCategory::TYPE_FULL_GOODS]);
     $softDrink = ExciseClass::query()->where('code', ExciseClass::CODE_SOFT_DRINK)->firstOrFail();
     $water = ExciseClass::query()->where('code', ExciseClass::CODE_CARBONATED_WATER)->firstOrFail();
@@ -135,6 +140,7 @@ it('reproduces the exact A-H bottler invoice formula, honours bottler line total
         'bottler_unit_price' => '412.3456',
         'service_charge_per_case' => '18.50',
         'effective_from' => '2026-01-01',
+        'approved_by' => $approver->id,
     ]);
 
     PriceComponent::query()->create([
@@ -142,6 +148,7 @@ it('reproduces the exact A-H bottler invoice formula, honours bottler line total
         'bottler_unit_price' => '285.1250',
         'service_charge_per_case' => '12.00',
         'effective_from' => '2026-01-01',
+        'approved_by' => $approver->id,
     ]);
 
     $calculator = app(SupplierInvoiceCalculatorContract::class);
@@ -182,6 +189,7 @@ it('reproduces the exact A-H bottler invoice formula, honours bottler line total
 });
 
 it('resolves prices by priority (customer tier > qty tier > standard; van uses van list), flags below-cost, and runs PromotionApplier', function (): void {
+    $approver = User::factory()->create();
     $cat = ProductCategory::query()->create(['name' => 'Full Goods', 'type' => ProductCategory::TYPE_FULL_GOODS]);
     $softDrink = ExciseClass::query()->where('code', ExciseClass::CODE_SOFT_DRINK)->firstOrFail();
 
@@ -206,16 +214,17 @@ it('resolves prices by priority (customer tier > qty tier > standard; van uses v
         'bottler_unit_price' => '400.0000',
         'service_charge_per_case' => '20.00',
         'effective_from' => '2026-01-01',
+        'approved_by' => $approver->id,
     ]);
 
     $std = PriceList::query()->create(['name' => 'Standard', 'channel' => PriceList::CHANNEL_STANDARD, 'is_active' => true]);
     $van = PriceList::query()->create(['name' => 'Van List', 'channel' => PriceList::CHANNEL_VAN, 'is_active' => true]);
     $vip = PriceList::query()->create(['name' => 'VIP Tier', 'channel' => PriceList::CHANNEL_TIER, 'tier_code' => 'VIP', 'is_active' => true]);
 
-    PriceListItem::query()->create(['price_list_id' => $std->id, 'product_id' => $coke->id, 'min_qty_cases' => 1, 'price_pre_vat' => '600.0000', 'effective_from' => '2026-01-01']);
-    PriceListItem::query()->create(['price_list_id' => $std->id, 'product_id' => $coke->id, 'min_qty_cases' => 50, 'price_pre_vat' => '560.0000', 'effective_from' => '2026-01-01']);
-    PriceListItem::query()->create(['price_list_id' => $van->id, 'product_id' => $coke->id, 'min_qty_cases' => 1, 'price_pre_vat' => '610.0000', 'effective_from' => '2026-01-01']);
-    PriceListItem::query()->create(['price_list_id' => $vip->id, 'product_id' => $coke->id, 'min_qty_cases' => 1, 'price_pre_vat' => '500.0000', 'effective_from' => '2026-01-01']);
+    PriceListItem::query()->create(['price_list_id' => $std->id, 'product_id' => $coke->id, 'min_qty_cases' => 1, 'price_pre_vat' => '600.0000', 'effective_from' => '2026-01-01', 'approved_by' => $approver->id]);
+    PriceListItem::query()->create(['price_list_id' => $std->id, 'product_id' => $coke->id, 'min_qty_cases' => 50, 'price_pre_vat' => '560.0000', 'effective_from' => '2026-01-01', 'approved_by' => $approver->id]);
+    PriceListItem::query()->create(['price_list_id' => $van->id, 'product_id' => $coke->id, 'min_qty_cases' => 1, 'price_pre_vat' => '610.0000', 'effective_from' => '2026-01-01', 'approved_by' => $approver->id]);
+    PriceListItem::query()->create(['price_list_id' => $vip->id, 'product_id' => $coke->id, 'min_qty_cases' => 1, 'price_pre_vat' => '500.0000', 'effective_from' => '2026-01-01', 'approved_by' => $approver->id]);
 
     $resolver = app(PriceResolverContract::class);
     $vipCustomer = (object) ['tier_code' => 'VIP'];

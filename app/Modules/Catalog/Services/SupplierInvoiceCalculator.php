@@ -188,6 +188,7 @@ class SupplierInvoiceCalculator implements SupplierInvoiceCalculatorContract
         /** @var PriceComponent|null $component */
         $component = PriceComponent::query()
             ->where('product_id', $product->id)
+            ->whereNotNull('approved_by')
             ->whereDate('effective_from', '<=', $asOf)
             ->where(static function (Builder $query) use ($asOf): void {
                 $query->whereNull('effective_to')

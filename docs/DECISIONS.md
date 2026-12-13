@@ -219,3 +219,10 @@
    - `LandedCostCalculator`, `SupplierInvoiceCalculator`, `PriceResolver`, and `DepositResolver` use `Brick\Math\BigDecimal` and `App\Support\Rounding` exclusively (no PHP floats).
    - `SupplierInvoiceCalculator` computes `A` from line totals (honouring supplied `bottlerLineTotal` and recording line variance), groups `A` by excise class (`SOFT_DRINK` 25% -> `B`, `CARBONATED_WATER` 10% -> `C`), sums fixed per-case service charges (`D`, no excise), sums rounded parts into `E`, computes `F = 15% * E` from rounded `E`, `G = E + F`, `H = 3% * (A + D)`, and `payable = G - H`.
    - `PriceResolver` enforces channel & tier precedence (`van` channel -> van list; standard channel -> customer fixed tier > quantity tier > standard base), delegates promotional discounts to `PromotionApplier` (`NoOpPromotionApplier` default), prevents negative prices, and flags below-cost prices.
+
+### 2026-12-13 — Module 02, Task 3: Admin UI, Price Approvals & Demo Seeder
+
+1. **Approved-Only Effective Pricing & SoD Rule 10**
+   - `LandedCostCalculator`, `SupplierInvoiceCalculator`, and `PriceResolver` filter `PriceComponent` and `PriceListItem` by `whereNotNull('approved_by')` so unapproved draft proposals never affect live pricing.
+   - `PriceApprovalService` enforces `catalog.price_lists.approve` permission and SoD Rule 10 (proposer cannot approve), automatically closing prior overlapping approved periods (`effective_to = effective_from - 1 day`).
+   - `CatalogDemoSeeder` seeds Coke 300ml (`434.4348`, `70.00`, `SOFT_DRINK` -> `613.04` ex-VAT / `705.00` incl. VAT), Fanta 300ml, Coke Zero 300ml, Ambo 330ml (`CARBONATED_WATER`), Coke 500ml PET (`is_returnable = false`), empty case, and bottle/crate/pallet deposits, computing all selling prices from components per Decision D6.

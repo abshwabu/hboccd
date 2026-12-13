@@ -162,6 +162,7 @@ class PriceResolver implements PriceResolverContract
         $item = PriceListItem::query()
             ->where('price_list_id', $priceListId)
             ->where('product_id', $productId)
+            ->whereNotNull('approved_by')
             ->where('min_qty_cases', '<=', $qtyCases)
             ->whereDate('effective_from', '<=', $asOf)
             ->where(static function (Builder $query) use ($asOf): void {

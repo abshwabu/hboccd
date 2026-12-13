@@ -27,6 +27,12 @@ Owns the product master data, excise classes & effective-dated rates, bottler pr
 - `PriceResolverContract` / `PriceResolver::resolve($product, $customer, $qtyCases, $channel, $date)` -> `ResolvedPriceDTO` (priority: `van` list for van channel; otherwise customer fixed tier > standard quantity tier > standard base price; flags below-cost prices; clamps net price >= 0).
 - `DepositResolverContract` / `DepositResolver::forCase($product, $date)` -> `DepositBreakdownDTO` summing linked returnable deposits (e.g. 24 bottles + 1 crate) with `inclusive`, `exclusive`, or `none` VAT treatment.
 - `PromotionApplier` contract with `NoOpPromotionApplier` default (implemented by Module 12).
+- `PriceApprovalService` — enforces proposal/approval workflow and SoD Rule 10 (`SodActions::PRICE_CHANGE_PROPOSE` / `PRICE_CHANGE_APPROVE`) on `PriceComponent` and `PriceListItem`; only approved rows (`approved_by IS NOT NULL`) are effective in calculators.
+
+## Filament Screens & Seeders
+
+- `ProductCategoryResource`, `ProductResource` (validates excise class and initial price component / service charge for full goods), `ReturnableItemResource` (with deposits repeater), `PriceComponentResource` (with Landed Ex-VAT preview & Approve action), and `PriceListResource` (with `ItemsRelationManager` showing Landed Cost Ex-VAT & Margin % next to every selling price).
+- `CatalogDemoSeeder` seeds `Coke 300ml CR 24RB` (`434.4348` + `70.00` -> `705.00` shelf incl. VAT), `Fanta 300ml CR 24RB`, `Coke Zero 300ml CR 24RB`, `Ambo Carbonated Water 330ml CR 24RB`, `Coke 500ml PET 12 Pack`, `Empty Case 300ml CR 24RB`, and deposits (`BTL-300`, `CRT-24`, `PLT-STD`).
 
 ## Cross-Module Communication
 
