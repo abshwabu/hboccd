@@ -4,30 +4,34 @@ namespace App\Field\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Core\Services\AuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 
 class FieldAuthController extends Controller
 {
+    public function __construct(private readonly AuthService $authService) {}
+
     public function login(Request $request): JsonResponse
     {
-        /** @var array{email: string, password: string, device_name?: string} $validated */
+        /** @var array{identifier?: string, email?: string, password: string, totp_code?: string|null, device_name?: string} $validated */
         $validated = $request->validate([
-            'email' => ['required', 'email'],
+            'identifier' => ['required_without:email', 'string', 'max:255'],
+            'email' => ['required_without:identifier', 'email'],
             'password' => ['required', 'string'],
+            'totp_code' => ['nullable', 'string', 'max:6'],
             'device_name' => ['sometimes', 'string', 'max:120'],
         ]);
 
-        /** @var User|null $user */
-        $user = User::query()->where('email', $validated['email'])->first();
+        $identifier = $validated['identifier'] ?? $validated['email'] ?? '';
+        $errorField = array_key_exists('identifier', $validated) ? 'identifier' : 'email';
 
-        if ($user === null || ! Hash::check($validated['password'], $user->password)) {
-            throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
-            ]);
-        }
+        $user = $this->authService->attemptLogin(
+            identifier: $identifier,
+            password: $validated['password'],
+            totpCode: $validated['totp_code'] ?? null,
+            errorField: $errorField,
+        );
 
         $deviceName = $validated['device_name'] ?? 'field-pwa';
         $token = $user->createToken($deviceName)->plainTextToken;
@@ -37,6 +41,8 @@ class FieldAuthController extends Controller
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
+                'username' => $user->username,
+                'phone' => $user->phone,
                 'email' => $user->email,
             ],
         ]);
@@ -51,6 +57,8 @@ class FieldAuthController extends Controller
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
+                'username' => $user->username,
+                'phone' => $user->phone,
                 'email' => $user->email,
             ],
         ]);

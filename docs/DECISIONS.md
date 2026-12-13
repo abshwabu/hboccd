@@ -127,3 +127,15 @@
 
 1. **Auto-Registration in `make:module`**
    - Updated `App\Console\Commands\MakeModuleCommand` to append newly scaffolded module names to the `enabled` array in `config/modules.php` automatically (respecting `modules.config_path` for isolated testing), satisfying the acceptance criterion that adding a module with `make:module` registers it without manual edits elsewhere.
+
+### 2026-12-13 — Module 01, Task 1: Branches and Users
+
+1. **Branch Context & `BelongsToBranch` Global Scope**
+   - `App\Modules\Core\Contracts\BranchContextContract` is bound to `App\Modules\Core\Services\BranchContext` (session keys `core.branch_id` and `core.branch_consolidated`).
+   - `App\Support\Concerns\BelongsToBranch` resolves `BranchContextContract` from the container (preserving module boundaries), scopes queries to the active `branch_id`, auto-fills `branch_id` on `creating`, and throws `ConsolidatedModeWriteException` on any `creating`, `updating`, or `deleting` attempt while in Consolidated mode.
+   - Only `Owner` and `General Manager` roles (`config/core.php`) may switch branches or enter Consolidated mode via the Filament top-bar switcher (`POST /admin/branch-context`).
+
+2. **Authentication, Lockout, Password Policy, Session Timeout & Optional TOTP**
+   - `AuthService` accepts `username`, `phone`, or `email`, enforces 5-attempt / 15-minute lockout, records `last_login_at`, and verifies optional RFC 6238 TOTP codes via pure-PHP `TotpService` (no external 2FA dependency required).
+   - `PasswordPolicy` sets Laravel's default password rule to min 10 chars with mixed case, letters, numbers, and symbols.
+   - `ApplyBranchAndSessionPolicy` enforces idle session timeout from `config('core.session_timeout_minutes', 30)` (ready to read from effective-dated settings in Task 5).

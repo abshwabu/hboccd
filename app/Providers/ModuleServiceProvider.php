@@ -12,13 +12,17 @@ class ModuleServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        foreach ($this->enabledModules() as $module) {
+        $modules = $this->enabledModules();
+
+        foreach ($modules as $module) {
             $providerClass = "App\\Modules\\{$module}\\{$module}ServiceProvider";
 
             if (class_exists($providerClass)) {
                 $this->app->register($providerClass);
             }
         }
+
+        $this->registerFilamentDiscovery($modules);
     }
 
     /**
@@ -46,8 +50,6 @@ class ModuleServiceProvider extends ServiceProvider
                 $this->loadViewsFrom($viewsPath, strtolower($module));
             }
         }
-
-        $this->registerFilamentDiscovery($modules);
     }
 
     /**

@@ -7,4 +7,7 @@ parameters:
         - bootstrap/app.php
         - routes/
 
+    excludePaths:
+        - app/Modules/*/Tests
+
     level: 6

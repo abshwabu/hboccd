@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Modules\Core\Filament\Pages\Auth\Login;
+use App\Modules\Core\Http\Middleware\ApplyBranchAndSessionPolicy;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -49,7 +51,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->login(Login::class)
             ->brandName('Haji Buno OCCD ERP')
             ->colors([
                 'primary' => Color::Red,
@@ -84,6 +86,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                ApplyBranchAndSessionPolicy::class,
             ]);
     }
 }
