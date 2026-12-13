@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Core\Console\Commands\DetectDocumentGapsCommand;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\ApprovalServiceContract;
+use App\Modules\Core\Contracts\AttachmentServiceContract;
 use App\Modules\Core\Contracts\AuditLoggerContract;
 use App\Modules\Core\Contracts\BranchContextContract;
 use App\Modules\Core\Contracts\DeviationServiceContract;
@@ -73,6 +74,7 @@ class CoreServiceProvider extends ServiceProvider
         $this->app->singleton(DeviationService::class);
         $this->app->alias(DeviationService::class, DeviationServiceContract::class);
         $this->app->singleton(AttachmentService::class);
+        $this->app->alias(AttachmentService::class, AttachmentServiceContract::class);
         $this->app->singleton(NotificationService::class);
         $this->app->alias(NotificationService::class, NotificationServiceContract::class);
         $this->app->singleton(LogSmsChannel::class);

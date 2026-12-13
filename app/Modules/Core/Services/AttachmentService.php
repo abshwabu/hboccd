@@ -3,6 +3,7 @@
 namespace App\Modules\Core\Services;
 
 use App\Models\User;
+use App\Modules\Core\Contracts\AttachmentServiceContract;
 use App\Modules\Core\Models\Attachment;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
@@ -10,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
-class AttachmentService
+class AttachmentService implements AttachmentServiceContract
 {
     /** @var list<string> */
     public const array ALLOWED_MIMES = [

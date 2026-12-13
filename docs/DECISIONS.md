@@ -231,3 +231,12 @@
 
 1. **Acceptance Verification (`CatalogAcceptanceTest`)**
    - Verified exact Ethiopian OCCD arithmetic against real-world bottler figures: Coke 300ml shelf price (`434.4348 -> 613.04 ex VAT -> 705.00 incl VAT`), 1,650 Coke + 450 Fanta bottler invoice (`A 912,313.11`, `B 228,078.28`, `C 0.00`, `D 147,000.00`, `E 1,287,391.39`, `F 193,108.71`, `G 1,480,500.10`, `H 31,779.39`, `payable 1,448,720.71`, with `0.03` reported 4-decimal recomputation difference), mixed 25%/10% excise classes, tier resolution (`1–9` standard, `10+` qty tier, fixed customer tier override, van channel ignoring tiers), future effective-dating, unapproved-row exclusion + SoD Rule 10 enforcement, 24RB returnables (`24 bottles + 1 crate`) vs PET (`0.00`), and the full manager SKU/pricing/publishing workflow.
+
+### 2026-12-13 — Module 03, Task 1: Customers
+
+1. **Walk-In Isolation (CUS-09), Effective-Dated Terms & PII Gating**
+   - `Customer` restricts `type` to `account` or `other_party` (rejecting any attempt to store walk-ins); counter walk-in sales use `App\Modules\Parties\DTOs\WalkInParty` (`id_number` required, `name` optional, `hasCredit() === false`, `hasBalance() === false`).
+   - Account opening defaults `status = pending`, `credit_limit = 0.00`, `terms_days = 0`, `price_tier_id = null` until a manager with `parties.customers.approve` activates it via `CustomerAccountService::activateAccount()`.
+   - Subsequent credit limit, payment terms, and price tier changes are recorded in `customer_term_changes` with `effective_from` / `effective_to`, audited via `Auditable`, and governed by SoD Rule 10 (`SodActions::CREDIT_LIMIT_PROPOSE/APPROVE` and `SodActions::PRICE_CHANGE_PROPOSE/APPROVE`).
+   - Added `parties.customers.view_pii` permission so customer/collector `phone` and `id_number` are visible in Filament only to authorised roles (`Owner/General Manager`, `Sales Manager`, `Finance/Accountant`, `Order Desk`, `Cashier`).
+   - Exposed `Core\Contracts\AttachmentServiceContract` so `Parties` and future modules can store private-disk polymorphic attachments without importing `Core\Services\AttachmentService`.
