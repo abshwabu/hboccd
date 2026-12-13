@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Providers\Filament;
+
+use Filament\Http\Middleware\Authenticate;
+use Filament\Http\Middleware\AuthenticateSession;
+use Filament\Http\Middleware\DisableBladeIconComponents;
+use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
+use Filament\Pages;
+use Filament\Panel;
+use Filament\PanelProvider;
+use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
+use Filament\Widgets;
+use Illuminate\Contracts\View\View;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+
+class AdminPanelProvider extends PanelProvider
+{
+    /**
+     * Ordered back-office navigation groups shared across all modules.
+     *
+     * @var list<string>
+     */
+    public const array NAVIGATION_GROUPS = [
+        'Operations',
+        'Purchasing',
+        'Warehouse',
+        'Empties',
+        'Sales',
+        'Van',
+        'Credit',
+        'Finance',
+        'HR',
+        'Fleet',
+        'Reports',
+        'Administration',
+    ];
+
+    public function panel(Panel $panel): Panel
+    {
+        return $panel
+            ->default()
+            ->id('admin')
+            ->path('admin')
+            ->login()
+            ->brandName('Haji Buno OCCD ERP')
+            ->colors([
+                'primary' => Color::Red,
+                'gray' => Color::Slate,
+            ])
+            ->globalSearch(false)
+            ->sidebarCollapsibleOnDesktop()
+            ->navigationGroups(array_map(
+                static fn (string $label): NavigationGroup => NavigationGroup::make($label),
+                self::NAVIGATION_GROUPS,
+            ))
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                static fn (): View => view('filament.topbar-branch-switcher-slot'),
+            )
+            ->pages([
+                Pages\Dashboard::class,
+            ])
+            ->widgets([
+                Widgets\AccountWidget::class,
+            ])
+            ->middleware([
+                EncryptCookies::class,
+                AddQueuedCookiesToResponse::class,
+                StartSession::class,
+                AuthenticateSession::class,
+                ShareErrorsFromSession::class,
+                VerifyCsrfToken::class,
+                SubstituteBindings::class,
+                DisableBladeIconComponents::class,
+                DispatchServingFilamentEvent::class,
+            ])
+            ->authMiddleware([
+                Authenticate::class,
+            ]);
+    }
+}

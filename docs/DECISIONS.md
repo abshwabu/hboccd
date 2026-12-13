@@ -47,3 +47,13 @@
 3. **DomainEvent & BaseModel Traits**
    - `App\Support\DomainEvent` implements `Illuminate\Contracts\Events\ShouldDispatchAfterCommit` and captures `id` (UUID), `occurred_at` (`Africa/Addis_Ababa`), `branch_id`, `user_id`, `source_type`, and `source_id`.
    - `App\Support\Concerns\{BelongsToBranch, Auditable, PostableDocument}` ship with documented, unit-test-ready method signatures and safe defaults; global branch scoping, audit ledger recording, and posting immutability guards will be wired in Module 01 (`Core`).
+
+## 2026-12-13 — Module 00, Task 4: Back-Office Shell (Filament)
+
+1. **Admin Panel Configuration**
+   - `App\Providers\Filament\AdminPanelProvider` registers the default Filament v3 panel `admin` at `/admin` with brand name `Haji Buno OCCD ERP`, `Color::Red` primary + `Color::Slate` gray palette, collapsible desktop sidebar, and global search disabled (`globalSearch(false)`).
+   - The 12 navigation groups (`Operations`, `Purchasing`, `Warehouse`, `Empties`, `Sales`, `Van`, `Credit`, `Finance`, `HR`, `Fleet`, `Reports`, `Administration`) are defined in order as `AdminPanelProvider::NAVIGATION_GROUPS`.
+   - `App\Models\User` implements `FilamentUser` returning `true` by default; Module 01 (`Core`) will enforce role/branch access rules.
+
+2. **Top-Bar Branch Switcher Slot**
+   - Registered via `PanelsRenderHook::USER_MENU_BEFORE` rendering `resources/views/filament/topbar-branch-switcher-slot.blade.php` (`data-slot="branch-switcher"`), reserving space in the top bar for Module 01's interactive branch switcher.
