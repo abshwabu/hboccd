@@ -61,3 +61,12 @@ php artisan make:module ModuleName
 - [x] **Task 5**: Field PWA shell (`resources/field` Vue 3 + Pinia + vue-router + Dexie + `vite-plugin-pwa` at `/field`, `OfflineQueue` with exponential backoff, `POST /api/field/v1/sync`, `idempotency_keys` table + `IdempotencyService` + `idempotent` middleware, Sanctum token login, and `CameraCapture` with client-side compression)
 - [x] **Task 6**: Quality tooling (Pint, Larastan level 6, Pest with transactional `RefreshDatabase` and MySQL 8 CI, GitHub Actions CI workflow, structured JSON logging with `X-Request-Id`, and clean `/api/*` JSON exception handling)
 - [x] **Task 7**: Documentation (`README.md` with 5-command setup, `docs/ARCHITECTURE.md`, and `docs/DECISIONS.md` seeded with `D1`–`D19` and `A1`–`A12`)
+- [x] **Task 8**: Tests, acceptance, and wrap-up (`make:module` auto-registration in `config/modules.php`, full acceptance test suite, and module inventory below)
+
+## Module 00 Foundation Inventory
+
+- **Tables**: Laravel core (`users`, `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`), Sanctum (`personal_access_tokens`), Spatie Permission (`permissions`, `roles`, `model_has_permissions`, `model_has_roles`, `role_has_permissions`), Telescope dev (`telescope_entries`, `telescope_entries_tags`, `telescope_monitoring`), and Field PWA (`idempotency_keys`). Business tables arrive in Module 01+.
+- **Services & Shared Kernel**: `App\Providers\ModuleServiceProvider`, `App\Providers\Filament\AdminPanelProvider`, `App\Support\Rounding`, `App\Support\Money`, `App\Support\Qty`, `App\Support\DomainEvent`, `App\Support\Contracts\Printable`, `App\Support\BaseDocument`, `App\Support\Concerns\{BelongsToBranch, Auditable, PostableDocument}`, `App\Field\Services\IdempotencyService`, `App\Field\Services\FieldCommandRegistry`, `App\Field\Http\Middleware\EnsureIdempotentRequest`, `App\Http\Middleware\AssignRequestId`.
+- **Events**: `App\Support\DomainEvent` base class (`ShouldDispatchAfterCommit`). Domain events arrive in Module 01+.
+- **Permissions**: Spatie Permission tables and config installed; roles and granular permissions arrive in Module 01 (`Core`).
+- **Settings Keys**: None yet (effective-dated settings store arrives in Module 01 `Core`).

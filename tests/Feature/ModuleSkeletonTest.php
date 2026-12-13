@@ -86,6 +86,7 @@ it('scaffolds a new module via make:module and respects existing directories', f
     $tempBase = storage_path('framework/testing/modules-'.uniqid());
     $files = new Filesystem;
     config()->set('modules.path', $tempBase);
+    config()->set('modules.config_path', "{$tempBase}/modules.php");
 
     try {
         $this->artisan('make:module', ['name' => 'SampleDomain'])

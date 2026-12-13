@@ -122,3 +122,8 @@
    - `README.md` provides a 5-command Docker setup and module/tooling reference.
    - `docs/ARCHITECTURE.md` documents the 16-module layout, provider-owned Contracts/DTOs/Events boundaries, `app/Support` shared kernel, and the `/field` offline sync pipeline.
    - `docs/DECISIONS.md` consolidates the core project decisions (`D1`, `D2`, `D4`, `D11`, `D13`, `D16`, `D19`) and assumptions (`A1`, `A2`, `A4`, `A5`, `A7`, `A8`, `A12`) alongside the chronological implementation log.
+
+### 2026-12-13 — Module 00, Task 8: Tests, Acceptance & Wrap-Up
+
+1. **Auto-Registration in `make:module`**
+   - Updated `App\Console\Commands\MakeModuleCommand` to append newly scaffolded module names to the `enabled` array in `config/modules.php` automatically (respecting `modules.config_path` for isolated testing), satisfying the acceptance criterion that adding a module with `make:module` registers it without manual edits elsewhere.

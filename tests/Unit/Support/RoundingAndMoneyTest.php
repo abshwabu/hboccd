@@ -4,16 +4,24 @@ use App\Support\Money;
 use App\Support\Rounding;
 use Brick\Math\BigDecimal;
 
-it('rounds money half-up to 2 decimal places', function (): void {
-    expect((string) Rounding::money('10.005'))->toBe('10.01')
-        ->and((string) Rounding::money('10.004'))->toBe('10.00')
+it('rounds money half-up to 2 decimal places including .005 edge cases', function (): void {
+    expect((string) Rounding::money('0.005'))->toBe('0.01')
+        ->and((string) Rounding::money('1.005'))->toBe('1.01')
+        ->and((string) Rounding::money('2.005'))->toBe('2.01')
+        ->and((string) Rounding::money('10.005'))->toBe('10.01')
+        ->and((string) Rounding::money('10.0049'))->toBe('10.00')
         ->and((string) Rounding::money('10.015'))->toBe('10.02')
+        ->and((string) Rounding::money('-0.005'))->toBe('-0.01')
         ->and((string) Rounding::money('-10.005'))->toBe('-10.01')
         ->and(Rounding::moneyString(150))->toBe('150.00');
 });
 
-it('rounds bottler unit prices half-up to 4 decimal places', function (): void {
-    expect((string) Rounding::unitPrice('42.12345'))->toBe('42.1235')
+it('rounds bottler unit prices half-up to 4 decimal places including .00005 edge cases', function (): void {
+    expect((string) Rounding::unitPrice('0.00005'))->toBe('0.0001')
+        ->and((string) Rounding::unitPrice('1.00005'))->toBe('1.0001')
+        ->and((string) Rounding::unitPrice('2.00005'))->toBe('2.0001')
+        ->and((string) Rounding::unitPrice('-0.00005'))->toBe('-0.0001')
+        ->and((string) Rounding::unitPrice('42.12345'))->toBe('42.1235')
         ->and((string) Rounding::unitPrice('42.12344'))->toBe('42.1234')
         ->and((string) Rounding::unitPrice(BigDecimal::of('19.99995')))->toBe('20.0000')
         ->and(Rounding::unitPriceString('12.5'))->toBe('12.5000');

@@ -3,14 +3,18 @@
 use App\Support\Qty;
 
 it('constructs quantities from cases and loose units and converts back', function (): void {
-    $qty = Qty::cases(3, 24, 5);
+    $bulk = Qty::cases(1650, 24);
+    $mixed = Qty::cases(5, 24, 7);
 
-    expect($qty->units())->toBe(77)
-        ->and($qty->cases())->toBe(3)
-        ->and($qty->loose())->toBe(5)
-        ->and($qty->isNegative())->toBeFalse()
-        ->and($qty->isPositive())->toBeTrue()
-        ->and($qty->isZero())->toBeFalse();
+    expect($bulk->units())->toBe(39600)
+        ->and($bulk->cases())->toBe(1650)
+        ->and($bulk->loose())->toBe(0)
+        ->and($mixed->units())->toBe(127)
+        ->and($mixed->cases())->toBe(5)
+        ->and($mixed->loose())->toBe(7)
+        ->and($mixed->isNegative())->toBeFalse()
+        ->and($mixed->isPositive())->toBeTrue()
+        ->and($mixed->isZero())->toBeFalse();
 });
 
 it('normalizes loose units exceeding a full case', function (): void {

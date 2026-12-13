@@ -78,10 +78,37 @@ class MakeModuleCommand extends Command
             $this->files->put($path, $contents);
         }
 
-        $this->components->info("Module [{$name}] scaffolded at {$modulePath}.");
-        $this->line("Register '{$name}' in config/modules.php to enable it.");
+        $this->registerInModulesConfig($name);
+
+        $this->components->info("Module [{$name}] scaffolded and registered at {$modulePath}.");
 
         return self::SUCCESS;
+    }
+
+    protected function registerInModulesConfig(string $name): void
+    {
+        $configPath = config('modules.config_path', config_path('modules.php'));
+
+        if (! is_string($configPath) || ! $this->files->isFile($configPath)) {
+            return;
+        }
+
+        $contents = $this->files->get($configPath);
+
+        if (preg_match("/['\"]".preg_quote($name, '/')."['\"]/", $contents) === 1) {
+            return;
+        }
+
+        $updated = preg_replace(
+            "/('enabled'\s*=>\s*\[.*?)(\n\s*\],)/s",
+            "$1\n        '{$name}',$2",
+            $contents,
+            1,
+        );
+
+        if (is_string($updated) && $updated !== $contents) {
+            $this->files->put($configPath, $updated);
+        }
     }
 
     protected function serviceProviderStub(string $name): string
