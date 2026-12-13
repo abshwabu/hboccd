@@ -11,6 +11,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `branch_user` (`user_id`, `branch_id`, `is_default`).
 - `role_assignments` (`user_id`, `role_id`, `branch_id` nullable where `null` = all branches).
 - `setting_definitions` (`key`, `group`, `label`, `type`, `default`, `validation_rules`, `is_branch_scoped`) and `settings` (`id`, `key`, `branch_id`, `value`, `effective_from`, `effective_to`, `changed_by`).
+- `document_sequences` (`branch_id`, `type`, `prefix`, `next_number`, `padding`) and `document_numbers` (issued number ledger for gap auditing).
 
 ## Services & Contracts
 
@@ -22,6 +23,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `App\Modules\Core\Services\PermissionRegistry` — `PermissionRegistry::register($module, $resources, $actions)` registry for `module.resource.action` permissions (`view`, `create`, `edit`, `approve`, `post`, `reverse`, `export`, `view_cost`).
 - `RolesAndPermissionsSeeder` — seeds all 16 official roles and initial role-to-permission mappings.
 - `App\Modules\Core\Contracts\SettingsContract` / `SettingsService` / `Settings::get(key, branchId, date)` & `SettingRegistry::register(...)` — effective-dated settings with branch override over global and validation rules (`SettingsSeeder` seeds 24 baseline settings including tax rates, warehouse KPIs, session timeout, approval limits, and variance tolerances).
+- `App\Modules\Core\Contracts\DocumentNumberContract` / `DocumentNumberService` / `DocumentNumber::next(type, branchId)` — transactional row-locked numbering (`SHA-PO-000123`), `DocumentGapDetector`, and `php artisan core:document-gaps`.
 - `App\Modules\Core\Http\Middleware\ApplyBranchAndSessionPolicy` — resolves branch context and enforces idle session timeout from `session_timeout_minutes` setting.
 
 ## Filament Screens
@@ -31,6 +33,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `BranchResource` and `UserResource` under `Administration`.
 - `RolePermissionMatrix` page (`/admin/role-permission-matrix`) under `Administration` to view and edit role permissions per module.
 - `SettingsPage` (`/admin/settings`) under `Administration` grouped by area with effective-dated editing and change history.
+- `DocumentGapReport` (`/admin/document-gap-report`) under `Reports` listing missing sequence numbers per branch and document type.
 
 ## Cross-Module Communication
 

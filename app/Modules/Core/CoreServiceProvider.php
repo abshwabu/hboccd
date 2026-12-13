@@ -3,8 +3,10 @@
 namespace App\Modules\Core;
 
 use App\Models\User;
+use App\Modules\Core\Console\Commands\DetectDocumentGapsCommand;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\BranchContextContract;
+use App\Modules\Core\Contracts\DocumentNumberContract;
 use App\Modules\Core\Contracts\SettingsContract;
 use App\Modules\Core\Database\Seeders\RolesAndPermissionsSeeder;
 use App\Modules\Core\Database\Seeders\SettingsSeeder;
@@ -14,6 +16,8 @@ use App\Modules\Core\Policies\UserPolicy;
 use App\Modules\Core\Services\AccessService;
 use App\Modules\Core\Services\AuthService;
 use App\Modules\Core\Services\BranchContext;
+use App\Modules\Core\Services\DocumentGapDetector;
+use App\Modules\Core\Services\DocumentNumberService;
 use App\Modules\Core\Services\PasswordPolicy;
 use App\Modules\Core\Services\SettingsService;
 use App\Modules\Core\Services\TotpService;
@@ -34,12 +38,21 @@ class CoreServiceProvider extends ServiceProvider
         $this->app->alias(AccessService::class, AccessServiceContract::class);
         $this->app->singleton(SettingsService::class);
         $this->app->alias(SettingsService::class, SettingsContract::class);
+        $this->app->singleton(DocumentNumberService::class);
+        $this->app->alias(DocumentNumberService::class, DocumentNumberContract::class);
+        $this->app->singleton(DocumentGapDetector::class);
         $this->app->singleton(TotpService::class);
         $this->app->singleton(AuthService::class);
     }
 
     public function boot(): void
     {
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                DetectDocumentGapsCommand::class,
+            ]);
+        }
+
         Password::defaults(static fn (): Password => PasswordPolicy::rule());
         RolesAndPermissionsSeeder::registerBaselinePermissions();
         SettingsSeeder::registerBaselineDefinitions();

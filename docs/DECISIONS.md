@@ -157,3 +157,9 @@
    - `Settings::get($key, $branchId, $date)` resolves branch override first (for branch-scoped keys), then global (`branch_id IS NULL`), then `setting_definitions.default`.
    - `SettingsSeeder` seeds all 24 baseline keys (tax rates `15`/`3`/`25`/`10`, warehouse targets/windows, `session_timeout_minutes = 120`, `interbranch_transfers_enabled = false`, `damaged_empties_credit_mode = 'none'`, and nullable limits/tolerances that must be configured before go-live).
    - `ApplyBranchAndSessionPolicy` reads `session_timeout_minutes` from `SettingsContract` with fallback to `config('core.session_timeout_minutes', 120)` when settings are not yet seeded.
+
+### 2026-12-13 — Module 01, Task 4: Document Numbering
+
+1. **Row-Locked Sequence Generation & Gap Detection**
+   - `DocumentNumber::next($type, $branchId)` (`DocumentNumberService`, bound to `DocumentNumberContract`) runs inside `DB::transaction()` with `lockForUpdate()` on `document_sequences(branch_id, type)`, formats `{BRANCH_CODE}-{PREFIX}-{PADDED_SEQ}` (e.g. `SHA-PO-000123`), increments `next_number`, and records the issued number in `document_numbers`.
+   - `DocumentGapDetector` checks registered transactional module tables (`registerSource($type, $table, $numberColumn)`) or falls back to `document_numbers` to detect any missing sequence integers in `1..(next_number - 1)`. Exposed via both `php artisan core:document-gaps` and the Filament `DocumentGapReport` page (`/admin/document-gap-report`).
