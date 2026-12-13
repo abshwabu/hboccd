@@ -58,6 +58,7 @@ class AdminPanelProvider extends PanelProvider
                 'gray' => Color::Slate,
             ])
             ->globalSearch(false)
+            ->databaseNotifications()
             ->sidebarCollapsibleOnDesktop()
             ->navigationGroups(array_map(
                 static fn (string $label): NavigationGroup => NavigationGroup::make($label),

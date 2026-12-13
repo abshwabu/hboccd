@@ -5,6 +5,7 @@ namespace App\Support\Concerns;
 use App\Models\User;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\ApprovalServiceContract;
+use App\Modules\Core\Contracts\AuditLoggerContract;
 use App\Modules\Core\Contracts\ReversalApprovalCheckerContract;
 use App\Modules\Core\Events\DocumentPosted;
 use App\Modules\Core\Events\DocumentReversed;
@@ -119,7 +120,7 @@ trait PostableDocument
         $actorId = $user !== null ? $user->id : (is_numeric(auth()->id()) ? (int) auth()->id() : null);
         $now = CarbonImmutable::now('Africa/Addis_Ababa');
 
-        DB::transaction(function () use ($actorId, $now): void {
+        DB::transaction(function () use ($actorId, $now, $user): void {
             $this->allowSystemStateTransition = true;
 
             try {
@@ -147,6 +148,10 @@ trait PostableDocument
                 $this->getMorphClass(),
                 is_int($key) || is_string($key) ? $key : (string) $key,
             );
+
+            if (app()->bound(AuditLoggerContract::class)) {
+                app(AuditLoggerContract::class)->record('posted', $this, ['status' => 'draft'], ['status' => 'posted'], $user);
+            }
         });
 
         return $this;
@@ -233,6 +238,16 @@ trait PostableDocument
                 $trimmedReason,
                 $approver?->id,
             );
+
+            if (app()->bound(AuditLoggerContract::class)) {
+                app(AuditLoggerContract::class)->record(
+                    'reversed',
+                    $this,
+                    ['status' => 'posted'],
+                    ['status' => 'reversed', 'reason' => $trimmedReason, 'reversal_id' => $reversal->id],
+                    $user,
+                );
+            }
 
             return $reversal;
         });

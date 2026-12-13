@@ -185,3 +185,15 @@
    - `document_actions` is an append-only ledger linking related documents (e.g., PO -> GRN -> Supplier Invoice -> Payment) via `chain_key`.
    - `App\Modules\Core\Contracts\SodActions` exposes all canonical action key constants under `Contracts/` so every module can call `SeparationOfDuties::assert()` / `assertAndRecord()` without violating module boundaries.
    - All 10 SoD rules are enforced in code (`SeparationOfDutiesService`) with **no manager override** (even `Owner/General Manager` receives `SodViolation`), including Rule 2's narrow GM-approved unordered-receipt exception, Rule 3's Finance role block on GRN/stock posting, and Rule 5's picker-never-sole-counter check.
+
+### 2026-12-13 — Module 01, Task 8: Audit, Deviations, Attachments & Notifications
+
+1. **Append-Only Audit Trail**
+   - `audit_logs` is protected by both Eloquent guards (`ImmutableDocumentException`) and database `BEFORE UPDATE` / `BEFORE DELETE` triggers (created for MySQL/MariaDB and SQLite so both local tests and production enforce append-only integrity at the DB engine level).
+   - `Auditable` records `created` and `updated` diffs automatically; `PostableDocument` records `posted` and `reversed` events; `AuditLogResource` provides a read-only Filament viewer with filters and CSV export.
+
+2. **Deviations, Attachments, Notifications, Retention & Downtime**
+   - `Deviations::require($process, $document)` blocks workflow progression with `DeviationRequiredException` until an approved `DeviationLog` exists (enforcing SoD on approval).
+   - `AttachmentService` stores files on the private `local` disk with MIME/10MB validation and generates 320px JPEG thumbnails via GD; exposed via reusable `AttachmentUpload` in Filament and `POST /api/field/v1/attachments` for Field PWA camera uploads.
+   - `NotificationService` sends `database` + `mail` notifications (Filament bell enabled via `databaseNotifications()`, Field PWA feed at `/api/field/v1/notifications`); `SmsChannelContract` ships with a documented `LogSmsChannel` default.
+   - `Archivable` prohibits hard deletes on business tables in favor of `archive()`; `SupportsDowntimeEntry` enables permission-gated (`core.downtime.backdate`) backdating with `late_entry_reason` and `manual_document_no`, surfaced in `DowntimeAuditReport`.

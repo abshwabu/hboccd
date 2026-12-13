@@ -15,6 +15,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `document_reversals` (append-only linked reversal records with `reason`, `reversed_by`, `approved_by`, `reversed_at`).
 - `approval_rules`, `approval_requests`, `approval_steps` (multi-step value-tiered approval engine).
 - `document_actions` (append-only ledger linking related documents by `chain_key` for Separation-of-Duties enforcement).
+- `audit_logs` (append-only with MySQL/SQLite UPDATE & DELETE triggers), `deviation_logs`, `attachments` (private disk, archivable), and `notifications`.
 
 ## Services & Contracts
 
@@ -30,6 +31,11 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `App\Support\Concerns\PostableDocument` & `App\Modules\Core\Contracts\ReversalApprovalCheckerContract` (`DefaultReversalApprovalChecker`) — `draft`/`posted`/`reversed` lifecycle, model update/delete immutability guard (`ImmutableDocumentException`), permission-gated `reverse(reason, user, approver)`, and post-commit `DocumentPosted` / `DocumentReversed` events.
 - `App\Modules\Core\Contracts\ApprovalServiceContract` / `ApprovalService` / `Approvals::request(...)`, `approve(...)`, `reject(...)` — sequential role-based approval workflow with next-approver notifications (`ApprovalStepAssignedNotification`), post-commit `ApprovalRequested` / `ApprovalCompleted` events, and automatic posting gate inside `PostableDocument::post()`.
 - `App\Modules\Core\Contracts\SeparationOfDutiesContract` / `SodActions` / `SeparationOfDuties::assert(user, actionKey, chainKey)` (`config/sod.php`) — enforces all 10 Separation-of-Duties rules with zero manager override (`SodViolation`).
+- `AuditLoggerContract` / `AuditLogger` & `App\Support\Concerns\Auditable` — automatic create/update/post/reverse audit trail.
+- `DeviationServiceContract` / `Deviations::require(...)` — blocks actions until an approved deviation exists.
+- `AttachmentService` & `AttachmentUpload` — private-disk uploads with MIME/size checks and GD JPEG thumbnails, plus `POST /api/field/v1/attachments`.
+- `NotificationServiceContract` / `NotificationService` & `SmsChannelContract` (`LogSmsChannel`) — database + mail notifications, Filament bell, and `/api/field/v1/notifications`.
+- `App\Support\Concerns\Archivable` (archive instead of hard delete) and `App\Support\Concerns\SupportsDowntimeEntry` (`core.downtime.backdate` permission + `DowntimeAuditReport`).
 - `App\Modules\Core\Http\Middleware\ApplyBranchAndSessionPolicy` — resolves branch context and enforces idle session timeout from `session_timeout_minutes` setting.
 
 ## Filament Screens
@@ -41,6 +47,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `RolePermissionMatrix` page (`/admin/role-permission-matrix`) under `Administration` to view and edit role permissions per module.
 - `SettingsPage` (`/admin/settings`) under `Administration` grouped by area with effective-dated editing and change history.
 - `DocumentGapReport` (`/admin/document-gap-report`) under `Reports` listing missing sequence numbers per branch and document type.
+- `AuditLogResource` (`/admin/audit-logs`, read-only with filters & CSV export), `DeviationLogResource` (`/admin/deviation-logs`), and `DowntimeAuditReport` (`/admin/downtime-audit-report`).
 
 ## Cross-Module Communication
 
