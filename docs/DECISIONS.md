@@ -139,3 +139,13 @@
    - `AuthService` accepts `username`, `phone`, or `email`, enforces 5-attempt / 15-minute lockout, records `last_login_at`, and verifies optional RFC 6238 TOTP codes via pure-PHP `TotpService` (no external 2FA dependency required).
    - `PasswordPolicy` sets Laravel's default password rule to min 10 chars with mixed case, letters, numbers, and symbols.
    - `ApplyBranchAndSessionPolicy` enforces idle session timeout from `config('core.session_timeout_minutes', 30)` (ready to read from effective-dated settings in Task 5).
+
+### 2026-12-13 — Module 01, Task 2: Roles and Permissions
+
+1. **Branch-Scoped Role Assignments (`role_assignments`)**
+   - Role and permission definitions live in Spatie's `roles`, `permissions`, and `role_has_permissions` tables, while user-to-role assignments live in `role_assignments(user_id, role_id, branch_id)` where `branch_id = null` grants the role across all branches.
+   - `App\Modules\Core\Services\AccessService` (`AccessServiceContract`) resolves `can($user, $permission, $branchId)` against `role_assignments` + the active `BranchContext`, and is wired into Laravel's `Gate::before()` for all dot-separated `module.resource.action` abilities as well as Filament policies (`ModuleResourcePolicy`, `BranchPolicy`, `UserPolicy`).
+
+2. **Extensible Permission Registry & 16 Roles**
+   - `PermissionRegistry::register($module, $resources, $actions)` lets every module register its own `module.resource.action` permissions with standard actions (`view`, `create`, `edit`, `approve`, `post`, `reverse`, `export`, `view_cost`).
+   - `RolesAndPermissionsSeeder` seeds all 16 official roles (`Owner/General Manager`, `Operations Manager`, `Sales Manager`, `Warehouse Manager/Supervisor`, `Storekeeper`, `Picker/Checker/Loader`, `Cashier`, `Empties Clerk`, `Salesman/Van driver`, `Dispatcher`, `Security Officer`, `Finance/Accountant`, `HR Officer`, `Quality and Safety Officer`, `Order Desk`, `System Administrator`) and initial module permissions, editable via `/admin/role-permission-matrix`.

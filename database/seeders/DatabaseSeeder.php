@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Modules\Core\Database\Seeders\BranchSeeder;
+use App\Modules\Core\Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -17,6 +18,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             BranchSeeder::class,
+            RolesAndPermissionsSeeder::class,
         ]);
     }
 }

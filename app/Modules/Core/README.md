@@ -9,6 +9,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `branches` (`id`, `code`, `name`, `is_active`) — seeded with `SHA` (Shashemene) and `KOF` (Kofele) via `BranchSeeder`.
 - `users` (extended via additive migration) — `username`, `phone`, `is_active`, `last_login_at`, `employee_id`, `failed_login_attempts`, `locked_until`, `two_factor_secret`, `two_factor_confirmed_at`.
 - `branch_user` (`user_id`, `branch_id`, `is_default`).
+- `role_assignments` (`user_id`, `role_id`, `branch_id` nullable where `null` = all branches).
 
 ## Services & Contracts
 
@@ -16,6 +17,9 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `App\Modules\Core\Services\AuthService` — username/phone/email sign-in, 5-attempt / 15-minute lockout, `last_login_at`, optional TOTP verification.
 - `App\Modules\Core\Services\PasswordPolicy` — minimum 10 chars, mixed case, letters, numbers, symbols.
 - `App\Modules\Core\Services\TotpService` — RFC 6238 TOTP secret/code generator & verifier.
+- `App\Modules\Core\Contracts\AccessServiceContract` / `App\Modules\Core\Services\AccessService` — branch-aware `can($user, $permission, $branchId)` wired into Laravel `Gate` and Filament resource policies (`ModuleResourcePolicy`, `BranchPolicy`, `UserPolicy`).
+- `App\Modules\Core\Services\PermissionRegistry` — `PermissionRegistry::register($module, $resources, $actions)` registry for `module.resource.action` permissions (`view`, `create`, `edit`, `approve`, `post`, `reverse`, `export`, `view_cost`).
+- `RolesAndPermissionsSeeder` — seeds all 16 official roles and initial role-to-permission mappings.
 - `App\Modules\Core\Http\Middleware\ApplyBranchAndSessionPolicy` — resolves branch context and enforces idle session timeout (`config/core.php`).
 
 ## Filament Screens
@@ -23,6 +27,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - Custom Login page (`App\Modules\Core\Filament\Pages\Auth\Login`) with Username/Phone + optional TOTP code.
 - Top-bar branch switcher (`POST /admin/branch-context`) for `Owner` and `General Manager` (including `Consolidated (Read-Only)`).
 - `BranchResource` and `UserResource` under `Administration`.
+- `RolePermissionMatrix` page (`/admin/role-permission-matrix`) under `Administration` to view and edit role permissions per module.
 
 ## Cross-Module Communication
 

@@ -2,11 +2,19 @@
 
 namespace App\Modules\Core;
 
+use App\Models\User;
+use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\BranchContextContract;
+use App\Modules\Core\Database\Seeders\RolesAndPermissionsSeeder;
+use App\Modules\Core\Models\Branch;
+use App\Modules\Core\Policies\BranchPolicy;
+use App\Modules\Core\Policies\UserPolicy;
+use App\Modules\Core\Services\AccessService;
 use App\Modules\Core\Services\AuthService;
 use App\Modules\Core\Services\BranchContext;
 use App\Modules\Core\Services\PasswordPolicy;
 use App\Modules\Core\Services\TotpService;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -19,6 +27,8 @@ class CoreServiceProvider extends ServiceProvider
         });
 
         $this->app->alias(BranchContext::class, BranchContextContract::class);
+        $this->app->singleton(AccessService::class);
+        $this->app->alias(AccessService::class, AccessServiceContract::class);
         $this->app->singleton(TotpService::class);
         $this->app->singleton(AuthService::class);
     }
@@ -26,5 +36,19 @@ class CoreServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Password::defaults(static fn (): Password => PasswordPolicy::rule());
+        RolesAndPermissionsSeeder::registerBaselinePermissions();
+
+        Gate::policy(Branch::class, BranchPolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
+
+        Gate::before(function (User $user, string $ability, array $arguments = []): ?bool {
+            if (! str_contains($ability, '.')) {
+                return null;
+            }
+
+            $branchId = isset($arguments[0]) && is_int($arguments[0]) ? $arguments[0] : null;
+
+            return app(AccessServiceContract::class)->can($user, $ability, $branchId);
+        });
     }
 }

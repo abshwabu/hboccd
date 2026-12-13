@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Models\Branch;
+use App\Modules\Core\Models\RoleAssignment;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -11,6 +13,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -86,10 +89,22 @@ class User extends Authenticatable implements FilamentUser
         return $default;
     }
 
+    /**
+     * @return HasMany<RoleAssignment, $this>
+     */
+    public function roleAssignments(): HasMany
+    {
+        return $this->hasMany(RoleAssignment::class);
+    }
+
     public function canSwitchBranches(): bool
     {
         /** @var list<string> $roles */
-        $roles = config('core.branch_switcher_roles', ['Owner', 'General Manager']);
+        $roles = config('core.branch_switcher_roles', ['Owner/General Manager', 'Owner', 'General Manager']);
+
+        if (app()->bound(AccessServiceContract::class) && app(AccessServiceContract::class)->hasRole($this, $roles)) {
+            return true;
+        }
 
         return $this->hasAnyRole($roles);
     }
