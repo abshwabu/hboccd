@@ -35,7 +35,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
     public static function registerBaselinePermissions(): void
     {
-        PermissionRegistry::register('core', ['branches', 'users', 'roles', 'settings', 'audit_logs'], ['view', 'create', 'edit', 'export']);
+        PermissionRegistry::register('core', ['branches', 'users', 'roles', 'settings', 'approval_rules', 'audit_logs'], ['view', 'create', 'edit', 'export']);
         PermissionRegistry::register('catalog', ['products', 'price_lists'], ['view', 'create', 'edit', 'approve', 'export', 'view_cost']);
         PermissionRegistry::register('parties', ['customers', 'suppliers'], ['view', 'create', 'edit', 'export']);
         PermissionRegistry::register('warehouse', ['stock', 'transfers', 'counts'], ['view', 'create', 'edit', 'approve', 'post', 'reverse', 'export', 'view_cost']);

@@ -5,16 +5,20 @@ namespace App\Modules\Core;
 use App\Models\User;
 use App\Modules\Core\Console\Commands\DetectDocumentGapsCommand;
 use App\Modules\Core\Contracts\AccessServiceContract;
+use App\Modules\Core\Contracts\ApprovalServiceContract;
 use App\Modules\Core\Contracts\BranchContextContract;
 use App\Modules\Core\Contracts\DocumentNumberContract;
 use App\Modules\Core\Contracts\ReversalApprovalCheckerContract;
 use App\Modules\Core\Contracts\SettingsContract;
 use App\Modules\Core\Database\Seeders\RolesAndPermissionsSeeder;
 use App\Modules\Core\Database\Seeders\SettingsSeeder;
+use App\Modules\Core\Models\ApprovalRule;
 use App\Modules\Core\Models\Branch;
+use App\Modules\Core\Policies\ApprovalRulePolicy;
 use App\Modules\Core\Policies\BranchPolicy;
 use App\Modules\Core\Policies\UserPolicy;
 use App\Modules\Core\Services\AccessService;
+use App\Modules\Core\Services\ApprovalService;
 use App\Modules\Core\Services\AuthService;
 use App\Modules\Core\Services\BranchContext;
 use App\Modules\Core\Services\DefaultReversalApprovalChecker;
@@ -45,6 +49,8 @@ class CoreServiceProvider extends ServiceProvider
         $this->app->singleton(DocumentGapDetector::class);
         $this->app->singleton(DefaultReversalApprovalChecker::class);
         $this->app->alias(DefaultReversalApprovalChecker::class, ReversalApprovalCheckerContract::class);
+        $this->app->singleton(ApprovalService::class);
+        $this->app->alias(ApprovalService::class, ApprovalServiceContract::class);
         $this->app->singleton(TotpService::class);
         $this->app->singleton(AuthService::class);
     }
@@ -63,6 +69,7 @@ class CoreServiceProvider extends ServiceProvider
 
         Gate::policy(Branch::class, BranchPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(ApprovalRule::class, ApprovalRulePolicy::class);
 
         Gate::before(function (User $user, string $ability, array $arguments = []): ?bool {
             if (! str_contains($ability, '.')) {

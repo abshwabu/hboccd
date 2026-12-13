@@ -13,6 +13,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `setting_definitions` (`key`, `group`, `label`, `type`, `default`, `validation_rules`, `is_branch_scoped`) and `settings` (`id`, `key`, `branch_id`, `value`, `effective_from`, `effective_to`, `changed_by`).
 - `document_sequences` (`branch_id`, `type`, `prefix`, `next_number`, `padding`) and `document_numbers` (issued number ledger for gap auditing).
 - `document_reversals` (append-only linked reversal records with `reason`, `reversed_by`, `approved_by`, `reversed_at`).
+- `approval_rules`, `approval_requests`, `approval_steps` (multi-step value-tiered approval engine).
 
 ## Services & Contracts
 
@@ -26,6 +27,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - `App\Modules\Core\Contracts\SettingsContract` / `SettingsService` / `Settings::get(key, branchId, date)` & `SettingRegistry::register(...)` — effective-dated settings with branch override over global and validation rules (`SettingsSeeder` seeds 24 baseline settings including tax rates, warehouse KPIs, session timeout, approval limits, and variance tolerances).
 - `App\Modules\Core\Contracts\DocumentNumberContract` / `DocumentNumberService` / `DocumentNumber::next(type, branchId)` — transactional row-locked numbering (`SHA-PO-000123`), `DocumentGapDetector`, and `php artisan core:document-gaps`.
 - `App\Support\Concerns\PostableDocument` & `App\Modules\Core\Contracts\ReversalApprovalCheckerContract` (`DefaultReversalApprovalChecker`) — `draft`/`posted`/`reversed` lifecycle, model update/delete immutability guard (`ImmutableDocumentException`), permission-gated `reverse(reason, user, approver)`, and post-commit `DocumentPosted` / `DocumentReversed` events.
+- `App\Modules\Core\Contracts\ApprovalServiceContract` / `ApprovalService` / `Approvals::request(...)`, `approve(...)`, `reject(...)` — sequential role-based approval workflow with next-approver notifications (`ApprovalStepAssignedNotification`), post-commit `ApprovalRequested` / `ApprovalCompleted` events, and automatic posting gate inside `PostableDocument::post()`.
 - `App\Modules\Core\Http\Middleware\ApplyBranchAndSessionPolicy` — resolves branch context and enforces idle session timeout from `session_timeout_minutes` setting.
 
 ## Filament Screens
@@ -33,6 +35,7 @@ Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended 
 - Custom Login page (`App\Modules\Core\Filament\Pages\Auth\Login`) with Username/Phone + optional TOTP code.
 - Top-bar branch switcher (`POST /admin/branch-context`) for `Owner` and `General Manager` (including `Consolidated (Read-Only)`).
 - `BranchResource` and `UserResource` under `Administration`.
+- `ApprovalRuleResource` (`/admin/approval-rules`) under `Administration` to manage value-tiered approval rules.
 - `RolePermissionMatrix` page (`/admin/role-permission-matrix`) under `Administration` to view and edit role permissions per module.
 - `SettingsPage` (`/admin/settings`) under `Administration` grouped by area with effective-dated editing and change history.
 - `DocumentGapReport` (`/admin/document-gap-report`) under `Reports` listing missing sequence numbers per branch and document type.

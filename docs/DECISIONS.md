@@ -170,3 +170,11 @@
    - `App\Support\Concerns\PostableDocument` enforces `draft -> posted -> reversed` transitions, throwing `App\Support\Exceptions\ImmutableDocumentException` on any direct `update()` or `delete()` once a document is posted or reversed.
    - `post(?User $user)` transitions inside `DB::transaction()` and dispatches `App\Modules\Core\Events\DocumentPosted` (`ShouldDispatchAfterCommit`).
    - `reverse(string $reason, User $user, ?User $approver = null, ?Model $reversalDocument = null)` enforces the document's `.reverse` permission via `AccessServiceContract`, validates supervisor approval (and separation of duties) via `ReversalApprovalCheckerContract` when enabled (`reversal_requires_supervisor_approval` setting or model override), creates an append-only `DocumentReversal` record, marks the document `reversed`, and dispatches `DocumentReversed` after commit.
+
+### 2026-12-13 — Module 01, Task 6: Approval Engine
+
+1. **Multi-Step Approval Workflow & Posting Gate**
+   - `approval_rules` matches by `document_type`, `branch_id` (branch rule overriding global `null`), and exact `DECIMAL(18,2)` `min_value` / `max_value` using `BigDecimal` (no floats).
+   - `Approvals::request($document, $value)` creates an `ApprovalRequest` and ordered `ApprovalStep` rows and notifies active users holding step 1's role on that branch (excluding the requester). `Approvals::approve($step, $user, $comment)` enforces sequence order, branch role membership, and SoD (requester cannot self-approve), notifies the next step's role, and marks the request `approved` when all steps complete.
+   - `PostableDocument::post()` automatically calls `ApprovalServiceContract::assertApprovedForPosting($this)`, throwing `ApprovalRequiredException` if a document has a pending or rejected approval request.
+   - `ApprovalRuleResource` (`/admin/approval-rules`) provides the back-office UI under `Administration`, gated by `ApprovalRulePolicy` (`core.approval_rules.*`).

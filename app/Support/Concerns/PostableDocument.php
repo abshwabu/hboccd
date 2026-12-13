@@ -4,6 +4,7 @@ namespace App\Support\Concerns;
 
 use App\Models\User;
 use App\Modules\Core\Contracts\AccessServiceContract;
+use App\Modules\Core\Contracts\ApprovalServiceContract;
 use App\Modules\Core\Contracts\ReversalApprovalCheckerContract;
 use App\Modules\Core\Events\DocumentPosted;
 use App\Modules\Core\Events\DocumentReversed;
@@ -109,6 +110,10 @@ trait PostableDocument
     {
         if (! $this->canBePosted()) {
             throw new ImmutableDocumentException('Only draft documents can be posted.');
+        }
+
+        if (app()->bound(ApprovalServiceContract::class)) {
+            app(ApprovalServiceContract::class)->assertApprovedForPosting($this);
         }
 
         $actorId = $user !== null ? $user->id : (is_numeric(auth()->id()) ? (int) auth()->id() : null);
