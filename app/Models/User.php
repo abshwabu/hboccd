@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Models\Branch;
 use App\Modules\Core\Models\RoleAssignment;
+use App\Support\Concerns\Auditable;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -52,7 +53,15 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasRoles, Notifiable;
+    use Auditable, HasApiTokens, HasFactory, HasRoles, Notifiable;
+
+    /**
+     * @return list<string>
+     */
+    public function auditExcludedAttributes(): array
+    {
+        return ['password', 'remember_token', 'two_factor_secret', 'updated_at'];
+    }
 
     /**
      * @var array<string, mixed>

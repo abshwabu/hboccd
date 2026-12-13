@@ -50,6 +50,20 @@ class UserResource extends Resource
                 ->relationship('branches', 'name')
                 ->multiple()
                 ->preload(),
+            Forms\Components\Repeater::make('roleAssignments')
+                ->label('Branch Role Assignments')
+                ->relationship()
+                ->schema([
+                    Forms\Components\Select::make('role_id')
+                        ->relationship('role', 'name')
+                        ->required(),
+                    Forms\Components\Select::make('branch_id')
+                        ->relationship('branch', 'name')
+                        ->nullable()
+                        ->placeholder('All Branches'),
+                ])
+                ->columns(2)
+                ->defaultItems(0),
             Forms\Components\TextInput::make('employee_id')
                 ->numeric()
                 ->nullable(),

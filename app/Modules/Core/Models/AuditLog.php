@@ -3,9 +3,10 @@
 namespace App\Modules\Core\Models;
 
 use App\Models\User;
-use App\Support\Concerns\BelongsToBranch;
+use App\Modules\Core\Contracts\BranchContextContract;
 use App\Support\Exceptions\ImmutableDocumentException;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -30,8 +31,6 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  */
 class AuditLog extends Model
 {
-    use BelongsToBranch;
-
     public $timestamps = false;
 
     protected $table = 'audit_logs';
@@ -54,6 +53,22 @@ class AuditLog extends Model
 
     protected static function booted(): void
     {
+        static::addGlobalScope('branch', static function (Builder $builder): void {
+            if (! function_exists('app') || ! app()->bound(BranchContextContract::class)) {
+                return;
+            }
+
+            $context = app(BranchContextContract::class);
+            if ($context->isConsolidated()) {
+                return;
+            }
+
+            $branchId = $context->currentBranchId();
+            if ($branchId !== null) {
+                $builder->where('audit_logs.branch_id', $branchId);
+            }
+        });
+
         static::updating(static function (): never {
             throw new ImmutableDocumentException('Audit logs are append-only and cannot be modified.');
         });

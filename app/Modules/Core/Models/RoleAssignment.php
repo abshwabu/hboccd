@@ -3,6 +3,7 @@
 namespace App\Modules\Core\Models;
 
 use App\Models\User;
+use App\Support\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Permission\Models\Role;
@@ -17,6 +18,8 @@ use Spatie\Permission\Models\Role;
  */
 class RoleAssignment extends Model
 {
+    use Auditable;
+
     protected $table = 'role_assignments';
 
     protected $fillable = [

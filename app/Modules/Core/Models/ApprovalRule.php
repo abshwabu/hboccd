@@ -2,6 +2,7 @@
 
 namespace App\Modules\Core\Models;
 
+use App\Support\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -16,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ApprovalRule extends Model
 {
+    use Auditable;
+
     protected $table = 'approval_rules';
 
     protected $fillable = [

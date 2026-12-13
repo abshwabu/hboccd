@@ -58,6 +58,6 @@ class DocumentNumberService implements DocumentNumberContract
             ]);
 
             return $formatted;
-        });
+        }, 5);
     }
 }

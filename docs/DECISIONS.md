@@ -197,3 +197,10 @@
    - `AttachmentService` stores files on the private `local` disk with MIME/10MB validation and generates 320px JPEG thumbnails via GD; exposed via reusable `AttachmentUpload` in Filament and `POST /api/field/v1/attachments` for Field PWA camera uploads.
    - `NotificationService` sends `database` + `mail` notifications (Filament bell enabled via `databaseNotifications()`, Field PWA feed at `/api/field/v1/notifications`); `SmsChannelContract` ships with a documented `LogSmsChannel` default.
    - `Archivable` prohibits hard deletes on business tables in favor of `archive()`; `SupportsDowntimeEntry` enables permission-gated (`core.downtime.backdate`) backdating with `late_entry_reason` and `manual_document_no`, surfaced in `DowntimeAuditReport`.
+
+### 2026-12-13 — Module 01, Task 9: Tests, Acceptance & Wrap-Up
+
+1. **Full Control-Plane Auditing & Concurrency Hardening**
+   - Enabled `Auditable` on `User` (excluding `password`, `remember_token`, `two_factor_secret`, `updated_at`), `Branch`, `RoleAssignment`, `Setting`, and `ApprovalRule`, and added per-branch `roleAssignments` management to `UserResource`.
+   - `AuditLog` applies a read-only global branch scope so system audit entries remain writable even when an Owner/GM operates in Consolidated mode.
+   - `DocumentNumberService::next()` runs with `DB::transaction(..., 5)` retry attempts and is verified across 20 concurrent PHP child processes with zero duplicates.

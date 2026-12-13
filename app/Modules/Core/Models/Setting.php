@@ -3,6 +3,7 @@
 namespace App\Modules\Core\Models;
 
 use App\Models\User;
+use App\Support\Concerns\Auditable;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Setting extends Model
 {
+    use Auditable;
+
     protected $table = 'settings';
 
     protected $fillable = [

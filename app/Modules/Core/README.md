@@ -1,54 +1,69 @@
-# Core Module
+# Core Module (Module 01 — Access and Control)
 
 ## Responsibility
 
-Owns the access and control backbone for Haji Buno OCCD ERP: branches, extended users, authentication (username/phone, lockout, password policy, session timeout, optional TOTP 2FA), branch context & `BelongsToBranch` scoping, roles/permissions, approvals, separation of duties, effective-dated settings, document numbering, audit/deviation ledgers, attachments, and notifications.
+Control backbone for Haji Buno OCCD ERP covering FND-01 through FND-13: branches, extended users, authentication (username/phone, lockout, password policy, session timeout, optional TOTP 2FA), branch context & `BelongsToBranch`, branch-scoped roles & permissions, effective-dated settings, row-locked document numbering & gap detection, immutable postable documents & linked reversals, multi-step approval engine, 10-rule Separation-of-Duties engine, append-only audit trail, deviation logs, private attachments, notifications, retention (`Archivable`), and downtime backdating.
 
 ## Tables
 
-- `branches` (`id`, `code`, `name`, `is_active`) — seeded with `SHA` (Shashemene) and `KOF` (Kofele) via `BranchSeeder`.
-- `users` (extended via additive migration) — `username`, `phone`, `is_active`, `last_login_at`, `employee_id`, `failed_login_attempts`, `locked_until`, `two_factor_secret`, `two_factor_confirmed_at`.
-- `branch_user` (`user_id`, `branch_id`, `is_default`).
-- `role_assignments` (`user_id`, `role_id`, `branch_id` nullable where `null` = all branches).
-- `setting_definitions` (`key`, `group`, `label`, `type`, `default`, `validation_rules`, `is_branch_scoped`) and `settings` (`id`, `key`, `branch_id`, `value`, `effective_from`, `effective_to`, `changed_by`).
-- `document_sequences` (`branch_id`, `type`, `prefix`, `next_number`, `padding`) and `document_numbers` (issued number ledger for gap auditing).
-- `document_reversals` (append-only linked reversal records with `reason`, `reversed_by`, `approved_by`, `reversed_at`).
-- `approval_rules`, `approval_requests`, `approval_steps` (multi-step value-tiered approval engine).
-- `document_actions` (append-only ledger linking related documents by `chain_key` for Separation-of-Duties enforcement).
-- `audit_logs` (append-only with MySQL/SQLite UPDATE & DELETE triggers), `deviation_logs`, `attachments` (private disk, archivable), and `notifications`.
+| Table | Purpose |
+| --- | --- |
+| `branches` | Branch master (`SHA` Shashemene, `KOF` Kofele) |
+| `users` (extended) | `username`, `phone`, `is_active`, `last_login_at`, `employee_id`, `failed_login_attempts`, `locked_until`, `two_factor_secret`, `two_factor_confirmed_at` |
+| `branch_user` | User-to-branch membership with `is_default` |
+| `role_assignments` | Branch-scoped user role assignments (`branch_id = null` = all branches) |
+| `setting_definitions` | Setting metadata, type, default, validation rules, branch scope flag |
+| `settings` | Effective-dated setting values with change history (`effective_from`, `effective_to`, `changed_by`) |
+| `document_sequences` | Row-locked branch-scoped sequences (`SHA-PO-000123`) |
+| `document_numbers` | Issued document number ledger for gap detection |
+| `document_reversals` | Append-only linked reversal records (`reason`, `reversed_by`, `approved_by`, `reversed_at`) |
+| `approval_rules` | Value-tiered approval rules (`DECIMAL(18,2)` min/max, ordered role steps) |
+| `approval_requests` | Polymorphic approval requests (`pending`, `approved`, `rejected`) |
+| `approval_steps` | Sequential approval steps per request |
+| `document_actions` | Append-only SoD action chain ledger (`chain_key`, `action_key`, `user_id`) |
+| `audit_logs` | Append-only audit trail protected by DB `UPDATE`/`DELETE` triggers |
+| `deviation_logs` | Process deviation requests & approvals (`Deviations::require(...)`) |
+| `attachments` | Private-disk polymorphic attachments with image thumbnails (`Archivable`) |
+| `notifications` | In-app database notifications for Filament bell and Field PWA |
 
 ## Services & Contracts
 
-- `App\Modules\Core\Contracts\BranchContextContract` / `App\Modules\Core\Services\BranchContext` — session-backed active branch and read-only Consolidated mode.
-- `App\Modules\Core\Services\AuthService` — username/phone/email sign-in, 5-attempt / 15-minute lockout, `last_login_at`, optional TOTP verification.
-- `App\Modules\Core\Services\PasswordPolicy` — minimum 10 chars, mixed case, letters, numbers, symbols.
-- `App\Modules\Core\Services\TotpService` — RFC 6238 TOTP secret/code generator & verifier.
-- `App\Modules\Core\Contracts\AccessServiceContract` / `App\Modules\Core\Services\AccessService` — branch-aware `can($user, $permission, $branchId)` wired into Laravel `Gate` and Filament resource policies (`ModuleResourcePolicy`, `BranchPolicy`, `UserPolicy`).
-- `App\Modules\Core\Services\PermissionRegistry` — `PermissionRegistry::register($module, $resources, $actions)` registry for `module.resource.action` permissions (`view`, `create`, `edit`, `approve`, `post`, `reverse`, `export`, `view_cost`).
-- `RolesAndPermissionsSeeder` — seeds all 16 official roles and initial role-to-permission mappings.
-- `App\Modules\Core\Contracts\SettingsContract` / `SettingsService` / `Settings::get(key, branchId, date)` & `SettingRegistry::register(...)` — effective-dated settings with branch override over global and validation rules (`SettingsSeeder` seeds 24 baseline settings including tax rates, warehouse KPIs, session timeout, approval limits, and variance tolerances).
-- `App\Modules\Core\Contracts\DocumentNumberContract` / `DocumentNumberService` / `DocumentNumber::next(type, branchId)` — transactional row-locked numbering (`SHA-PO-000123`), `DocumentGapDetector`, and `php artisan core:document-gaps`.
-- `App\Support\Concerns\PostableDocument` & `App\Modules\Core\Contracts\ReversalApprovalCheckerContract` (`DefaultReversalApprovalChecker`) — `draft`/`posted`/`reversed` lifecycle, model update/delete immutability guard (`ImmutableDocumentException`), permission-gated `reverse(reason, user, approver)`, and post-commit `DocumentPosted` / `DocumentReversed` events.
-- `App\Modules\Core\Contracts\ApprovalServiceContract` / `ApprovalService` / `Approvals::request(...)`, `approve(...)`, `reject(...)` — sequential role-based approval workflow with next-approver notifications (`ApprovalStepAssignedNotification`), post-commit `ApprovalRequested` / `ApprovalCompleted` events, and automatic posting gate inside `PostableDocument::post()`.
-- `App\Modules\Core\Contracts\SeparationOfDutiesContract` / `SodActions` / `SeparationOfDuties::assert(user, actionKey, chainKey)` (`config/sod.php`) — enforces all 10 Separation-of-Duties rules with zero manager override (`SodViolation`).
-- `AuditLoggerContract` / `AuditLogger` & `App\Support\Concerns\Auditable` — automatic create/update/post/reverse audit trail.
-- `DeviationServiceContract` / `Deviations::require(...)` — blocks actions until an approved deviation exists.
-- `AttachmentService` & `AttachmentUpload` — private-disk uploads with MIME/size checks and GD JPEG thumbnails, plus `POST /api/field/v1/attachments`.
-- `NotificationServiceContract` / `NotificationService` & `SmsChannelContract` (`LogSmsChannel`) — database + mail notifications, Filament bell, and `/api/field/v1/notifications`.
-- `App\Support\Concerns\Archivable` (archive instead of hard delete) and `App\Support\Concerns\SupportsDowntimeEntry` (`core.downtime.backdate` permission + `DowntimeAuditReport`).
-- `App\Modules\Core\Http\Middleware\ApplyBranchAndSessionPolicy` — resolves branch context and enforces idle session timeout from `session_timeout_minutes` setting.
+- `BranchContextContract` / `BranchContext` — active branch resolution & read-only Consolidated mode.
+- `AccessServiceContract` / `AccessService` & `PermissionRegistry::register()` — branch-scoped RBAC wired into `Gate` & Filament policies.
+- `SettingsContract` / `SettingsService` / `Settings::get(key, branchId, date)` & `SettingRegistry::register()`.
+- `DocumentNumberContract` / `DocumentNumberService` / `DocumentNumber::next(type, branchId)` & `DocumentGapDetector` (`php artisan core:document-gaps`).
+- `ReversalApprovalCheckerContract` / `DefaultReversalApprovalChecker` & `App\Support\Concerns\PostableDocument`.
+- `ApprovalServiceContract` / `ApprovalService` / `Approvals::request|approve|reject()`.
+- `SeparationOfDutiesContract` / `SeparationOfDutiesService` / `SeparationOfDuties::assert()` & `SodActions` constants (`config/sod.php`).
+- `AuditLoggerContract` / `AuditLogger` & `App\Support\Concerns\Auditable`.
+- `DeviationServiceContract` / `DeviationService` / `Deviations::require|request|approve|reject()`.
+- `AttachmentService` & `App\Modules\Core\Filament\Components\AttachmentUpload`.
+- `NotificationServiceContract` / `NotificationService` & `SmsChannelContract` (`LogSmsChannel`).
+- `AuthService`, `PasswordPolicy`, `TotpService`, `ApplyBranchAndSessionPolicy`.
 
-## Filament Screens
+## Events (All `ShouldDispatchAfterCommit`)
 
-- Custom Login page (`App\Modules\Core\Filament\Pages\Auth\Login`) with Username/Phone + optional TOTP code.
-- Top-bar branch switcher (`POST /admin/branch-context`) for `Owner` and `General Manager` (including `Consolidated (Read-Only)`).
-- `BranchResource` and `UserResource` under `Administration`.
-- `ApprovalRuleResource` (`/admin/approval-rules`) under `Administration` to manage value-tiered approval rules.
-- `RolePermissionMatrix` page (`/admin/role-permission-matrix`) under `Administration` to view and edit role permissions per module.
-- `SettingsPage` (`/admin/settings`) under `Administration` grouped by area with effective-dated editing and change history.
-- `DocumentGapReport` (`/admin/document-gap-report`) under `Reports` listing missing sequence numbers per branch and document type.
-- `AuditLogResource` (`/admin/audit-logs`, read-only with filters & CSV export), `DeviationLogResource` (`/admin/deviation-logs`), and `DowntimeAuditReport` (`/admin/downtime-audit-report`).
+- `App\Modules\Core\Events\DocumentPosted`
+- `App\Modules\Core\Events\DocumentReversed`
+- `App\Modules\Core\Events\ApprovalRequested`
+- `App\Modules\Core\Events\ApprovalCompleted`
 
-## Cross-Module Communication
+## Permissions
 
-Other modules interact with `Core` only through `Contracts/`, `DTOs/`, and `Events/`.
+Naming: `module.resource.action` (`view`, `create`, `edit`, `approve`, `post`, `reverse`, `export`, `view_cost`).
+
+- Core permissions: `core.{branches,users,roles,settings,approval_rules,audit_logs,deviations}.{view,create,edit,approve,export}` and `core.downtime.backdate`.
+- 16 official roles seeded by `RolesAndPermissionsSeeder`.
+
+## Settings Keys
+
+- **Tax**: `vat_rate` (`15`), `withholding_rate` (`3`), `excise_soft_drink` (`25`), `excise_carbonated_water` (`10`)
+- **Warehouse**: `grn_post_deadline_hours` (`4`), `near_expiry_days` (`[30, 15]`), `returns_window_hours` (`48`), `empties_variance_pct` (`1`), `stock_count_accuracy_target` (`99`), `breakage_target_pct` (`0.5`), `fefo_target_pct` (`100`), `interbranch_transfers_enabled` (`false`), `damaged_empties_credit_mode` (`none`)
+- **Security**: `session_timeout_minutes` (`120`), `reversal_requires_supervisor_approval` (`false`)
+- **Limits**: `large_order_value`, `adjustment_gm_limit`, `van_daily_expense_cap`, `van_cash_limit` (all `null` until configured)
+- **Tolerances**: `tolerance_receiving`, `tolerance_count`, `tolerance_van_stock`, `tolerance_van_cash`, `tolerance_empties`, `tolerance_price_difference` (all `null` until configured)
+
+## Filament Screens & Field API
+
+- **Admin**: Custom Login (`/admin/login`), Top-Bar Branch Switcher (`POST /admin/branch-context`), `BranchResource`, `UserResource` (with per-branch role assignments), `RolePermissionMatrix`, `SettingsPage`, `ApprovalRuleResource`, `AuditLogResource` (read-only + CSV export), `DeviationLogResource`, `DocumentGapReport`, `DowntimeAuditReport`, and in-app notification bell.
+- **Field API**: `POST /api/field/v1/auth/login`, `POST /api/field/v1/attachments`, `GET /api/field/v1/notifications`, `POST /api/field/v1/notifications/{id}/read`.

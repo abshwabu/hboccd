@@ -3,6 +3,7 @@
 namespace App\Modules\Core\Models;
 
 use App\Models\User;
+use App\Support\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 class Branch extends Model
 {
+    use Auditable;
+
     protected $table = 'branches';
 
     protected $fillable = [
