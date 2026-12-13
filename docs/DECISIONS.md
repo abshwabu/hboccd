@@ -226,3 +226,8 @@
    - `LandedCostCalculator`, `SupplierInvoiceCalculator`, and `PriceResolver` filter `PriceComponent` and `PriceListItem` by `whereNotNull('approved_by')` so unapproved draft proposals never affect live pricing.
    - `PriceApprovalService` enforces `catalog.price_lists.approve` permission and SoD Rule 10 (proposer cannot approve), automatically closing prior overlapping approved periods (`effective_to = effective_from - 1 day`).
    - `CatalogDemoSeeder` seeds Coke 300ml (`434.4348`, `70.00`, `SOFT_DRINK` -> `613.04` ex-VAT / `705.00` incl. VAT), Fanta 300ml, Coke Zero 300ml, Ambo 330ml (`CARBONATED_WATER`), Coke 500ml PET (`is_returnable = false`), empty case, and bottle/crate/pallet deposits, computing all selling prices from components per Decision D6.
+
+### 2026-12-13 — Module 02, Task 4: Tests, Acceptance & Wrap-Up
+
+1. **Acceptance Verification (`CatalogAcceptanceTest`)**
+   - Verified exact Ethiopian OCCD arithmetic against real-world bottler figures: Coke 300ml shelf price (`434.4348 -> 613.04 ex VAT -> 705.00 incl VAT`), 1,650 Coke + 450 Fanta bottler invoice (`A 912,313.11`, `B 228,078.28`, `C 0.00`, `D 147,000.00`, `E 1,287,391.39`, `F 193,108.71`, `G 1,480,500.10`, `H 31,779.39`, `payable 1,448,720.71`, with `0.03` reported 4-decimal recomputation difference), mixed 25%/10% excise classes, tier resolution (`1–9` standard, `10+` qty tier, fixed customer tier override, van channel ignoring tiers), future effective-dating, unapproved-row exclusion + SoD Rule 10 enforcement, 24RB returnables (`24 bottles + 1 crate`) vs PET (`0.00`), and the full manager SKU/pricing/publishing workflow.

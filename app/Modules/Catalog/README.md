@@ -34,6 +34,24 @@ Owns the product master data, excise classes & effective-dated rates, bottler pr
 - `ProductCategoryResource`, `ProductResource` (validates excise class and initial price component / service charge for full goods), `ReturnableItemResource` (with deposits repeater), `PriceComponentResource` (with Landed Ex-VAT preview & Approve action), and `PriceListResource` (with `ItemsRelationManager` showing Landed Cost Ex-VAT & Margin % next to every selling price).
 - `CatalogDemoSeeder` seeds `Coke 300ml CR 24RB` (`434.4348` + `70.00` -> `705.00` shelf incl. VAT), `Fanta 300ml CR 24RB`, `Coke Zero 300ml CR 24RB`, `Ambo Carbonated Water 330ml CR 24RB`, `Coke 500ml PET 12 Pack`, `Empty Case 300ml CR 24RB`, and deposits (`BTL-300`, `CRT-24`, `PLT-STD`).
 
+## Events
+
+- No custom domain events emitted in Module 02 yet; price component and price list mutations are audited via `Auditable` and SoD actions are recorded in `document_actions` via `SeparationOfDutiesContract` (`SodActions::PRICE_CHANGE_PROPOSE`, `SodActions::PRICE_CHANGE_APPROVE`).
+
+## Permissions
+
+Registered via `PermissionRegistry` (from `RolesAndPermissionsSeeder`):
+
+- `catalog.products.{view,create,edit,approve,post,reverse,export,view_cost}` — governs `ProductResource`, `ProductCategoryResource`, and `ReturnableItemResource` (`CatalogResourcePolicy`).
+- `catalog.price_lists.{view,create,edit,approve,post,reverse,export,view_cost}` — governs `PriceComponentResource`, `PriceListResource`, `ItemsRelationManager`, and `PriceApprovalService` (`PriceCatalogPolicy`).
+
+## Settings Keys Consumed
+
+Resolved via `Core\Contracts\SettingsContract` (effective-dated):
+
+- `vat_rate` (default `15`) — used by `LandedCostCalculator`, `SupplierInvoiceCalculator`, `PriceResolver`, and `DepositResolver`.
+- `withholding_rate` (default `3`) — used by `SupplierInvoiceCalculator` (`H = 3% * (A + D)`).
+
 ## Cross-Module Communication
 
 Other modules interact with `Catalog` only through `Contracts/`, `DTOs/`, and `Events/`.
