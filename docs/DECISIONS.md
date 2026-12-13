@@ -69,3 +69,16 @@
    - `idempotency_keys` table (`key`, `user_id`, `command_type`, `response` JSON, `created_at`) backed by `App\Field\Services\IdempotencyService` (using `DB::transaction` + `lockForUpdate()`) and `idempotent` route middleware (`App\Field\Http\Middleware\EnsureIdempotentRequest`).
    - `App\Field\Services\FieldCommandRegistry` allows later modules to register domain command handlers implementing `App\Field\Contracts\FieldCommandHandler`; ships with a built-in `ping` handler (`PingCommandHandler`) for end-to-end sync verification without TODO stubs.
    - `POST /api/field/v1/auth/login`, `GET /api/field/v1/auth/me`, and `POST /api/field/v1/auth/logout` authenticate field devices via Sanctum personal access tokens.
+
+## 2026-12-13 — Module 00, Task 6: Quality Tooling
+
+1. **Structured JSON Logging & Request Correlation**
+   - `App\Http\Middleware\AssignRequestId` is prepended globally in `bootstrap/app.php`, reading a validated incoming `X-Request-Id` header or generating a UUID, adding `request_id` (alongside `http_method` and `http_path`) to Laravel `Context`, and echoing `X-Request-Id` on every response.
+   - `config/logging.php` defines a `json` channel using `Monolog\Formatter\JsonFormatter` and defaults `LOG_STACK` to `json` (and `stderr` formatter to `JsonFormatter`), so every log line is valid structured JSON containing `extra.request_id`.
+
+2. **Clean API Exception Handling**
+   - `bootstrap/app.php` renders consistent JSON envelopes (`{ message, error, request_id }` plus `errors` on 422) for all `/api/*` routes, hiding raw exception messages on 500 responses when `APP_DEBUG=false`.
+
+3. **CI & MySQL Test Execution**
+   - `.github/workflows/ci.yml` runs three jobs on PHP 8.3: `lint` (`composer lint`), `analyse` (`composer analyse` at Larastan level 6), and `test` (`composer test` against a `mysql:8.0` service with `utf8mb4` and `Africa/Addis_Ababa`, with `RefreshDatabase` running each test inside a rolled-back transaction).
+   - `phpunit.xml` keeps non-forced SQLite `:memory:` defaults so local `composer test` runs fast without a MySQL daemon, while `DB_CONNECTION=mysql` in CI (or locally) switches Pest to MySQL 8 seamlessly.
