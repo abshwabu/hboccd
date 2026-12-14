@@ -269,3 +269,10 @@
    - `zones` and `locations` carry `branch_id` and apply `BelongsToBranch`, `Auditable`, and `Archivable`; `locations.capacity_units` stores integer base units and `shareable_rule` JSON governs mixed-SKU and mixed-batch rules.
    - `batches` enforces `unique(product_id, batch_code)` and provides `isBlocked()`, `isExpired()`, `remainingShelfLifeDays()`, `block()`, and `unblock()`.
    - `WarehouseLayoutSeeder` seeds all 8 zone types (`main`, `sub_main`, `receiving`, `loading_bay`, `quarantine`, `empties`, `expired_hold`, `returns`) and 13 locations per branch; `LocationsImportDefinition` (`warehouse.locations`) registers with `ImportRegistryContract` during `WarehouseServiceProvider::boot()`.
+
+### 2026-12-14 — Module 04, Task 2: Stock Tables & Ledger Verification
+
+1. **Append-Only `stock_ledger` & Verifiable `stock_balances`**
+   - `stock_balances` enforces `unique(branch_id, product_id, batch_id, location_id, status)` across the 5 canonical statuses (`available`, `reserved`, `in_transit`, `quarantine`, `written_off` in `Warehouse\DTOs\StockStatus`) with integer base units.
+   - `stock_ledger` is append-only at both Eloquent (`ImmutableDocumentException`) and database trigger levels (`BEFORE UPDATE` and `BEFORE DELETE` triggers for MySQL/MariaDB and SQLite).
+   - `StockLedgerVerifier` and `php artisan ledger:verify {--branch=}` recompute expected balances from `stock_ledger` and fail with exit code `1` if any mismatch exists against `stock_balances`.

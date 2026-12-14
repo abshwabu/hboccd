@@ -11,9 +11,12 @@ Owns the physical warehouse structure (zones, locations, batches) and (in subseq
 | `zones` | Branch-scoped (`BelongsToBranch`) warehouse zones (`main`, `sub_main`, `receiving`, `loading_bay`, `quarantine`, `empties`, `expired_hold`, `returns`) |
 | `locations` | Branch-scoped (`BelongsToBranch`) bin/rack locations (`code` e.g. `A-03-2`, `aisle`, `rack`, `level`, `capacity_units` in integer base units, `max_stack_height`, `pick_priority`, `status`, `shareable_rule` JSON) |
 | `batches` | Product production/expiry lots (`unique(product_id, batch_code)`, `production_date`, `expiry_date`, `blocked_at`, `blocked_reason`) |
+| `stock_balances` | Branch-scoped (`BelongsToBranch`) derived balances (`unique(branch_id, product_id, batch_id, location_id, status)`, integer `quantity_units`) |
+| `stock_ledger` | Append-only stock ledger (Eloquent guards + MySQL/SQLite `BEFORE UPDATE`/`BEFORE DELETE` triggers) with `qty_delta_units`, document morph, `document_no`, `posted_at`, `reversal_of_id` |
 
-## Importers & Seeders
+## Commands, Importers & Seeders
 
+- `php artisan ledger:verify {--branch=}` (`StockLedgerVerifier`) — recomputes balances from `stock_ledger` and reports any discrepancy against `stock_balances`.
 - `LocationsImportDefinition` (`warehouse.locations`) — registered in `ImportRegistryContract` for branch-scoped Excel/CSV import of zones and locations.
 - `WarehouseLayoutSeeder` — idempotently seeds all 8 zone types and 13 realistic locations per branch (`SHA` and `KOF`).
 
