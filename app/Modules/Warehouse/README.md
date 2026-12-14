@@ -14,6 +14,17 @@ Owns the physical warehouse structure (zones, locations, batches) and (in subseq
 | `stock_balances` | Branch-scoped (`BelongsToBranch`) derived balances (`unique(branch_id, product_id, batch_id, location_id, status)`, integer `quantity_units`) |
 | `stock_ledger` | Append-only stock ledger (Eloquent guards + MySQL/SQLite `BEFORE UPDATE`/`BEFORE DELETE` triggers) with `qty_delta_units`, document morph, `document_no`, `posted_at`, `reversal_of_id` |
 
+## Services, Contracts & Events
+
+- `StockServiceContract` / `StockService` — single transactional entry point for all stock movements (`SELECT ... FOR UPDATE` row locks, negative-balance refusal, atomic `stock_balances` + `stock_ledger` writes):
+  - `receive(productId, batchId, locationId, qty, status, document)`
+  - `issue(productId, batchId, locationId, qty, document, fromStatus)` (from `available` or `reserved`; blocks expired/blocked batches)
+  - `reserve(productId, qty, branchId, document, asOf)` (FEFO allocation skipping expired/blocked batches and non-sellable zones) and `release(reservation)`
+  - `changeStatus(productId, batchId, locationId, fromStatus, toStatus, qty, document)`
+  - `transfer(productId, batchId, fromLocationId, toLocationId, qty, document, status)`
+  - `reverse(ledgerRowIds, reason, user)` (offsetting rows, prevents double reversal)
+- `StockMoved` domain event (`ShouldDispatchAfterCommit`) dispatched on every committed movement.
+
 ## Commands, Importers & Seeders
 
 - `php artisan ledger:verify {--branch=}` (`StockLedgerVerifier`) — recomputes balances from `stock_ledger` and reports any discrepancy against `stock_balances`.

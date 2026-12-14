@@ -276,3 +276,9 @@
    - `stock_balances` enforces `unique(branch_id, product_id, batch_id, location_id, status)` across the 5 canonical statuses (`available`, `reserved`, `in_transit`, `quarantine`, `written_off` in `Warehouse\DTOs\StockStatus`) with integer base units.
    - `stock_ledger` is append-only at both Eloquent (`ImmutableDocumentException`) and database trigger levels (`BEFORE UPDATE` and `BEFORE DELETE` triggers for MySQL/MariaDB and SQLite).
    - `StockLedgerVerifier` and `php artisan ledger:verify {--branch=}` recompute expected balances from `stock_ledger` and fail with exit code `1` if any mismatch exists against `stock_balances`.
+
+### 2026-12-14 — Module 04, Task 3: StockService (Single Entry Point)
+
+1. **Row-Locked Transactional Stock Engine (`StockServiceContract`)**
+   - All stock mutations (`receive`, `issue`, `reserve`, `release`, `changeStatus`, `transfer`, `reverse`) run inside `DB::transaction()` with `lockForUpdate()` on `stock_balances`, write matching `stock_ledger` rows atomically, refuse any negative resulting balance, and dispatch `Warehouse\Events\StockMoved` (`ShouldDispatchAfterCommit`).
+   - `reserve()` enforces strict FEFO (`expiry_date ASC`, `pick_priority ASC`), excluding expired batches (`expiry_date <= asOf`), blocked batches (`blocked_at IS NOT NULL`), inactive/blocked locations, and non-sellable zones (`quarantine`, `expired_hold`, `returns`, `empties`). `issue()` also refuses expired or blocked batches.
