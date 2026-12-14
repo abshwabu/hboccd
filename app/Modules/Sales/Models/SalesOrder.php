@@ -28,8 +28,19 @@ use InvalidArgumentException;
  * @property bool $requires_large_order_approval
  * @property int|null $approved_by
  * @property CarbonImmutable|null $approved_at
+ * @property CarbonImmutable|null $paid_at
+ * @property list<array{product_id: int, batch_id: int, location_id: int, qty_units: int}>|null $reservation_allocations
  * @property int|null $created_by
  * @property string|null $notes
+ * @property string|null $price_dispute_note
+ * @property int|null $unconfirmed_bank_exception_by
+ * @property string|null $unconfirmed_bank_exception_reason
+ * @property int|null $credit_exception_by
+ * @property string|null $credit_exception_reason
+ * @property int|null $voided_by
+ * @property int|null $void_approved_by
+ * @property string|null $void_reason
+ * @property CarbonImmutable|null $voided_at
  * @property-read Collection<int, SalesOrderLine> $lines
  * @property-read QueueTicket|null $queueTicket
  * @property-read User|null $creator
@@ -91,8 +102,19 @@ class SalesOrder extends Model
         'requires_large_order_approval',
         'approved_by',
         'approved_at',
+        'paid_at',
+        'reservation_allocations',
         'created_by',
         'notes',
+        'price_dispute_note',
+        'unconfirmed_bank_exception_by',
+        'unconfirmed_bank_exception_reason',
+        'credit_exception_by',
+        'credit_exception_reason',
+        'voided_by',
+        'void_approved_by',
+        'void_reason',
+        'voided_at',
     ];
 
     protected static function booted(): void
@@ -115,6 +137,9 @@ class SalesOrder extends Model
             'goods_incl_vat' => 'decimal:2',
             'requires_large_order_approval' => 'boolean',
             'approved_at' => 'immutable_datetime',
+            'paid_at' => 'immutable_datetime',
+            'reservation_allocations' => 'array',
+            'voided_at' => 'immutable_datetime',
         ];
     }
 

@@ -37,6 +37,9 @@ use InvalidArgumentException;
  * @property CarbonImmutable|null $posted_at
  * @property int|null $reversed_by_id
  * @property int|null $reversal_of_id
+ * @property int|null $void_requested_by
+ * @property int|null $void_approved_by
+ * @property string|null $void_reason
  * @property string|null $notes
  * @property-read SalesOrder|null $order
  * @property-read Collection<int, SalesInvoiceLine> $lines
@@ -100,6 +103,9 @@ class SalesInvoice extends Model implements Printable
         'posted_at',
         'reversed_by_id',
         'reversal_of_id',
+        'void_requested_by',
+        'void_approved_by',
+        'void_reason',
         'notes',
     ];
 

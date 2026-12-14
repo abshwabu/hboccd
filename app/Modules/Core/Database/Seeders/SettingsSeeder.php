@@ -130,6 +130,33 @@ class SettingsSeeder extends Seeder
                 'validation_rules' => ['required', 'in:none,partial,full'],
                 'is_branch_scoped' => true,
             ],
+            [
+                'key' => 'allow_unconfirmed_bank_release',
+                'group' => 'sales',
+                'label' => 'Allow Release on Unconfirmed Bank Payment (with Manager Exception)',
+                'type' => 'boolean',
+                'default' => false,
+                'validation_rules' => ['required', 'boolean'],
+                'is_branch_scoped' => true,
+            ],
+            [
+                'key' => 'demo_instant_dispatch',
+                'group' => 'sales',
+                'label' => 'Demo Instant Dispatch (Auto-Mark Picked & Verified)',
+                'type' => 'boolean',
+                'default' => false,
+                'validation_rules' => ['required', 'boolean'],
+                'is_branch_scoped' => true,
+            ],
+            [
+                'key' => 'uncollected_order_hours',
+                'group' => 'sales',
+                'label' => 'Paid-But-Uncollected Order Alert Limit (Hours)',
+                'type' => 'integer',
+                'default' => 24,
+                'validation_rules' => ['required', 'integer', 'min:1'],
+                'is_branch_scoped' => true,
+            ],
 
             // Security
             [

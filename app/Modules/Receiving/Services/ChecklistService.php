@@ -27,8 +27,14 @@ class ChecklistService implements ChecklistServiceContract
         array $answers,
         User $user,
     ): ChecklistStatusDTO {
-        if (! $this->access->can($user, 'receiving.checklists.create', $branchId)
-            && ! $this->access->can($user, 'receiving.goods_receipts.create', $branchId)) {
+        $canComplete = $this->access->can($user, 'receiving.checklists.create', $branchId)
+            || $this->access->can($user, 'receiving.goods_receipts.create', $branchId)
+            || ($templateCode === 'day_closing' && (
+                $this->access->can($user, 'finance.receipts.create', $branchId)
+                || $this->access->can($user, 'sales.orders.approve', $branchId)
+            ));
+
+        if (! $canComplete) {
             throw new AuthorizationException('You do not have permission to complete checklists.');
         }
 

@@ -15,4 +15,12 @@ interface PriceResolverContract
         string $channel = 'standard',
         CarbonInterface|string|null $date = null,
     ): ResolvedPriceDTO;
+
+    public function resolveById(
+        int $productId,
+        ?object $customer = null,
+        int $qtyCases = 1,
+        string $channel = 'standard',
+        CarbonInterface|string|null $date = null,
+    ): ResolvedPriceDTO;
 }

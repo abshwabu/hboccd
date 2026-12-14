@@ -3,6 +3,7 @@
 use App\Modules\Empties\Jobs\RunWeeklyEmptiesReconciliationJob;
 use App\Modules\Purchasing\Jobs\NotifyExpiringClaimsJob;
 use App\Modules\Receiving\Jobs\NotifyOverdueGrnsJob;
+use App\Modules\Sales\Jobs\NotifyUncollectedOrdersJob;
 use App\Modules\Warehouse\Jobs\CheckMissingHousekeepingJob;
 use App\Modules\Warehouse\Jobs\MoveExpiredStockToHoldJob;
 use App\Modules\Warehouse\Jobs\NotifyDueInvestigationsJob;
@@ -31,6 +32,7 @@ Schedule::job(new RunWarehouseAlertsAndKpisJob('monthly_levels'))->monthlyOn(1, 
 Schedule::job(new RunWarehouseAlertsAndKpisJob('monthly_kpis'))->monthlyOn(1, '08:00');
 Schedule::job(new CheckMissingHousekeepingJob)->dailyAt('18:00');
 Schedule::job(new RunWeeklyEmptiesReconciliationJob)->weeklyOn(1, '06:30');
+Schedule::job(new NotifyUncollectedOrdersJob)->hourly();
 
 if (app()->environment('local') && class_exists(TelescopeServiceProvider::class)) {
     Schedule::command('telescope:prune --hours=48')->daily();

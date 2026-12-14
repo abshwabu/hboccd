@@ -52,6 +52,20 @@ class ChecklistTemplateSeeder extends Seeder
                 ],
                 'is_active' => true,
             ],
+            [
+                'code' => 'day_closing',
+                'name' => 'Daily Depot Sales Closing Checklist',
+                'description' => 'End-of-day reconciliation of cash, bank receipts, stock issued, empties, gate passes, uncollected orders, and voids.',
+                'items' => [
+                    ['key' => 'cash_and_bank_reconciled', 'label' => 'Cash and bank receipts reconciled against system totals', 'mandatory' => true],
+                    ['key' => 'stock_issued_matches_docs', 'label' => 'Stock issued matches delivery notes and gate passes', 'mandatory' => true],
+                    ['key' => 'empties_counted_matches_records', 'label' => 'Empties counted at bay match recorded empties receipts', 'mandatory' => true],
+                    ['key' => 'gate_log_matches_passes', 'label' => 'Security gate log reconciled against issued gate passes', 'mandatory' => true],
+                    ['key' => 'uncollected_orders_listed', 'label' => 'Paid-but-uncollected orders reviewed and listed', 'mandatory' => true],
+                    ['key' => 'voids_reviewed', 'label' => 'All voids and reversals reviewed by supervisor', 'mandatory' => true],
+                ],
+                'is_active' => true,
+            ],
         ];
 
         foreach ($templates as $template) {

@@ -486,3 +486,12 @@
 1. **Depot Sales Schema (`2026_12_14_000060_create_depot_sales_tables.php`)**
    - Added `queue_tickets`, `sales_orders`, `sales_order_lines` (`unit_price_pre_vat DECIMAL(18,4)`, `price_source`: `tier|fixed|standard`, nullable `promotion_id` without hard FK since promotions arrive later), `sales_invoices` (`PostableDocument`, `Printable`, `channel`: `depot|delivery|van_credit`, `fs_number`, three-part totals), `sales_invoice_lines` (`goods|deposit|empties_credit`), `payments` (`cash|bank|cheque|prepaid|credit` — mobile money rejected at model guard), `payment_allocations`, `gate_passes` (release header for Module 10), and `day_closings` (linked to `checklist_runs`).
    - All transactional tables carry `branch_id` with `BelongsToBranch` scoping and `Auditable` logging; `SalesPolicy` registered in `SalesServiceProvider`.
+
+
+### 2026-12-14 — Module 09, Task 2: Depot Sales Flow, Credit Gate, Extension Contracts & Day Closing
+
+1. **Counter Sales Flow (`DepotSalesServiceContract`, `CreditPolicyContract`, `DayClosingServiceContract`)**
+   - Implemented the full 12-step counter sales workflow: check-in (walk-in ID required), customer check (status, credit, empties balance, active promotions), FEFO-reserved order entry with non-editable `PriceResolverContract` prices & price dispute notifications, empties return (broken/foreign rejected, good credited via `EmptiesService`), 3-line invoice (full goods + `DepositResolverContract` deposit - empties credit + `fs_number`), payment (`cash|bank|cheque|prepaid|credit`, Finance bank confirmation, `allow_unconfirmed_bank_release` manager exception), credit gate (blocks non-active/over-limit/overdue accounts, different-user manager exception), release (`PickListFactory`, `CollectorGuard`, customer signoff, FEFO stock issue, invoice posting, empties balance update, `GatePass`), paid-but-uncollected hourly alerts (`NotifyUncollectedOrdersJob`), SoD Rule 9 void/reversal, and SoD Rule 7 `day_closing` checklist + supervisor co-sign.
+2. **Extension Contracts & Domain Events**
+   - Defined `PromotionApplier` (default `NullPromotionApplier` for Module 12), `PickListFactory` (default `DefaultPickListFactory` honoring `demo_instant_dispatch` for Module 10), and `CollectorGuard` (default `DefaultCollectorGuard` checking `authorised_collectors` + ID check tick).
+   - Dispatched `SalesInvoicePosted`, `PaymentReceived`, `PaymentConfirmed`, `SaleReleased`, and `DayClosed` implementing `ShouldDispatchAfterCommit`.

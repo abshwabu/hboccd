@@ -25,6 +25,19 @@ class PriceResolver implements PriceResolverContract
         private readonly PromotionApplier $promotionApplier,
     ) {}
 
+    public function resolveById(
+        int $productId,
+        ?object $customer = null,
+        int $qtyCases = 1,
+        string $channel = PriceList::CHANNEL_STANDARD,
+        CarbonInterface|string|null $date = null,
+    ): ResolvedPriceDTO {
+        /** @var Product $product */
+        $product = Product::query()->findOrFail($productId);
+
+        return $this->resolve($product, $customer, $qtyCases, $channel, $date);
+    }
+
     public function resolve(
         Product $product,
         ?object $customer = null,

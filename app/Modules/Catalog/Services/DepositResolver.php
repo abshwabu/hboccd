@@ -21,6 +21,14 @@ class DepositResolver implements DepositResolverContract
 {
     public function __construct(private readonly SettingsContract $settings) {}
 
+    public function forCaseByProductId(int $productId, CarbonInterface|string|null $date = null): DepositBreakdownDTO
+    {
+        /** @var Product $product */
+        $product = Product::query()->findOrFail($productId);
+
+        return $this->forCase($product, $date);
+    }
+
     public function forCase(Product $product, CarbonInterface|string|null $date = null): DepositBreakdownDTO
     {
         if (! $product->is_returnable) {

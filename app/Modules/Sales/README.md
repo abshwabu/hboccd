@@ -15,6 +15,32 @@ Owns the depot counter sales flow end-to-end: customer queue, customer eligibili
 | `gate_passes` | Branch-scoped release gate pass header (`issued\|verified\|exited\|cancelled`; full dispatch flow in Module 10) |
 | `day_closings` | Branch-scoped daily cashier & bank reconciliation (`expected_cash`, `counted_cash`, `expected_bank`, `confirmed_bank`, `checklist_run_id`, `cashier_id`, `supervisor_id`, `closed_at`) |
 
+## Services & Contracts
+
+- `DepotSalesServiceContract` / `DepotSalesService`:
+  - `checkIn()` — counter queue ticket (walk-ins must provide an ID number).
+  - `customerCheck()` — walk-ins get no credit; accounts show status, credit position, empties balance, and active promotions.
+  - `createOrder()` & `recordPriceDispute()` — resolves prices strictly from `PriceResolverContract` (never editable at counter), applies `PromotionApplier`, reserves stock FEFO via `StockService::reserve`.
+  - `processEmptiesReturn()` — rejects broken & foreign empties, credits good empties via `EmptiesService::creditReturn`.
+  - `createInvoice()` — three-line invoice (full goods + deposit via `DepositResolverContract` - empties credit) with searchable `fs_number`.
+  - `recordPayment()` & `confirmBankPayment()` — enforces allowed methods (`cash|bank|cheque|prepaid|credit`, no mobile money); bank payments remain `unconfirmed` until Finance confirms; optional manager exception when `allow_unconfirmed_bank_release` is on.
+  - `releaseOrder()` — enforces payment/credit gate, `CollectorGuard` (authorised collectors + ID check tick), `PickListFactory` (`demo_instant_dispatch` default), delivery note signoff, FEFO stock issue, invoice posting, empties balance update, and `GatePass` creation.
+  - `uncollectedPaidOrders()` & `NotifyUncollectedOrdersJob` (scheduled hourly) — tracks paid-but-uncollected orders past `uncollected_order_hours`.
+  - `voidOrder()` — requires supervisor approval (SoD Rule 9: creator cannot approve) and releases reserved stock.
+- `CreditPolicyContract` / `CreditPolicy` — blocks walk-ins, non-active/credit-blocked accounts, over-limit exposure, and any invoice overdue beyond `terms_days`.
+- `DayClosingServiceContract` / `DayClosingService` — computes expected vs counted cash/bank & variance, attaches `day_closing` checklist run, and enforces SoD Rule 7 (supervisor co-sign).
+- Cross-module extension contracts owned here: `PromotionApplier` (default `NullPromotionApplier`; Module 12 overrides), `PickListFactory` (default `DefaultPickListFactory`; Module 10 overrides), `CollectorGuard` (default `DefaultCollectorGuard`).
+
+## Domain Events (Dispatched After Commit)
+
+- `SalesInvoicePosted`, `PaymentReceived`, `PaymentConfirmed`, `SaleReleased`, `DayClosed`.
+
+## Settings Keys
+
+- `allow_unconfirmed_bank_release` (bool, default `false`, branch-scoped)
+- `demo_instant_dispatch` (bool, default `false`, branch-scoped)
+- `uncollected_order_hours` (int, default `24`, branch-scoped)
+
 ## Permissions
 
 - `sales.orders.{view,create,edit,approve,post,reverse,export}`

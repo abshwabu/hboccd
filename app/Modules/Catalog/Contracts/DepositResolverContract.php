@@ -9,4 +9,6 @@ use Carbon\CarbonInterface;
 interface DepositResolverContract
 {
     public function forCase(Product $product, CarbonInterface|string|null $date = null): DepositBreakdownDTO;
+
+    public function forCaseByProductId(int $productId, CarbonInterface|string|null $date = null): DepositBreakdownDTO;
 }
