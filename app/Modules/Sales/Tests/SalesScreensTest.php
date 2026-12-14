@@ -1,0 +1,134 @@
+<?php
+
+use App\Models\User;
+use App\Modules\Catalog\Database\Seeders\CatalogDemoSeeder;
+use App\Modules\Core\Contracts\BranchContextContract;
+use App\Modules\Core\Database\Seeders\BranchSeeder;
+use App\Modules\Core\Database\Seeders\DocumentSequenceSeeder;
+use App\Modules\Core\Database\Seeders\RolesAndPermissionsSeeder;
+use App\Modules\Core\Database\Seeders\SettingsSeeder;
+use App\Modules\Core\Models\Branch;
+use App\Modules\Parties\Database\Seeders\PartiesReferenceSeeder;
+use App\Modules\Sales\Filament\Pages\BankConfirmationQueuePage;
+use App\Modules\Sales\Filament\Pages\CashierPosPage;
+use App\Modules\Sales\Filament\Resources\DayClosingResource;
+use App\Modules\Sales\Filament\Resources\SalesInvoiceResource;
+use App\Modules\Sales\Filament\Resources\SalesOrderResource;
+use App\Modules\Sales\Models\GatePass;
+use App\Modules\Sales\Models\Payment;
+use App\Modules\Sales\Models\SalesInvoice;
+use App\Support\Contracts\Printable;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    $this->seed([
+        BranchSeeder::class,
+        RolesAndPermissionsSeeder::class,
+        SettingsSeeder::class,
+        DocumentSequenceSeeder::class,
+        CatalogDemoSeeder::class,
+        PartiesReferenceSeeder::class,
+    ]);
+
+    $this->sha = Branch::query()->where('code', 'SHA')->firstOrFail();
+    app(BranchContextContract::class)->setBranch($this->sha->id);
+
+    $orderDeskRoleId = (int) DB::table('roles')->where('name', 'Order Desk')->value('id');
+    $cashierRoleId = (int) DB::table('roles')->where('name', 'Cashier')->value('id');
+    $financeRoleId = (int) DB::table('roles')->where('name', 'Finance/Accountant')->value('id');
+    $salesMgrRoleId = (int) DB::table('roles')->where('name', 'Sales Manager')->value('id');
+
+    $this->clerk = User::factory()->create();
+    $this->cashier = User::factory()->create();
+    $this->finance = User::factory()->create();
+    $this->salesManager = User::factory()->create();
+
+    DB::table('role_assignments')->insert([
+        ['user_id' => $this->clerk->id, 'role_id' => $orderDeskRoleId, 'branch_id' => $this->sha->id, 'created_at' => now(), 'updated_at' => now()],
+        ['user_id' => $this->cashier->id, 'role_id' => $cashierRoleId, 'branch_id' => $this->sha->id, 'created_at' => now(), 'updated_at' => now()],
+        ['user_id' => $this->finance->id, 'role_id' => $financeRoleId, 'branch_id' => $this->sha->id, 'created_at' => now(), 'updated_at' => now()],
+        ['user_id' => $this->salesManager->id, 'role_id' => $salesMgrRoleId, 'branch_id' => $this->sha->id, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+});
+
+test('Filament sales screens enforce role-based access and Finance bank queue confirms payments', function (): void {
+    $this->actingAs($this->clerk);
+    expect(SalesOrderResource::canAccess())->toBeTrue();
+    expect(SalesInvoiceResource::canAccess())->toBeTrue();
+    expect(BankConfirmationQueuePage::canAccess())->toBeFalse();
+
+    $this->actingAs($this->cashier);
+    expect(CashierPosPage::canAccess())->toBeTrue();
+    expect(DayClosingResource::canAccess())->toBeTrue();
+
+    $this->actingAs($this->finance);
+    expect(BankConfirmationQueuePage::canAccess())->toBeTrue();
+
+    $bankId = (int) DB::table('banks')->value('id');
+    $bankAccountId = (int) DB::table('bank_accounts')->insertGetId([
+        'branch_id' => $this->sha->id,
+        'bank_id' => $bankId,
+        'account_name' => 'Shashemene Collection',
+        'account_no' => '1000999888',
+        'type' => 'collection',
+        'is_active' => true,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $payment = Payment::withoutGlobalScopes()->create([
+        'branch_id' => $this->sha->id,
+        'payment_no' => 'RCP-SHA-BANK-01',
+        'method' => Payment::METHOD_BANK,
+        'bank_account_id' => $bankAccountId,
+        'transaction_ref' => 'CBE-QUEUE-77',
+        'amount' => '4500.00',
+        'status' => Payment::STATUS_UNCONFIRMED,
+        'received_by' => $this->cashier->id,
+    ]);
+
+    $page = new BankConfirmationQueuePage;
+    $page->confirmPayment($payment->id);
+
+    expect($payment->refresh()->status)->toBe(Payment::STATUS_CONFIRMED);
+    expect($payment->confirmed_by)->toBe($this->finance->id);
+});
+
+test('SalesInvoice and GatePass expose Printable contract payloads', function (): void {
+    $invoice = SalesInvoice::withoutGlobalScopes()->create([
+        'invoice_no' => 'INV-PRINT-01',
+        'branch_id' => $this->sha->id,
+        'channel' => SalesInvoice::CHANNEL_DEPOT,
+        'fs_number' => 'FS-PRINT-99',
+        'status' => SalesInvoice::STATUS_DRAFT,
+        'goods_pre_vat' => '1000.00',
+        'vat_total' => '150.00',
+        'goods_incl_vat' => '1150.00',
+        'deposit_total' => '390.00',
+        'empties_credit_total' => '0.00',
+        'net_due' => '1540.00',
+    ]);
+
+    expect($invoice)->toBeInstanceOf(Printable::class);
+    expect($invoice->printTemplate())->toBe('sales.invoice');
+    expect($invoice->toPrintData()['fs_number'])->toBe('FS-PRINT-99');
+    expect($invoice->toPrintData()['net_due'])->toBe('1540.00');
+
+    $pass = GatePass::withoutGlobalScopes()->create([
+        'branch_id' => $this->sha->id,
+        'pass_no' => 'GP-PRINT-01',
+        'sales_invoice_id' => $invoice->id,
+        'vehicle_plate' => 'AA-3-77889',
+        'status' => GatePass::STATUS_ISSUED,
+        'issued_at' => CarbonImmutable::now('Africa/Addis_Ababa'),
+    ]);
+
+    expect($pass)->toBeInstanceOf(Printable::class);
+    expect($pass->printTemplate())->toBe('sales.gate-pass');
+    expect($pass->toPrintData()['pass_no'])->toBe('GP-PRINT-01');
+    expect($pass->toPrintData()['vehicle_plate'])->toBe('AA-3-77889');
+});

@@ -41,6 +41,15 @@ Owns the depot counter sales flow end-to-end: customer queue, customer eligibili
 - `demo_instant_dispatch` (bool, default `false`, branch-scoped)
 - `uncollected_order_hours` (int, default `24`, branch-scoped)
 
+## Filament Screens & Printable Contracts
+
+- `CashierPosPage` (`/admin/cashier-pos`, `Sales` group) — fast keyboard-entry, barcode-friendly lookup (Invoice #, FS #, Walk-in ID), quick payment recording (no mobile money), and paid-but-uncollected orders list.
+- `SalesOrderResource` (`/admin/sales-orders`, `Sales` group) — Order Desk with counter order creation, price dispute logging, invoice generation, and release action.
+- `SalesInvoiceResource` (`/admin/sales-invoices`, `Sales` group) — three-line invoice register with searchable `fs_number`.
+- `BankConfirmationQueuePage` (`/admin/bank-confirmation-queue`, `Sales` group) — Finance queue of unconfirmed bank payments with one-click confirmation against statement.
+- `DayClosingResource` (`/admin/day-closings`, `Sales` group) — Supervisor day closing screen with expected vs counted cash/bank, variance, 6-item `day_closing` checklist, and SoD Rule 7 co-sign.
+- `Printable` contract implemented on `SalesInvoice` (`sales.invoice`) and `GatePass` (`sales.gate-pass`).
+
 ## Permissions
 
 - `sales.orders.{view,create,edit,approve,post,reverse,export}`

@@ -5,6 +5,7 @@ namespace App\Modules\Sales\Models;
 use App\Models\User;
 use App\Support\Concerns\Auditable;
 use App\Support\Concerns\BelongsToBranch;
+use App\Support\Contracts\Printable;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,7 +32,7 @@ use InvalidArgumentException;
  * @property-read SalesInvoice|null $invoice
  * @property-read User|null $issuer
  */
-class GatePass extends Model
+class GatePass extends Model implements Printable
 {
     use Auditable;
     use BelongsToBranch;
@@ -112,5 +113,28 @@ class GatePass extends Model
     public function issuer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'issued_by');
+    }
+
+    public function printTemplate(): string
+    {
+        return 'sales.gate-pass';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toPrintData(): array
+    {
+        return [
+            'pass_no' => $this->pass_no,
+            'sales_order_id' => $this->sales_order_id,
+            'sales_invoice_id' => $this->sales_invoice_id,
+            'customer_id' => $this->customer_id,
+            'walk_in_name' => $this->walk_in_name,
+            'vehicle_plate' => $this->vehicle_plate,
+            'status' => $this->status,
+            'issued_at' => $this->issued_at->toIso8601String(),
+            'exited_at' => $this->exited_at?->toIso8601String(),
+        ];
     }
 }

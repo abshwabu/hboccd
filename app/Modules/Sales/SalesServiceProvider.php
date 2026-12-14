@@ -49,6 +49,7 @@ class SalesServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->loadViewsFrom(__DIR__.'/Resources/views', 'sales');
         Gate::policy(QueueTicket::class, SalesPolicy::class);
         Gate::policy(SalesOrder::class, SalesPolicy::class);
         Gate::policy(SalesInvoice::class, SalesPolicy::class);

@@ -495,3 +495,10 @@
 2. **Extension Contracts & Domain Events**
    - Defined `PromotionApplier` (default `NullPromotionApplier` for Module 12), `PickListFactory` (default `DefaultPickListFactory` honoring `demo_instant_dispatch` for Module 10), and `CollectorGuard` (default `DefaultCollectorGuard` checking `authorised_collectors` + ID check tick).
    - Dispatched `SalesInvoicePosted`, `PaymentReceived`, `PaymentConfirmed`, `SaleReleased`, and `DayClosed` implementing `ShouldDispatchAfterCommit`.
+
+
+### 2026-12-14 — Module 09, Task 3: Depot Sales Back-Office Screens & Printable Payloads
+
+1. **Filament Back-Office Screens (`Sales` Group)**
+   - Added `CashierPosPage` (`/admin/cashier-pos` — barcode/keyboard fast lookup, payment capture, uncollected orders), `SalesOrderResource` (Order Desk with counter order entry, price dispute, invoice creation, release), `SalesInvoiceResource` (searchable `fs_number`, three-line totals), `BankConfirmationQueuePage` (`/admin/bank-confirmation-queue` — Finance one-click statement confirmation), and `DayClosingResource` (Supervisor day closing with 6-item checklist & SoD Rule 7 co-sign).
+   - Implemented `Printable` (`printTemplate()`, `toPrintData()`) on both `SalesInvoice` and `GatePass` for Module 17 printing.
