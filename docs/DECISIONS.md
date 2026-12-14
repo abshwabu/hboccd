@@ -262,3 +262,10 @@
    - Added `customers.created_by` (auto-populated from `auth()->id()` on create) so `CustomerAccountService::activateAccount()` enforces that the activating manager differs from the user who opened/proposed the account.
    - Exposed `canBeInvoiced(Customer)`, `assertCanBeInvoiced(Customer)`, and `activeCollectors(Customer)` on `CustomerAccountServiceContract` for Module 09 (`Sales`) and warehouse collection verification.
    - Verified end-to-end Excel (`.xlsx`) 100-row dry-run/commit/idempotent re-import, `682.04` vs `613.04` price-mismatch & blank-status detection, branch isolation for customers & bank accounts, active-only collectors, and runtime registration of third-party module importers in `PartiesAcceptanceTest`.
+
+### 2026-12-14 — Module 04, Task 1: Warehouse Structure
+
+1. **Zones, Locations & Batches Schema**
+   - `zones` and `locations` carry `branch_id` and apply `BelongsToBranch`, `Auditable`, and `Archivable`; `locations.capacity_units` stores integer base units and `shareable_rule` JSON governs mixed-SKU and mixed-batch rules.
+   - `batches` enforces `unique(product_id, batch_code)` and provides `isBlocked()`, `isExpired()`, `remainingShelfLifeDays()`, `block()`, and `unblock()`.
+   - `WarehouseLayoutSeeder` seeds all 8 zone types (`main`, `sub_main`, `receiving`, `loading_bay`, `quarantine`, `empties`, `expired_hold`, `returns`) and 13 locations per branch; `LocationsImportDefinition` (`warehouse.locations`) registers with `ImportRegistryContract` during `WarehouseServiceProvider::boot()`.

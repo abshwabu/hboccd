@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Modules\Warehouse\Filament\Resources;
+
+use App\Modules\Warehouse\Filament\Resources\LocationResource\Pages;
+use App\Modules\Warehouse\Models\Location;
+use Filament\Forms;
+use Filament\Forms\Form;
+use Filament\Resources\Pages\PageRegistration;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Table;
+
+class LocationResource extends Resource
+{
+    protected static ?string $model = Location::class;
+
+    protected static ?string $navigationGroup = 'Warehouse';
+
+    protected static ?string $navigationIcon = 'heroicon-o-map-pin';
+
+    protected static ?int $navigationSort = 20;
+
+    public static function form(Form $form): Form
+    {
+        return $form->schema([
+            Forms\Components\Select::make('zone_id')
+                ->relationship('zone', 'name')
+                ->required()
+                ->searchable()
+                ->preload(),
+            Forms\Components\TextInput::make('code')
+                ->required()
+                ->maxLength(60)
+                ->placeholder('A-03-2'),
+            Forms\Components\TextInput::make('aisle')->maxLength(20),
+            Forms\Components\TextInput::make('rack')->maxLength(20),
+            Forms\Components\TextInput::make('level')->maxLength(20),
+            Forms\Components\TextInput::make('capacity_units')
+                ->label('Capacity (Base Units)')
+                ->integer()
+                ->minValue(0)
+                ->default(0),
+            Forms\Components\TextInput::make('max_stack_height')
+                ->integer()
+                ->minValue(1)
+                ->nullable(),
+            Forms\Components\TextInput::make('pick_priority')
+                ->integer()
+                ->default(100)
+                ->helperText('Lower number = higher pick priority.'),
+            Forms\Components\Select::make('status')
+                ->options([
+                    Location::STATUS_ACTIVE => 'Active',
+                    Location::STATUS_INACTIVE => 'Inactive',
+                    Location::STATUS_BLOCKED => 'Blocked',
+                ])
+                ->default(Location::STATUS_ACTIVE)
+                ->required(),
+            Forms\Components\Toggle::make('shareable_rule.allow_mixed_skus')
+                ->label('Allow Mixed SKUs')
+                ->default(false),
+            Forms\Components\Toggle::make('shareable_rule.allow_mixed_batches')
+                ->label('Allow Mixed Batches')
+                ->default(false),
+        ])->columns(2);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                Tables\Columns\TextColumn::make('code')->searchable()->sortable(),
+                Tables\Columns\TextColumn::make('zone.code')->label('Zone')->badge()->sortable(),
+                Tables\Columns\TextColumn::make('aisle'),
+                Tables\Columns\TextColumn::make('rack'),
+                Tables\Columns\TextColumn::make('level'),
+                Tables\Columns\TextColumn::make('capacity_units')->label('Capacity (Units)')->sortable(),
+                Tables\Columns\TextColumn::make('pick_priority')->sortable(),
+                Tables\Columns\TextColumn::make('status')
+                    ->badge()
+                    ->color(static fn (string $state): string => match ($state) {
+                        Location::STATUS_ACTIVE => 'success',
+                        Location::STATUS_BLOCKED => 'danger',
+                        default => 'gray',
+                    }),
+            ])
+            ->filters([
+                Tables\Filters\SelectFilter::make('zone_id')
+                    ->label('Zone')
+                    ->relationship('zone', 'name'),
+                Tables\Filters\SelectFilter::make('status')->options([
+                    Location::STATUS_ACTIVE => 'Active',
+                    Location::STATUS_INACTIVE => 'Inactive',
+                    Location::STATUS_BLOCKED => 'Blocked',
+                ]),
+            ])
+            ->actions([
+                Tables\Actions\EditAction::make(),
+            ]);
+    }
+
+    /**
+     * @return array<string, PageRegistration>
+     */
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListLocations::route('/'),
+            'create' => Pages\CreateLocation::route('/create'),
+            'edit' => Pages\EditLocation::route('/{record}/edit'),
+        ];
+    }
+}
