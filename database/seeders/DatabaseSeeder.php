@@ -7,6 +7,7 @@ use App\Modules\Core\Database\Seeders\BranchSeeder;
 use App\Modules\Core\Database\Seeders\DocumentSequenceSeeder;
 use App\Modules\Core\Database\Seeders\RolesAndPermissionsSeeder;
 use App\Modules\Core\Database\Seeders\SettingsSeeder;
+use App\Modules\Receiving\Database\Seeders\ChecklistTemplateSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -25,6 +26,7 @@ class DatabaseSeeder extends Seeder
             SettingsSeeder::class,
             DocumentSequenceSeeder::class,
             ExciseClassSeeder::class,
+            ChecklistTemplateSeeder::class,
         ]);
     }
 }

@@ -42,7 +42,7 @@ class RolesAndPermissionsSeeder extends Seeder
         PermissionRegistry::register('parties', ['suppliers', 'banks', 'routes', 'reason_codes'], ['view', 'create', 'edit', 'export']);
         PermissionRegistry::register('warehouse', ['stock', 'transfers', 'counts'], ['view', 'create', 'edit', 'approve', 'post', 'reverse', 'export', 'view_cost']);
         PermissionRegistry::register('purchasing', ['purchase_orders', 'bottler_invoices'], ['view', 'create', 'edit', 'approve', 'post', 'reverse', 'export', 'view_cost']);
-        PermissionRegistry::register('receiving', ['goods_receipts'], ['view', 'create', 'edit', 'approve', 'post', 'reverse', 'export']);
+        PermissionRegistry::register('receiving', ['goods_receipts', 'checklists'], ['view', 'create', 'edit', 'approve', 'post', 'reverse', 'export']);
         PermissionRegistry::register('empties', ['empties_ledger', 'empties_returns'], ['view', 'create', 'edit', 'approve', 'post', 'reverse', 'export']);
         PermissionRegistry::register('sales', ['orders', 'invoices'], ['view', 'create', 'edit', 'approve', 'post', 'reverse', 'export', 'view_cost']);
         PermissionRegistry::register('van', ['loads', 'settlements'], ['view', 'create', 'edit', 'approve', 'post', 'reverse', 'export']);
@@ -68,16 +68,16 @@ class RolesAndPermissionsSeeder extends Seeder
             'Operations Manager' => array_merge($this->filterByPrefix($allPermissions, ['warehouse.', 'purchasing.', 'receiving.', 'empties.', 'sales.', 'van.', 'fleet.', 'reporting.', 'documents.']), ['parties.suppliers.view', 'parties.routes.view', 'parties.routes.create', 'parties.routes.edit', 'parties.reason_codes.view', 'parties.reason_codes.create', 'parties.reason_codes.edit']),
             'Sales Manager' => array_merge($this->filterByPrefix($allPermissions, ['catalog.', 'parties.', 'sales.', 'van.', 'credit.', 'reporting.', 'documents.']), ['purchasing.purchase_orders.view', 'purchasing.purchase_orders.create', 'purchasing.purchase_orders.edit', 'purchasing.purchase_orders.approve']),
             'Warehouse Manager/Supervisor' => $this->filterByPrefix($allPermissions, ['warehouse.', 'receiving.', 'empties.', 'van.loads.', 'documents.']),
-            'Storekeeper' => ['warehouse.stock.view', 'warehouse.transfers.view', 'warehouse.transfers.create', 'warehouse.counts.view', 'warehouse.counts.create', 'receiving.goods_receipts.view', 'receiving.goods_receipts.create', 'van.loads.view', 'van.loads.create'],
-            'Picker/Checker/Loader' => ['warehouse.stock.view', 'receiving.goods_receipts.view', 'van.loads.view', 'sales.orders.view'],
+            'Storekeeper' => ['warehouse.stock.view', 'warehouse.transfers.view', 'warehouse.transfers.create', 'warehouse.counts.view', 'warehouse.counts.create', 'receiving.goods_receipts.view', 'receiving.goods_receipts.create', 'receiving.checklists.view', 'receiving.checklists.create', 'van.loads.view', 'van.loads.create'],
+            'Picker/Checker/Loader' => ['warehouse.stock.view', 'receiving.goods_receipts.view', 'receiving.checklists.view', 'receiving.checklists.create', 'van.loads.view', 'sales.orders.view'],
             'Cashier' => ['parties.customers.view', 'parties.customers.view_pii', 'sales.invoices.view', 'finance.receipts.view', 'finance.receipts.create', 'finance.receipts.post', 'van.settlements.view', 'van.settlements.create', 'documents.prints.view'],
             'Empties Clerk' => ['empties.empties_ledger.view', 'empties.empties_returns.view', 'empties.empties_returns.create', 'empties.empties_returns.post', 'documents.prints.view'],
             'Salesman/Van driver' => ['van.loads.view', 'van.settlements.view', 'parties.customers.view', 'catalog.products.view', 'documents.prints.view'],
-            'Dispatcher' => ['sales.orders.view', 'van.loads.view', 'van.loads.create', 'fleet.vehicles.view', 'documents.prints.view'],
-            'Security Officer' => ['receiving.goods_receipts.view', 'van.loads.view', 'sales.invoices.view', 'documents.prints.view'],
+            'Dispatcher' => ['sales.orders.view', 'van.loads.view', 'van.loads.create', 'fleet.vehicles.view', 'receiving.checklists.view', 'receiving.checklists.create', 'documents.prints.view'],
+            'Security Officer' => ['receiving.goods_receipts.view', 'receiving.checklists.view', 'receiving.checklists.create', 'van.loads.view', 'sales.invoices.view', 'documents.prints.view'],
             'Finance/Accountant' => array_merge($this->filterByPrefix($allPermissions, ['finance.', 'purchasing.', 'credit.', 'sales.invoices.', 'van.settlements.', 'reporting.', 'documents.']), ['parties.customers.view', 'parties.customers.view_pii', 'parties.suppliers.view', 'parties.banks.view', 'parties.banks.create', 'parties.banks.edit']),
             'HR Officer' => $this->filterByPrefix($allPermissions, ['hr.', 'core.users.view', 'documents.']),
-            'Quality and Safety Officer' => ['warehouse.stock.view', 'warehouse.counts.view', 'receiving.goods_receipts.view', 'fleet.vehicles.view', 'reporting.reports.view'],
+            'Quality and Safety Officer' => ['warehouse.stock.view', 'warehouse.counts.view', 'receiving.goods_receipts.view', 'receiving.checklists.view', 'receiving.checklists.create', 'receiving.checklists.edit', 'fleet.vehicles.view', 'reporting.reports.view'],
             'Order Desk' => ['parties.customers.view', 'parties.customers.create', 'parties.customers.view_pii', 'catalog.products.view', 'sales.orders.view', 'sales.orders.create', 'sales.orders.edit', 'sales.invoices.view', 'sales.invoices.create', 'documents.prints.view'],
         ];
 

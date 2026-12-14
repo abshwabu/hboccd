@@ -346,3 +346,11 @@
 1. **Full Module 05 Acceptance Suite (`PurchasingAcceptanceTest`)**
    - Verified all 6 required acceptance scenarios end-to-end: (1) PO totals from Module 02 price components + permission/reason-gated price overrides; (2) SoD Rule 1 on PO prepare/check/approve, `large_order_value` GM threshold, and SoD Rule 4 on payment create/approve; (3) exact Procedures Document bottler invoice (`1,448,720.71` payable, both typed and computed values stored, `0.03` within `tolerance_price_difference = 1.00` passing vs `50.00` requiring Finance reason); (4) 3-way matching on PO `1,650`/`450` vs GRN `1,644`/`446` blocking approval until claims exist for both SKUs; (5) `NotifyExpiringClaimsJob` firing `N` days before deadline and staying quiet outside the window; and (6) full manager lifecycle balancing `supplier_ledger` (`invoice` `G`, `credit_note`, `payment` `G - H - CN`, `withholding` `H`) to `0.00`.
    - Note: Module 05 Task 3 originally referenced `price_difference_tolerance` in `docs/DECISIONS.md`; the canonical key across `SettingsSeeder` and `SupplierInvoiceService` is `tolerance_price_difference`.
+
+### 2026-12-14 — Module 06, Task 1: Reusable Checklists
+
+1. **Reusable Morph-Linked Checklist Engine (`ChecklistServiceContract`)**
+   - `checklist_templates` stores company-wide standards (`code`, `name`, `items` JSON with `{key, label, mandatory}`); `checklist_runs` is branch-scoped (`BelongsToBranch`, `Auditable`) and uniquely keyed by `(template_id, subject_type, subject_id)`.
+   - `ChecklistServiceContract` returns `ChecklistStatusDTO` (not Eloquent models) so later modules (Housekeeping, Dispatch) can gate workflow transitions via `assertComplete()` without violating modular monolith boundaries.
+   - `ChecklistTemplateSeeder` seeds `gate_pre_offload` and `pre_grn_sign` with the Procedures Document items (`seals_intact`, `documents_match`, `vehicle_clean`, `ppe_worn`, `forklift_operator_licensed`, `area_clear`).
+   - Added `receiving.checklists.*` permissions in `RolesAndPermissionsSeeder` and granted view/create to `Security Officer`, `Storekeeper`, `Picker/Checker/Loader`, `Dispatcher`, and `Quality and Safety Officer` (plus full `receiving.*` for GM/Operations/Warehouse Managers).
