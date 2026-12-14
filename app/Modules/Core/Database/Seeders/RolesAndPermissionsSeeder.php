@@ -4,7 +4,7 @@ namespace App\Modules\Core\Database\Seeders;
 
 use App\Modules\Core\Services\PermissionRegistry;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
 
 class RolesAndPermissionsSeeder extends Seeder
@@ -81,9 +81,56 @@ class RolesAndPermissionsSeeder extends Seeder
             'Order Desk' => ['parties.customers.view', 'parties.customers.create', 'parties.customers.view_pii', 'catalog.products.view', 'sales.orders.view', 'sales.orders.create', 'sales.orders.edit', 'sales.invoices.view', 'sales.invoices.create', 'documents.prints.view'],
         ];
 
+        $now = now();
+        DB::table('roles')->insertOrIgnore(array_map(
+            static fn (string $roleName): array => [
+                'name' => $roleName,
+                'guard_name' => 'web',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            self::ROLES,
+        ));
+
+        /** @var array<string, int> $roleIds */
+        $roleIds = DB::table('roles')
+            ->where('guard_name', 'web')
+            ->whereIn('name', self::ROLES)
+            ->pluck('id', 'name')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+
+        /** @var array<string, int> $permissionIds */
+        $permissionIds = DB::table('permissions')
+            ->where('guard_name', 'web')
+            ->pluck('id', 'name')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+
+        DB::table('role_has_permissions')
+            ->whereIn('role_id', array_values($roleIds))
+            ->delete();
+
+        $pivotRows = [];
         foreach (self::ROLES as $roleName) {
-            $role = Role::findOrCreate($roleName, 'web');
-            $role->syncPermissions($rolePermissions[$roleName]);
+            $roleId = $roleIds[$roleName] ?? null;
+            if ($roleId === null) {
+                continue;
+            }
+
+            foreach (array_unique($rolePermissions[$roleName]) as $permName) {
+                $permId = $permissionIds[$permName] ?? null;
+                if ($permId !== null) {
+                    $pivotRows[] = [
+                        'permission_id' => $permId,
+                        'role_id' => $roleId,
+                    ];
+                }
+            }
+        }
+
+        foreach (array_chunk($pivotRows, 500) as $chunk) {
+            DB::table('role_has_permissions')->insertOrIgnore($chunk);
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();

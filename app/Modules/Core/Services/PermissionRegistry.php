@@ -2,8 +2,8 @@
 
 namespace App\Modules\Core\Services;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
@@ -92,16 +92,26 @@ final class PermissionRegistry
      */
     public static function sync(string $guardName = 'web'): int
     {
-        $count = 0;
-
-        foreach (self::all() as $permission) {
-            Permission::findOrCreate($permission, $guardName);
-            $count++;
+        $all = self::all();
+        if ($all === []) {
+            return 0;
         }
 
+        $now = now();
+        $rows = array_map(
+            static fn (string $permission): array => [
+                'name' => $permission,
+                'guard_name' => $guardName,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            $all,
+        );
+
+        DB::table('permissions')->insertOrIgnore($rows);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        return $count;
+        return count($all);
     }
 
     public static function reset(): void
