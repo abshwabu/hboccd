@@ -50,16 +50,23 @@ Owns reusable operational checklists, gate logs, blind-count goods receipt notes
 - `ChecklistTemplateResource` (`/admin/checklist-templates`, Operations group) — manage reusable checklist templates.
 - `ChecklistRunResource` (`/admin/checklist-runs`, Operations group) — view branch-scoped checklist completion records.
 - `GateLogResource` (`/admin/gate-logs`, Operations group) — back-office gate log view and `Admit` / `Start Offloading` / `Release` actions.
-- `GoodsReceiptResource` (`/admin/goods-receipts`, Operations group) — back-office GRN view (hiding `ordered_qty` and `delivery_note_qty` while `draft`) and `Post GRN` action.
+- `GoodsReceiptResource` (`/admin/goods-receipts`, Operations group) — back-office GRN list and detail with comparison (hidden while `draft`), returnables balance, sign-offs, linked supplier claims, and `Post GRN` action.
 - `PutawayTaskResource` (`/admin/putaway-tasks`, Operations group) — confirm suggested putaway location or override with mandatory reason.
-- Field PWA Security Officer Gate Screen (`resources/field/views/GateLogView.vue` at `/field/gate`) — scan/type plate, flag documents, capture document & seal photos, and sync offline arrivals via `receiving.gate_log.arrive` + `/api/field/v1/gate-logs`.
-- Field GRN API (`/api/field/v1/goods-receipts/*`) — `POST /goods-receipts`, `GET|POST /goods-receipts/{id}/blind-count`, `POST /goods-receipts/{id}/lines/{lineId}/photos`, `GET /goods-receipts/{id}/comparison` (409 before count).
+- Field PWA Screens (`resources/field/views/`):
+  - `GateLogView.vue` (`/field/gate`) — Security Officer plate entry, document flags, document & seal photos, offline sync (`receiving.gate_log.arrive`).
+  - `ReceivingCountView.vue` (`/field/receiving`) + `NumericKeypad.vue` — mobile-first blind counting with large numeric keypad, damage/quality decision, REC-05 photo capture, and offline-tolerant sync (`receiving.grn.blind_count`, idempotent by GRN line `client_uuid`).
+  - `PutawayView.vue` (`/field/putaway`) — pending putaway task list and one-tap confirmation or location override with reason (`/api/field/v1/putaway-tasks/*`).
 
-## Permissions
+## Permissions & Settings Keys
 
-- `receiving.checklists.{view,create,edit,approve,post,reverse,export}`
-- `receiving.gate_logs.{view,create,edit,approve,post,reverse,export}`
-- `receiving.goods_receipts.{view,create,edit,approve,post,reverse,export}`
+- Permissions:
+  - `receiving.checklists.{view,create,edit,approve,post,reverse,export}`
+  - `receiving.gate_logs.{view,create,edit,approve,post,reverse,export}`
+  - `receiving.goods_receipts.{view,create,edit,approve,post,reverse,export}`
+- Effective-dated settings keys (`SettingsContract`):
+  - `tolerance_receiving` — branch-scoped maximum variance cases before `requires_supervisor_signoff` is enforced.
+  - `grn_post_deadline_hours` — hours after receipt before `NotifyOverdueGrnsJob` alerts supervisors (default `4`).
+  - `claim_period_days` — days from delivery date for auto-raised discrepancy claim deadlines (default `7`, used via `ClaimServiceContract`).
 
 ## Cross-Module Communication
 

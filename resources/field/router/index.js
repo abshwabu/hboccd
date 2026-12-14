@@ -5,12 +5,16 @@ import HomeView from '../views/HomeView.vue';
 import QueueView from '../views/QueueView.vue';
 import CaptureView from '../views/CaptureView.vue';
 import GateLogView from '../views/GateLogView.vue';
+import ReceivingCountView from '../views/ReceivingCountView.vue';
+import PutawayView from '../views/PutawayView.vue';
 
 const routes = [
     { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
     { path: '/', name: 'home', component: HomeView, meta: { requiresAuth: true } },
     { path: '/queue', name: 'queue', component: QueueView, meta: { requiresAuth: true } },
     { path: '/gate', name: 'gate', component: GateLogView, meta: { requiresAuth: true } },
+    { path: '/receiving', name: 'receiving', component: ReceivingCountView, meta: { requiresAuth: true } },
+    { path: '/putaway', name: 'putaway', component: PutawayView, meta: { requiresAuth: true } },
     { path: '/capture', name: 'capture', component: CaptureView, meta: { requiresAuth: true } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
 ];

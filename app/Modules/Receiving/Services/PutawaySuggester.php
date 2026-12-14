@@ -195,7 +195,21 @@ class PutawaySuggester implements PutawaySuggesterContract
             }
 
             if ($bestCandidate === null) {
-                throw new DomainException("No putaway location with sufficient free capacity for SKU {$product->code} ({$qtyUnits} units).");
+                // Full-truckload fallback: pick active main/sub_main bay with highest free capacity
+                $fallback = $candidates->sortByDesc(static function (object $loc) use ($occupiedByLocation, $plannedAddedByLocation): int {
+                    $locId = (int) $loc->id;
+                    $occupied = ($occupiedByLocation[$locId] ?? 0) + ($plannedAddedByLocation[$locId] ?? 0);
+                    $capacity = $loc->capacity_units !== null ? (int) $loc->capacity_units : PHP_INT_MAX;
+
+                    return $capacity - $occupied;
+                })->first();
+
+                if ($fallback === null) {
+                    throw new DomainException("No putaway location available for SKU {$product->code} ({$qtyUnits} units).");
+                }
+
+                $bestCandidate = $fallback;
+                $bestReason = 'largest free-capacity bay (multi-bay split recommended)';
             }
 
             $suggestedLocId = (int) $bestCandidate->id;

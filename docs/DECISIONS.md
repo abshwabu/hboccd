@@ -390,3 +390,17 @@
    - `PutawaySuggester::suggestForGrn()` scores active `main`/`sub_main` locations by free capacity, same SKU+batch consolidation, 30-day SKU issue velocity (`pick_priority` near dispatch bay), and older-batch accessibility, and generates structured QR pallet label payloads (`PutawayTask` implements `Printable` with `documents::prints.pallet-label`).
    - `confirmPutaway()` requires an `override_reason` whenever the storekeeper chooses a location other than `suggested_location_id`, checks `OperatorLicenceCheck::assertLicensed()` for the forklift operator, and transfers stock atomically via `StockServiceContract::transfer()`.
    - `OperatorLicenceCheck` ships with `PermissiveOperatorLicenceCheck` as its documented default until Module 14 (HR) binds the real licence check.
+
+
+### 2026-12-14 — Module 06, Task 6: Back-Office & Field PWA Receiving Screens + Offline Counting Sync
+
+1. **GRN Detail Screen & Mobile-First Field PWA Workflows**
+   - Upgraded `GoodsReceiptResource` infolist with Count & Comparison (hidden while `draft`), Returnables Balance, Sign-Offs, and Linked Supplier Claims linking directly to `/admin/claims`.
+   - Added `goods_receipt_lines.client_uuid` (unique nullable UUID) and `GrnBlindCountCommandHandler` (`receiving.grn.blind_count`) so offline-queued blind counts sync idempotently per GRN line UUID without overwriting already-counted lines.
+   - Built mobile-first Vue 3 PWA screens: `NumericKeypad.vue`, `ReceivingCountView.vue` (`/field/receiving`), and `PutawayView.vue` (`/field/putaway`), wired into `HomeView.vue` and `router/index.js`, backed by `/api/field/v1/goods-receipts` and `/api/field/v1/putaway-tasks/*`.
+
+
+### 2026-12-14 — Module 06, Task 7: Tests, Acceptance & Wrap-Up
+
+1. **Full Module 06 Acceptance Suite (`ReceivingAcceptanceTest`)**
+   - Verified all 7 required acceptance scenarios end-to-end: (1) PO/DN Coke `1,650` (6 damaged → `1,644` available, `6` quarantine, damage claim) + Fanta `450` (`446` counted → `446` available, shortage claim of `4`), updating PO status, real `GoodsReceivedLookup`, and putaway suggestions; (2) blind-count HTTP `409` before `counted_qty` is saved with zero expected quantities exposed; (3) checklist, sign-off, and double-posting blocks; (4) short shelf-life line defaulting to `quarantine` with mandatory REC-05 photo; (5) unordered GRN rejected without GM deviation and posted + flagged `is_unordered = true` with approval; (6) `NotifyOverdueGrnsJob` quiet at 3h59m and firing at 4h; and (7) SoD blocking PO preparer from creating GRN and Finance from posting GRN.

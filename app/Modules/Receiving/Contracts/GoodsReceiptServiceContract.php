@@ -55,6 +55,7 @@ interface GoodsReceiptServiceContract
      *     quality_issue?: string|null,
      *     decision?: string|null,
      *     notes?: string|null,
+     *     client_uuid?: string|null,
      * }>  $lines
      * @param  list<array{type: string, product_id?: int|null, qty: int}>  $emptiesReceived
      * @param  list<array{type: string, product_id?: int|null, qty: int}>  $emptiesReturned

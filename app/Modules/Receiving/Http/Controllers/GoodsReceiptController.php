@@ -25,6 +25,28 @@ class GoodsReceiptController extends Controller
         private readonly BranchContextContract $branchContext,
     ) {}
 
+    public function index(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $branchId = $this->resolveBranchId($request, $user);
+
+        if (! $this->access->can($user, 'receiving.goods_receipts.view', $branchId)) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        $grns = GoodsReceipt::withoutGlobalScopes()
+            ->where('branch_id', $branchId)
+            ->orderByDesc('id')
+            ->limit(30)
+            ->get();
+
+        // Always return blind-count-safe payloads (never exposing ordered_qty or delivery_note_qty)
+        return response()->json([
+            'data' => $grns->map(fn (GoodsReceipt $g): array => $this->grns->blindCountView($g))->values()->all(),
+        ]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         /** @var User $user */
@@ -102,6 +124,7 @@ class GoodsReceiptController extends Controller
             'lines.*.quality_issue' => ['nullable', 'string', 'in:broken,leaking,dented,low_fill,label,pallet,other'],
             'lines.*.decision' => ['nullable', 'string', 'in:accept,reject,quarantine'],
             'lines.*.notes' => ['nullable', 'string', 'max:500'],
+            'lines.*.client_uuid' => ['nullable', 'uuid'],
             'empties_received' => ['nullable', 'array'],
             'empties_received.*.type' => ['required_with:empties_received', 'string', 'in:empty_cases,bottles,crates,pallets'],
             'empties_received.*.product_id' => ['nullable', 'integer'],

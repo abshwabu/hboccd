@@ -36,6 +36,30 @@ async function enqueuePing() {
             </div>
         </section>
 
+        <section class="grid gap-3">
+            <RouterLink
+                to="/gate"
+                class="flex min-h-[56px] items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-900 shadow-sm active:bg-slate-50"
+            >
+                <span>Gate Security Log</span>
+                <span class="text-xs font-bold text-red-600">Open →</span>
+            </RouterLink>
+            <RouterLink
+                to="/receiving"
+                class="flex min-h-[56px] items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-900 shadow-sm active:bg-slate-50"
+            >
+                <span>Blind Receiving Count</span>
+                <span class="text-xs font-bold text-red-600">Open →</span>
+            </RouterLink>
+            <RouterLink
+                to="/putaway"
+                class="flex min-h-[56px] items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-900 shadow-sm active:bg-slate-50"
+            >
+                <span>Putaway Confirmation</span>
+                <span class="text-xs font-bold text-red-600">Open →</span>
+            </RouterLink>
+        </section>
+
         <button
             type="button"
             class="flex min-h-[56px] w-full items-center justify-center rounded-xl bg-slate-900 px-5 text-base font-semibold text-white active:bg-slate-800"

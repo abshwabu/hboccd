@@ -3,6 +3,7 @@
 use App\Field\Http\Middleware\EnsureIdempotentRequest;
 use App\Modules\Receiving\Http\Controllers\GateLogController;
 use App\Modules\Receiving\Http\Controllers\GoodsReceiptController;
+use App\Modules\Receiving\Http\Controllers\PutawayController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api/field/v1')
@@ -26,6 +27,9 @@ Route::prefix('api/field/v1')
         Route::post('/gate-logs/{gateLogId}/photos', [GateLogController::class, 'uploadPhoto'])
             ->name('gate-logs.photos');
 
+        Route::get('/goods-receipts', [GoodsReceiptController::class, 'index'])
+            ->name('goods-receipts.index');
+
         Route::post('/goods-receipts', [GoodsReceiptController::class, 'store'])
             ->middleware(EnsureIdempotentRequest::class.':receiving.grn.create')
             ->name('goods-receipts.store');
@@ -42,4 +46,11 @@ Route::prefix('api/field/v1')
 
         Route::get('/goods-receipts/{grnId}/comparison', [GoodsReceiptController::class, 'comparison'])
             ->name('goods-receipts.comparison');
+
+        Route::get('/putaway-tasks', [PutawayController::class, 'index'])
+            ->name('putaway-tasks.index');
+
+        Route::post('/putaway-tasks/{taskId}/confirm', [PutawayController::class, 'confirm'])
+            ->middleware(EnsureIdempotentRequest::class.':receiving.putaway.confirm')
+            ->name('putaway-tasks.confirm');
     });

@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $shelf_life_flagged
  * @property int|null $remaining_shelf_life_days
  * @property string|null $notes
+ * @property string|null $client_uuid
  * @property-read GoodsReceipt $goodsReceipt
  */
 class GoodsReceiptLine extends Model
@@ -75,6 +76,7 @@ class GoodsReceiptLine extends Model
         'shelf_life_flagged',
         'remaining_shelf_life_days',
         'notes',
+        'client_uuid',
     ];
 
     /**

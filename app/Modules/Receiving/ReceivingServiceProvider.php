@@ -12,6 +12,7 @@ use App\Modules\Receiving\Contracts\OperatorLicenceCheck;
 use App\Modules\Receiving\Contracts\PutawaySuggesterContract;
 use App\Modules\Receiving\Contracts\SignoffServiceContract;
 use App\Modules\Receiving\Handlers\GateLogArriveCommandHandler;
+use App\Modules\Receiving\Handlers\GrnBlindCountCommandHandler;
 use App\Modules\Receiving\Models\ChecklistRun;
 use App\Modules\Receiving\Models\ChecklistTemplate;
 use App\Modules\Receiving\Models\GateLog;
@@ -67,8 +68,9 @@ class ReceivingServiceProvider extends ServiceProvider
         Gate::policy(PutawayTask::class, GoodsReceiptPolicy::class);
 
         if ($this->app->bound(FieldCommandRegistry::class)) {
-            $this->app->make(FieldCommandRegistry::class)
-                ->register('receiving.gate_log.arrive', $this->app->make(GateLogArriveCommandHandler::class));
+            $registry = $this->app->make(FieldCommandRegistry::class);
+            $registry->register('receiving.gate_log.arrive', $this->app->make(GateLogArriveCommandHandler::class));
+            $registry->register('receiving.grn.blind_count', $this->app->make(GrnBlindCountCommandHandler::class));
         }
     }
 }

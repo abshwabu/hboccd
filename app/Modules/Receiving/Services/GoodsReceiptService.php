@@ -303,10 +303,25 @@ class GoodsReceiptService implements GoodsReceiptServiceContract
                     throw new InvalidArgumentException("Invalid line decision [{$requestedDecision}].");
                 }
 
+                $lineClientUuid = isset($input['client_uuid']) && trim((string) $input['client_uuid']) !== ''
+                    ? trim((string) $input['client_uuid'])
+                    : null;
+
                 /** @var GoodsReceiptLine|null $line */
-                $line = isset($input['line_id'])
-                    ? $grn->lines->firstWhere('id', (int) $input['line_id'])
-                    : $grn->lines->firstWhere('product_id', $productId);
+                $line = null;
+                if ($lineClientUuid !== null) {
+                    $line = $grn->lines->firstWhere('client_uuid', $lineClientUuid);
+                    if ($line !== null && $line->counted_qty !== null) {
+                        // Idempotent replay for this GRN line UUID — preserve existing saved count
+                        continue;
+                    }
+                }
+
+                if ($line === null) {
+                    $line = isset($input['line_id'])
+                        ? $grn->lines->firstWhere('id', (int) $input['line_id'])
+                        : $grn->lines->firstWhere('product_id', $productId);
+                }
 
                 if ($line === null) {
                     $line = GoodsReceiptLine::query()->create([
@@ -365,6 +380,7 @@ class GoodsReceiptService implements GoodsReceiptServiceContract
                     'shelf_life_flagged' => $shelfLifeFlagged,
                     'remaining_shelf_life_days' => $remainingDays,
                     'notes' => isset($input['notes']) && trim((string) $input['notes']) !== '' ? trim((string) $input['notes']) : null,
+                    'client_uuid' => $lineClientUuid ?? $line->client_uuid,
                 ])->save();
             }
 
