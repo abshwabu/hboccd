@@ -5,14 +5,18 @@ namespace App\Modules\Receiving;
 use App\Field\Services\FieldCommandRegistry;
 use App\Modules\Receiving\Contracts\ChecklistServiceContract;
 use App\Modules\Receiving\Contracts\GateLogServiceContract;
+use App\Modules\Receiving\Contracts\GoodsReceiptServiceContract;
 use App\Modules\Receiving\Handlers\GateLogArriveCommandHandler;
 use App\Modules\Receiving\Models\ChecklistRun;
 use App\Modules\Receiving\Models\ChecklistTemplate;
 use App\Modules\Receiving\Models\GateLog;
+use App\Modules\Receiving\Models\GoodsReceipt;
 use App\Modules\Receiving\Policies\ChecklistPolicy;
 use App\Modules\Receiving\Policies\GateLogPolicy;
+use App\Modules\Receiving\Policies\GoodsReceiptPolicy;
 use App\Modules\Receiving\Services\ChecklistService;
 use App\Modules\Receiving\Services\GateLogService;
+use App\Modules\Receiving\Services\GoodsReceiptService;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -25,6 +29,9 @@ class ReceivingServiceProvider extends ServiceProvider
 
         $this->app->singleton(GateLogService::class);
         $this->app->alias(GateLogService::class, GateLogServiceContract::class);
+
+        $this->app->singleton(GoodsReceiptService::class);
+        $this->app->alias(GoodsReceiptService::class, GoodsReceiptServiceContract::class);
     }
 
     public function boot(): void
@@ -32,6 +39,7 @@ class ReceivingServiceProvider extends ServiceProvider
         Gate::policy(ChecklistTemplate::class, ChecklistPolicy::class);
         Gate::policy(ChecklistRun::class, ChecklistPolicy::class);
         Gate::policy(GateLog::class, GateLogPolicy::class);
+        Gate::policy(GoodsReceipt::class, GoodsReceiptPolicy::class);
 
         if ($this->app->bound(FieldCommandRegistry::class)) {
             $this->app->make(FieldCommandRegistry::class)

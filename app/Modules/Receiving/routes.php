@@ -2,6 +2,7 @@
 
 use App\Field\Http\Middleware\EnsureIdempotentRequest;
 use App\Modules\Receiving\Http\Controllers\GateLogController;
+use App\Modules\Receiving\Http\Controllers\GoodsReceiptController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api/field/v1')
@@ -24,4 +25,21 @@ Route::prefix('api/field/v1')
 
         Route::post('/gate-logs/{gateLogId}/photos', [GateLogController::class, 'uploadPhoto'])
             ->name('gate-logs.photos');
+
+        Route::post('/goods-receipts', [GoodsReceiptController::class, 'store'])
+            ->middleware(EnsureIdempotentRequest::class.':receiving.grn.create')
+            ->name('goods-receipts.store');
+
+        Route::get('/goods-receipts/{grnId}/blind-count', [GoodsReceiptController::class, 'blindCount'])
+            ->name('goods-receipts.blind-count');
+
+        Route::post('/goods-receipts/{grnId}/blind-count', [GoodsReceiptController::class, 'saveBlindCount'])
+            ->middleware(EnsureIdempotentRequest::class.':receiving.grn.blind_count')
+            ->name('goods-receipts.blind-count.save');
+
+        Route::post('/goods-receipts/{grnId}/lines/{lineId}/photos', [GoodsReceiptController::class, 'uploadLinePhoto'])
+            ->name('goods-receipts.lines.photos');
+
+        Route::get('/goods-receipts/{grnId}/comparison', [GoodsReceiptController::class, 'comparison'])
+            ->name('goods-receipts.comparison');
     });

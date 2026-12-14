@@ -362,3 +362,13 @@
    - `admit()` blocks moving from `arrived` to `admitted` unless both mandatory bottler delivery documents (`delivery_note` and `bottler_invoice`) are flagged `true` in `documents_received`.
    - `startOffloading()` enforces `ChecklistServiceContract::assertComplete('gate_pre_offload', $gateLog)` before allowing offloading to begin.
    - Exposed Sanctum-authenticated, idempotent `/api/field/v1/gate-logs` endpoints + `receiving.gate_log.arrive` offline command handler and the Vue 3 Security Officer PWA screen (`resources/field/views/GateLogView.vue` at `/field/gate`) with document & seal photo capture.
+
+
+### 2026-12-14 — Module 06, Task 3: Blind-Count GRN, Quality, Returnables & Auto-Claims
+
+1. **Server-Side Blind Count & Comparison Endpoint (`GoodsReceiptServiceContract`)**
+   - `blindCountView()` and `GET /api/field/v1/goods-receipts/{id}/blind-count` strictly omit `ordered_qty` and `delivery_note_qty`; `GET /api/field/v1/goods-receipts/{id}/comparison` returns HTTP `409 Conflict` (`BlindCountNotCompletedException`) until `counted_qty` is saved on all lines.
+   - Lines with remaining shelf life below `products.min_remaining_shelf_life_days` are flagged (`shelf_life_flagged = true`) and forced from `accept` to `quarantine`; any non-`accept` decision requires at least one REC-05 photo attachment on the line.
+   - `compare()` automatically invokes `ClaimServiceContract::createFromDiscrepancy()` for shortages (`counted < delivery_note_qty`) and damaged/rejected/quarantined quantities, and sets `requires_supervisor_signoff = true` when total variance exceeds `tolerance_receiving`.
+   - Unordered receipts (`is_unordered = true`) require `po_id = null` and a GM-approved `unordered_receipt` entry in `deviation_logs`.
+   - Defined `App\Modules\Empties\Contracts\BottlerEmptiesRecorder` + `NullBottlerEmptiesRecorder` (bound in `EmptiesServiceProvider`) so Module 08 replaces the ledger writer cleanly without modifying `Receiving`.
