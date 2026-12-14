@@ -8,9 +8,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property int $id
  * @property int $adjustment_request_id
- * @property int $product_id
- * @property int $batch_id
- * @property int $location_id
+ * @property int|null $product_id
+ * @property int|null $returnable_item_id
+ * @property int|null $batch_id
+ * @property int|null $location_id
  * @property int $qty_delta_units
  * @property string $unit_cost
  * @property string $line_value
@@ -23,6 +24,7 @@ class AdjustmentRequestLine extends Model
     protected $fillable = [
         'adjustment_request_id',
         'product_id',
+        'returnable_item_id',
         'batch_id',
         'location_id',
         'qty_delta_units',

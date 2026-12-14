@@ -72,6 +72,13 @@ async function enqueuePing() {
                 <span>Quarantine Evidence Photo</span>
                 <span class="text-xs font-bold text-red-600">Open →</span>
             </RouterLink>
+            <RouterLink
+                to="/empties"
+                class="flex min-h-[56px] items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-900 shadow-sm active:bg-slate-50"
+            >
+                <span>Empties Counting &amp; Sorting</span>
+                <span class="text-xs font-bold text-red-600">Open →</span>
+            </RouterLink>
         </section>
 
         <button

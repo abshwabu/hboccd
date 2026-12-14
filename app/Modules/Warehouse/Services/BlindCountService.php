@@ -7,6 +7,7 @@ use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\SeparationOfDutiesContract;
 use App\Modules\Core\Contracts\SettingsContract;
 use App\Modules\Core\Contracts\SodActions;
+use App\Modules\Empties\Contracts\EmptiesServiceContract;
 use App\Modules\Warehouse\Contracts\BlindCountServiceContract;
 use App\Modules\Warehouse\Models\CountLine;
 use App\Modules\Warehouse\Models\CountSession;
@@ -35,10 +36,16 @@ class BlindCountService implements BlindCountServiceContract
 
         $session->loadMissing(['lines.location', 'lines.batch', 'zone']);
 
-        $productIds = $session->lines->pluck('product_id')->unique()->values()->all();
+        $productIds = $session->lines->pluck('product_id')->filter()->unique()->values()->all();
         $products = DB::table('products')
             ->whereIn('id', $productIds)
             ->get(['id', 'code', 'name', 'units_per_case'])
+            ->keyBy('id');
+
+        $returnableItemIds = $session->lines->pluck('returnable_item_id')->filter()->unique()->values()->all();
+        $returnables = DB::table('returnable_items')
+            ->whereIn('id', $returnableItemIds)
+            ->get(['id', 'code', 'name', 'type'])
             ->keyBy('id');
 
         $openInvestigationLineIds = Investigation::withoutGlobalScopes()
@@ -57,15 +64,18 @@ class BlindCountService implements BlindCountServiceContract
             'planned_date' => $session->planned_date->toDateString(),
             'status' => $session->status,
             'zone_name' => $session->zone?->name,
-            'lines' => $session->lines->map(static function (CountLine $line) use ($products, $openInvestigationLineIds): array {
-                $product = $products->get($line->product_id);
+            'lines' => $session->lines->map(static function (CountLine $line) use ($products, $returnables, $openInvestigationLineIds): array {
+                $product = $line->product_id !== null ? $products->get($line->product_id) : null;
+                $returnable = $line->returnable_item_id !== null ? $returnables->get($line->returnable_item_id) : null;
 
                 return [
                     'id' => $line->id,
+                    'is_empties_line' => $line->returnable_item_id !== null,
+                    'returnable_item_id' => $line->returnable_item_id,
                     'product_id' => $line->product_id,
-                    'product_code' => $product !== null ? (string) $product->code : null,
-                    'product_name' => $product !== null ? (string) $product->name : null,
-                    'units_per_case' => $product !== null ? max(1, (int) $product->units_per_case) : 24,
+                    'product_code' => $product !== null ? (string) $product->code : ($returnable !== null ? (string) $returnable->code : null),
+                    'product_name' => $product !== null ? (string) $product->name : ($returnable !== null ? (string) $returnable->name : null),
+                    'units_per_case' => $returnable !== null ? 1 : ($product !== null ? max(1, (int) $product->units_per_case) : 24),
                     'batch_id' => $line->batch_id,
                     'batch_code' => $line->batch?->batch_code,
                     'location_id' => $line->location_id,
@@ -184,17 +194,28 @@ class BlindCountService implements BlindCountServiceContract
         $ownerId = $this->resolveInvestigationOwnerId($session->branch_id, $officeUser->id);
         $now = CarbonImmutable::now('Africa/Addis_Ababa');
 
+        $emptiesSystemByItemId = [];
+        if (app()->bound(EmptiesServiceContract::class)) {
+            foreach (app(EmptiesServiceContract::class)->depotCountLines($session->branch_id) as $el) {
+                $emptiesSystemByItemId[$el['returnable_item_id']] = $el['system_qty'];
+            }
+        }
+
         DB::transaction(function () use (
             $session,
             $manualSystemUnitsByLineId,
             $toleranceCases,
             $ownerId,
             $now,
+            $emptiesSystemByItemId,
             &$recountRequiredLineIds,
             &$investigationsCreated,
         ): void {
             foreach ($session->lines as $line) {
-                $unitsPerCase = max(1, (int) (DB::table('products')->where('id', $line->product_id)->value('units_per_case') ?? 24));
+                $isEmpties = $line->returnable_item_id !== null;
+                $unitsPerCase = $isEmpties
+                    ? 1
+                    : max(1, (int) (DB::table('products')->where('id', $line->product_id)->value('units_per_case') ?? 24));
                 $countedUnits = Qty::fromCases(
                     (int) $line->count1_cases,
                     $unitsPerCase,
@@ -203,6 +224,8 @@ class BlindCountService implements BlindCountServiceContract
 
                 if ($manualSystemUnitsByLineId !== null && array_key_exists($line->id, $manualSystemUnitsByLineId)) {
                     $systemUnits = (int) $manualSystemUnitsByLineId[$line->id];
+                } elseif ($isEmpties) {
+                    $systemUnits = $emptiesSystemByItemId[$line->returnable_item_id] ?? 0;
                 } else {
                     $q = DB::table('stock_balances')
                         ->where('branch_id', $session->branch_id)

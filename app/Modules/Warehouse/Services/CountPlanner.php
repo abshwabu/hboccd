@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\DocumentNumberContract;
 use App\Modules\Core\Contracts\SettingsContract;
+use App\Modules\Empties\Contracts\EmptiesServiceContract;
 use App\Modules\Warehouse\Contracts\CountPlannerContract;
 use App\Modules\Warehouse\Models\CountLine;
 use App\Modules\Warehouse\Models\CountSession;
@@ -199,7 +200,7 @@ class CountPlanner implements CountPlannerContract
             ->map(static fn (mixed $id): int => (int) $id)
             ->all();
 
-        return $this->createSessionForZones(
+        $session = $this->createSessionForZones(
             branchId: $branchId,
             type: CountSession::TYPE_MONTHLY_FULL,
             plannedDate: $date,
@@ -209,6 +210,23 @@ class CountPlanner implements CountPlannerContract
             creator: $creator,
             notes: 'Monthly full stock count (finished goods + empties area).',
         );
+
+        // Expose empties area returnable lines (bottles, crates, pallets) via Module 08 contract
+        if (app()->bound(EmptiesServiceContract::class)) {
+            $emptiesLines = app(EmptiesServiceContract::class)->depotCountLines($branchId);
+            foreach ($emptiesLines as $el) {
+                CountLine::query()->create([
+                    'session_id' => $session->id,
+                    'product_id' => null,
+                    'returnable_item_id' => $el['returnable_item_id'],
+                    'batch_id' => null,
+                    'location_id' => null,
+                    'system_units' => null,
+                ]);
+            }
+        }
+
+        return $session->refresh()->load('lines');
     }
 
     public function createManualCount(

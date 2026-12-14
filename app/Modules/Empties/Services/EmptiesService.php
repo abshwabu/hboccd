@@ -251,6 +251,65 @@ class EmptiesService implements EmptiesServiceContract
         ];
     }
 
+    public function depotCountLines(int $branchId): array
+    {
+        $now = CarbonImmutable::now('Africa/Addis_Ababa');
+        $items = DB::table('returnable_items')
+            ->orderBy('id')
+            ->get(['id', 'code', 'name', 'type']);
+
+        $stockByItem = DB::table('empties_stock')
+            ->where('branch_id', $branchId)
+            ->where('condition', EmptiesLedgerEntry::CONDITION_GOOD)
+            ->groupBy('returnable_item_id')
+            ->selectRaw('returnable_item_id, SUM(qty) as total_qty')
+            ->pluck('total_qty', 'returnable_item_id');
+
+        $lines = [];
+        foreach ($items as $item) {
+            $itemId = (int) $item->id;
+            $lines[] = [
+                'returnable_item_id' => $itemId,
+                'code' => (string) $item->code,
+                'name' => (string) $item->name,
+                'type' => (string) $item->type,
+                'system_qty' => (int) ($stockByItem[$itemId] ?? 0),
+                'deposit_etb' => $this->ledger->currentDeposit($itemId, $now),
+            ];
+        }
+
+        return $lines;
+    }
+
+    public function adjustFromCount(
+        int $branchId,
+        int $returnableItemId,
+        int $qtyDelta,
+        Model $document,
+        ?string $documentNo = null,
+        ?User $user = null,
+        ?string $notes = null,
+    ): void {
+        if ($qtyDelta === 0) {
+            return;
+        }
+
+        $this->ledger->recordComponentMovement(
+            branchId: $branchId,
+            partyType: EmptiesLedgerEntry::PARTY_WAREHOUSE,
+            partyId: null,
+            returnableItemId: $returnableItemId,
+            qtyDelta: $qtyDelta,
+            condition: EmptiesLedgerEntry::CONDITION_GOOD,
+            documentType: 'empties_count_adjustment',
+            documentId: (int) $document->getKey(),
+            documentNo: $documentNo,
+            user: $user,
+            postedAt: CarbonImmutable::now('Africa/Addis_Ababa'),
+            notes: $notes ?? 'Monthly full count empties adjustment',
+        );
+    }
+
     private function isWalkInCustomer(?int $customerId): bool
     {
         if ($customerId === null) {

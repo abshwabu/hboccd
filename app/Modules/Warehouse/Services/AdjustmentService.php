@@ -7,6 +7,7 @@ use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\SeparationOfDutiesContract;
 use App\Modules\Core\Contracts\SettingsContract;
 use App\Modules\Core\Contracts\SodActions;
+use App\Modules\Empties\Contracts\EmptiesServiceContract;
 use App\Modules\Warehouse\Contracts\AdjustmentServiceContract;
 use App\Modules\Warehouse\Contracts\StockServiceContract;
 use App\Modules\Warehouse\DTOs\StockDocumentRef;
@@ -78,21 +79,36 @@ class AdjustmentService implements AdjustmentServiceContract
 
             $totalValue = BigDecimal::of('0.00');
 
+            $emptiesDeposits = [];
+            if (app()->bound(EmptiesServiceContract::class)) {
+                foreach (app(EmptiesServiceContract::class)->depotCountLines($branchId) as $el) {
+                    $emptiesDeposits[$el['returnable_item_id']] = BigDecimal::of($el['deposit_etb']);
+                }
+            }
+
             foreach ($lines as $line) {
                 $qtyDelta = (int) $line['qty_delta_units'];
                 if ($qtyDelta === 0) {
                     throw new InvalidArgumentException('Adjustment line qty_delta_units cannot be zero.');
                 }
 
-                $unitCostPerBaseUnit = $this->lookupLandedCostPerUnit((int) $line['product_id']);
+                $returnableItemId = isset($line['returnable_item_id']) ? (int) $line['returnable_item_id'] : null;
+
+                if ($returnableItemId !== null) {
+                    $unitCostPerBaseUnit = $emptiesDeposits[$returnableItemId] ?? BigDecimal::of('0.0000');
+                } else {
+                    $unitCostPerBaseUnit = $this->lookupLandedCostPerUnit((int) ($line['product_id'] ?? 0));
+                }
+
                 $lineValue = Rounding::money($unitCostPerBaseUnit->multipliedBy(abs($qtyDelta)));
                 $totalValue = $totalValue->plus($lineValue);
 
                 AdjustmentRequestLine::query()->create([
                     'adjustment_request_id' => $request->id,
-                    'product_id' => (int) $line['product_id'],
-                    'batch_id' => (int) $line['batch_id'],
-                    'location_id' => (int) $line['location_id'],
+                    'product_id' => isset($line['product_id']) ? (int) $line['product_id'] : null,
+                    'returnable_item_id' => $returnableItemId,
+                    'batch_id' => isset($line['batch_id']) ? (int) $line['batch_id'] : null,
+                    'location_id' => isset($line['location_id']) ? (int) $line['location_id'] : null,
                     'qty_delta_units' => $qtyDelta,
                     'unit_cost' => (string) Rounding::unitPrice($unitCostPerBaseUnit),
                     'line_value' => (string) $lineValue,
@@ -244,20 +260,30 @@ class AdjustmentService implements AdjustmentServiceContract
 
             $eventLines = [];
             foreach ($request->lines as $line) {
-                if ($line->qty_delta_units > 0) {
+                if ($line->returnable_item_id !== null) {
+                    app(EmptiesServiceContract::class)->adjustFromCount(
+                        branchId: $request->branch_id,
+                        returnableItemId: $line->returnable_item_id,
+                        qtyDelta: $line->qty_delta_units,
+                        document: $request,
+                        documentNo: $request->request_no,
+                        user: $poster,
+                        notes: $request->reason,
+                    );
+                } elseif ($line->qty_delta_units > 0) {
                     $this->stock->receive(
-                        productId: $line->product_id,
-                        batchId: $line->batch_id,
-                        locationId: $line->location_id,
+                        productId: (int) $line->product_id,
+                        batchId: (int) $line->batch_id,
+                        locationId: (int) $line->location_id,
                         qty: $line->qty_delta_units,
                         status: StockStatus::AVAILABLE,
                         document: $docRef,
                     );
                 } else {
                     $this->stock->issue(
-                        productId: $line->product_id,
-                        batchId: $line->batch_id,
-                        locationId: $line->location_id,
+                        productId: (int) $line->product_id,
+                        batchId: (int) $line->batch_id,
+                        locationId: (int) $line->location_id,
                         qty: abs($line->qty_delta_units),
                         document: $docRef,
                         fromStatus: StockStatus::AVAILABLE,
@@ -265,9 +291,9 @@ class AdjustmentService implements AdjustmentServiceContract
                 }
 
                 $eventLines[] = [
-                    'product_id' => $line->product_id,
-                    'batch_id' => $line->batch_id,
-                    'location_id' => $line->location_id,
+                    'product_id' => (int) ($line->product_id ?? 0),
+                    'batch_id' => (int) ($line->batch_id ?? 0),
+                    'location_id' => (int) ($line->location_id ?? 0),
                     'qty_delta_units' => $line->qty_delta_units,
                     'line_value' => $line->line_value,
                 ];

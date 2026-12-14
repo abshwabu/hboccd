@@ -70,4 +70,32 @@ interface EmptiesServiceContract
         User $approver,
         ?string $notes = null,
     ): array;
+
+    /**
+     * Expose depot empties area lines (bottles, crates, pallets) with current good system qty
+     * and deposit for Module 07 monthly full counts.
+     *
+     * @return list<array{
+     *     returnable_item_id: int,
+     *     code: string,
+     *     name: string,
+     *     type: string,
+     *     system_qty: int,
+     *     deposit_etb: string,
+     * }>
+     */
+    public function depotCountLines(int $branchId): array;
+
+    /**
+     * Post a depot empties count adjustment (from Module 07 monthly full count) through EmptiesService.
+     */
+    public function adjustFromCount(
+        int $branchId,
+        int $returnableItemId,
+        int $qtyDelta,
+        Model $document,
+        ?string $documentNo = null,
+        ?User $user = null,
+        ?string $notes = null,
+    ): void;
 }

@@ -10,6 +10,7 @@ use App\Modules\Warehouse\Contracts\CountPlannerContract;
 use App\Modules\Warehouse\Contracts\FefoAllocatorContract;
 use App\Modules\Warehouse\Contracts\FefoGuardContract;
 use App\Modules\Warehouse\Contracts\HousekeepingServiceContract;
+use App\Modules\Warehouse\Contracts\InvestigationServiceContract;
 use App\Modules\Warehouse\Contracts\QuarantineAndRecallServiceContract;
 use App\Modules\Warehouse\Contracts\StockQueryServiceContract;
 use App\Modules\Warehouse\Contracts\StockServiceContract;
@@ -36,6 +37,7 @@ use App\Modules\Warehouse\Services\CountPlanner;
 use App\Modules\Warehouse\Services\FefoAllocator;
 use App\Modules\Warehouse\Services\FefoGuard;
 use App\Modules\Warehouse\Services\HousekeepingService;
+use App\Modules\Warehouse\Services\InvestigationService;
 use App\Modules\Warehouse\Services\QuarantineAndRecallService;
 use App\Modules\Warehouse\Services\StockLedgerVerifier;
 use App\Modules\Warehouse\Services\StockQueryService;
@@ -72,6 +74,8 @@ class WarehouseServiceProvider extends ServiceProvider
         $this->app->alias(QuarantineAndRecallService::class, QuarantineAndRecallServiceContract::class);
         $this->app->singleton(HousekeepingService::class);
         $this->app->alias(HousekeepingService::class, HousekeepingServiceContract::class);
+        $this->app->singleton(InvestigationService::class);
+        $this->app->alias(InvestigationService::class, InvestigationServiceContract::class);
     }
 
     public function boot(): void

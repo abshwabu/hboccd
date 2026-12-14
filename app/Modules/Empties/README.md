@@ -11,6 +11,7 @@ Owns the returnable packaging engine: separate inventories of bottles, crates, a
 | `empties_ledger` | Append-only (Eloquent + MySQL/SQLite `BEFORE UPDATE`/`BEFORE DELETE` triggers) component ledger (`party_type`: `customer|bottler|van|warehouse`, `returnable_item_id`, `condition`: `good|damaged|foreign|broken`, `qty_delta`, `value_delta` at deposit in force) |
 | `empties_stock` | Branch-scoped (`BelongsToBranch`) derived depot empties inventory per `returnable_item_id`, `condition`, and optional `location_id` (bottles, crates, and pallets tracked as separate accounts) |
 | `empties_receipts` / `empties_receipt_lines` | Branch-scoped (`BelongsToBranch`, `Auditable`, `PostableDocument`, `Printable`) empties receipts (`van_settlement`, `customer_depot`, `from_bottler`, `to_bottler`) tracking source vs warehouse recount differences, sort splits (`good|damaged|foreign|broken`), deposit snapshots, and `balance_before`/`balance_after` |
+| `empties_reconciliation_runs` | Weekly empties reconciliation snapshots per branch (`opening_balance`, `bought_qty`, `delivered_to_customers_qty`, `collected_from_customers_and_vans_qty`, `returned_to_bottler_qty`, `expected_closing_balance`, `closing_balance`, `variance_pct`, `investigation_id`) |
 
 ## Services & Contracts
 
@@ -29,11 +30,15 @@ Owns the returnable packaging engine: separate inventories of bottles, crates, a
   - `balance()` — returns customer balance in components, cases, and ETB at current deposit.
   - `settleInCash()` — settles customer empties balance in cash (`charge_customer` | `payout_customer`) at current deposit with `empties.empties_returns.approve` manager approval and audit log entry.
 - `BottlerEmptiesRecorder` contract (owned by Module 08, called by Module 06) bound to `RealBottlerEmptiesRecorder`: records returnables received with bottler deliveries (`+`) and empties sent back (`-`) so `bottler balance = owed before + received - sent back`.
+- `EmptiesReconciliationServiceContract` / `EmptiesReconciliationService` & scheduled `RunWeeklyEmptiesReconciliationJob` (Mondays 06:30): computes weekly opening, bought (posted GRN full-goods cases × returnables per case), delivered, collected, returned to bottler, closing, and variance %. Opens a Module 07 `Investigation` (via `InvestigationServiceContract`) for the `Operations Manager` when `variance_pct > empties_variance_pct` (default `1%`).
+- Monthly full count integration: `EmptiesServiceContract::depotCountLines()` exposes depot empties lines (bottles, crates, pallets) to Module 07 `CountPlanner::planMonthlyFullCount()` and `BlindCountService`, and count variance adjustments post through `EmptiesServiceContract::adjustFromCount()`.
 
-## Filament Screens
+## Filament & Field PWA Screens
 
-- `EmptiesBalancesPage` (`/admin/empties-balances`, `Empties` group) — Depot empties stock (bottles/crates/pallets), customer balances, and bottler balances.
+- `EmptiesBalancesPage` (`/admin/empties-balances`, `Empties` group) — Depot empties stock (bottles/crates/pallets), customer balances, bottler balances, and **Settle Balance in Cash** manager action.
 - `EmptiesReceiptResource` (`/admin/empties-receipts`, `Empties` group) — Empties receipts list with `balance_before`, `balance_after`, and `Post Receipt` action.
+- `EmptiesReconciliationRunResource` (`/admin/empties-reconciliation-runs`, `Empties` group) — Weekly reconciliation history and on-demand **Run Reconciliation** action.
+- Field PWA: `EmptiesSortView.vue` (`/field/empties`) — Empties Clerk recounting & sorting screen backed by idempotent `/api/field/v1/empties-receipts*` endpoints.
 
 ## Permissions
 

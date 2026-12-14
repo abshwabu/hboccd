@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property int $id
  * @property int $session_id
- * @property int $product_id
+ * @property int|null $product_id
+ * @property int|null $returnable_item_id
  * @property int|null $batch_id
  * @property int|null $location_id
  * @property int|null $count1_cases
@@ -43,6 +44,7 @@ class CountLine extends Model
     protected $fillable = [
         'session_id',
         'product_id',
+        'returnable_item_id',
         'batch_id',
         'location_id',
         'count1_cases',

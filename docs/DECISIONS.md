@@ -462,3 +462,14 @@
    - `balance()` returns `EmptiesPartyBalanceDTO` (components, equivalent cases + loose, ETB at current deposit); `settleInCash()` settles an account customer's empties balance in cash (`charge_customer` | `payout_customer`) at current deposit with mandatory `empties.empties_returns.approve` manager authorization and an `empties_cash_settlement` audit log entry.
 2. **Real `BottlerEmptiesRecorder` Binding (`RealBottlerEmptiesRecorder`)**
    - Replaced `NullBottlerEmptiesRecorder` binding in `EmptiesServiceProvider` with `RealBottlerEmptiesRecorder`, recording returnables received with bottler deliveries (`+`) and empties sent back (`-`) in `empties_ledger` so Module 06 GRNs automatically maintain the running bottler balance (`owed before + received - sent back`).
+
+
+### 2026-12-14 — Module 08, Task 4: Weekly Reconciliation, Monthly Empties Count Integration & Field PWA
+
+1. **Weekly Reconciliation & Investigation Trigger (`EmptiesReconciliationServiceContract`, `RunWeeklyEmptiesReconciliationJob`)**
+   - Added `empties_reconciliation_runs` and scheduled `RunWeeklyEmptiesReconciliationJob` (Mondays 06:30) to compute opening balance, bought returnables (posted GRN full-goods cases × `returnable_links.qty_per_case`), delivered to customers, collected from customers and vans, returned to bottler, expected vs actual closing balance, and `variance_pct`.
+   - When `abs(variance_pct) > empties_variance_pct` (default `1%`), Module 08 opens an investigation in Module 07 via the new `InvestigationServiceContract` (owned by Module 07) assigned to the `Operations Manager`.
+2. **Monthly Full Count Integration (`depotCountLines`, `adjustFromCount`)**
+   - Added nullable `returnable_item_id` to `count_lines` and `adjustment_request_lines` (`Warehouse` additive migration). `CountPlanner::planMonthlyFullCount()` appends depot empties area lines via `EmptiesServiceContract::depotCountLines()`, `BlindCountService` compares them against `empties_stock` while keeping the count strictly blind, and `AdjustmentService` posts empties variances through `EmptiesServiceContract::adjustFromCount()`.
+3. **Filament & Field PWA Screens**
+   - Added `EmptiesReconciliationRunResource` (`/admin/empties-reconciliation-runs`), a manager-gated **Settle Balance in Cash** action on `EmptiesBalancesPage`, and the Field PWA `EmptiesSortView.vue` (`/field/empties`) backed by idempotent `/api/field/v1/empties-receipts*` endpoints.

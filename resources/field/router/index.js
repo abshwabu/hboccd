@@ -9,6 +9,7 @@ import ReceivingCountView from '../views/ReceivingCountView.vue';
 import PutawayView from '../views/PutawayView.vue';
 import StockCountView from '../views/StockCountView.vue';
 import QuarantineCaptureView from '../views/QuarantineCaptureView.vue';
+import EmptiesSortView from '../views/EmptiesSortView.vue';
 
 const routes = [
     { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
@@ -19,6 +20,7 @@ const routes = [
     { path: '/putaway', name: 'putaway', component: PutawayView, meta: { requiresAuth: true } },
     { path: '/count', name: 'count', component: StockCountView, meta: { requiresAuth: true } },
     { path: '/quarantine', name: 'quarantine', component: QuarantineCaptureView, meta: { requiresAuth: true } },
+    { path: '/empties', name: 'empties', component: EmptiesSortView, meta: { requiresAuth: true } },
     { path: '/capture', name: 'capture', component: CaptureView, meta: { requiresAuth: true } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
 ];

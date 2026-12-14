@@ -19,9 +19,10 @@ interface AdjustmentServiceContract
      *     corrective_action?: string|null,
      * }  $header
      * @param  list<array{
-     *     product_id: int,
-     *     batch_id: int,
-     *     location_id: int,
+     *     product_id?: int|null,
+     *     returnable_item_id?: int|null,
+     *     batch_id?: int|null,
+     *     location_id?: int|null,
      *     qty_delta_units: int,
      * }>  $lines
      */
