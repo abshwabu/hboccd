@@ -2,7 +2,11 @@
 
 use App\Modules\Purchasing\Jobs\NotifyExpiringClaimsJob;
 use App\Modules\Receiving\Jobs\NotifyOverdueGrnsJob;
+use App\Modules\Warehouse\Jobs\CheckMissingHousekeepingJob;
+use App\Modules\Warehouse\Jobs\MoveExpiredStockToHoldJob;
+use App\Modules\Warehouse\Jobs\NotifyDueInvestigationsJob;
 use App\Modules\Warehouse\Jobs\RunScheduledCountPlannerJob;
+use App\Modules\Warehouse\Jobs\RunWarehouseAlertsAndKpisJob;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -19,6 +23,12 @@ Schedule::job(new NotifyExpiringClaimsJob)->dailyAt('08:00');
 Schedule::job(new NotifyOverdueGrnsJob)->hourly();
 Schedule::job(new RunScheduledCountPlannerJob('daily_spot'))->dailyAt('06:00');
 Schedule::job(new RunScheduledCountPlannerJob('weekly_section'))->weeklyOn(1, '06:15');
+Schedule::job(new NotifyDueInvestigationsJob)->hourly();
+Schedule::job(new MoveExpiredStockToHoldJob)->dailyAt('00:30');
+Schedule::job(new RunWarehouseAlertsAndKpisJob('near_expiry'))->weeklyOn(1, '07:00');
+Schedule::job(new RunWarehouseAlertsAndKpisJob('monthly_levels'))->monthlyOn(1, '07:30');
+Schedule::job(new RunWarehouseAlertsAndKpisJob('monthly_kpis'))->monthlyOn(1, '08:00');
+Schedule::job(new CheckMissingHousekeepingJob)->dailyAt('18:00');
 
 if (app()->environment('local') && class_exists(TelescopeServiceProvider::class)) {
     Schedule::command('telescope:prune --hours=48')->daily();

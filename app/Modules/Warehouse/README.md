@@ -18,6 +18,12 @@ Owns the physical warehouse structure (zones, locations, batches) and (in subseq
 | `stock_transfer_lines` | Transfer line items (`product_id`, `batch_id`, `qty_units`, `dispatch_ledger_ids`, `receive_ledger_ids`) |
 | `count_sessions` | Branch-scoped (`BelongsToBranch`, `Auditable`) stock count sessions (`spot`, `weekly_section`, `monthly_full`, `cycle`, `surprise`; statuses `planned` → `counting` → `system_entered` → `reviewing` → `closed`) numbered via `DocumentNumber::next('stock_count', ...)` |
 | `count_lines` | Count sheet lines (`product_id`, `batch_id`, `location_id`, `count1_cases/loose`, `recount_cases/loose`, `counter_id`, `recounter_id`, `system_units` entered only after counting, `variance_units`, `reason_code` `A`–`G`, `client_uuid`) |
+| `investigations` | Branch-scoped (`BelongsToBranch`, `Auditable`) variance investigations (`source` morph, `due_at = created + 24h`, `owner_id`, `status`, `findings`, `resolved_at`, `last_reminded_at`) |
+| `adjustment_requests` / `adjustment_request_lines` | Branch-scoped (`BelongsToBranch`, `Auditable`, `PostableDocument`) stock adjustments valued at Module 02 landed cost with 3-user SoD and GM limit (`adjustment_gm_limit`) |
+| `kpi_snapshots` | Branch-scoped monthly KPI snapshots (`count_accuracy_pct`, `breakage_rate_pct`) for Module 16 dashboards |
+| `quarantine_cases` | Branch-scoped (`BelongsToBranch`, `Auditable`) quality holds (`restock`, `claim`, `destroy` decided by Quality & Safety Officer) |
+| `destruction_certificates` | Branch-scoped (`BelongsToBranch`, `Auditable`, `PostableDocument`, `Printable`) write-offs requiring two distinct authorised witnesses |
+| `housekeeping_logs` | Branch-scoped (`BelongsToBranch`, `Auditable`) daily supervisor-signed housekeeping logs backed by the `daily_housekeeping` checklist template |
 
 ## Services, Contracts & Events
 
@@ -38,6 +44,15 @@ Owns the physical warehouse structure (zones, locations, batches) and (in subseq
   - `planWeeklySectionCount()` rotates deterministically through active warehouse zones.
   - `planMonthlyFullCount()` covers finished goods + empties area and enforces a `Finance/Accountant` or `Quality and Safety Officer` witness.
   - `createManualCount()` supports manual `cycle`, `surprise`, and `monthly_full` count creation.
+- `BlindCountServiceContract` / `BlindCountService` + `NotifyDueInvestigationsJob` (scheduled hourly):
+  - `blindSheetPayload()` and `/api/field/v1/count-sessions/{id}/blind-sheet` strictly omit `system_units` and `variance_units`.
+  - `submitCount1()` enforces witness != counter and SoD Rules 5 (`PICK_COUNT`) & 6 (`COUNT_PERFORM`), idempotent by line `client_uuid`.
+  - `enterSystemQuantities()` enforces SoD Rule 6 (`COUNT_VIEW_SYSTEM_QTY`, blocking counter), computes `variance_units = counted - system`, flags variances above `tolerance_count` for second-person recount, and opens a 24h `Investigation`.
+  - `submitRecount()` enforces `recounter_id !== counter_id` and validates Module 03 `stock_count` reason codes (`A`–`G`).
+- `AdjustmentServiceContract` / `AdjustmentService` + `StockAdjustmentPosted` event (`ShouldDispatchAfterCommit`) — values adjustments from Module 02 landed cost, requires GM approval above `adjustment_gm_limit`, enforces 3-user SoD (requester ≠ approver ≠ poster, and counter cannot post), and posts via `StockService`.
+- `WarehouseAlertAndKpiServiceContract` / `WarehouseAlertAndKpiService` + `RunWarehouseAlertsAndKpisJob` — weekly near-expiry alerts (`near_expiry_days` default `30`/`15`) to Sales Manager, monthly low/overstock reviews, and monthly `kpi_snapshots` (`count_accuracy_pct`, `breakage_rate_pct`).
+- `QuarantineAndRecallServiceContract` / `QuarantineAndRecallService` + `MoveExpiredStockToHoldJob` — Quality Officer quarantine decisions (`restock`, `claim`, `destroy`), two-witness `DestructionCertificate` (`written_off`), nightly `expired_hold` isolation, and batch recall tracing affected customers/routes/documents.
+- `HousekeepingServiceContract` / `HousekeepingService` + `CheckMissingHousekeepingJob` — daily housekeeping checklist (`cleanliness`, `temperature_and_ventilation`, `leaks`, `pests`) signed by supervisor with missing-checklist alert.
 
 ## Commands, Importers & Seeders
 
@@ -48,7 +63,8 @@ Owns the physical warehouse structure (zones, locations, batches) and (in subseq
 
 ## Filament Screens
 
-- `ZoneResource`, `LocationResource`, `BatchResource` (with Block/Unblock actions), `StockTransferResource` (with Dispatch/Receive actions), `CountSessionResource` (`/admin/count-sessions`, hiding `system_units` while `planned`/`counting`), `LiveStockPage` (`/admin/live-stock`: By SKU, By Batch, By Location, By Status, Min/Max Levels), and `StockLedgerPage` (`/admin/stock-ledger`: filterable append-only ledger explorer) under the `Warehouse` navigation group. All screens format quantities with `App\Support\Qty` (`cases + loose`).
+- `ZoneResource`, `LocationResource`, `BatchResource` (with Block/Unblock actions), `StockTransferResource` (with Dispatch/Receive actions), `CountSessionResource` (`/admin/count-sessions`, hiding `system_units` while `planned`/`counting`), `InvestigationResource` (`/admin/investigations`), `AdjustmentRequestResource` (`/admin/adjustment-requests`), `QuarantineCaseResource` (`/admin/quarantine-cases`), `DestructionCertificateResource` (`/admin/destruction-certificates`), `HousekeepingLogResource` (`/admin/housekeeping-logs`), `LiveStockPage` (`/admin/live-stock`), and `StockLedgerPage` (`/admin/stock-ledger`) under the `Warehouse` navigation group.
+- Field PWA screens: `StockCountView.vue` (`/field/count` — blind counter & recount with `NumericKeypad`) and `QuarantineCaptureView.vue` (`/field/quarantine` — quarantine photo upload).
 
 ## Permissions & Settings Keys
 
@@ -59,7 +75,9 @@ Owns the physical warehouse structure (zones, locations, batches) and (in subseq
 - Settings keys consumed:
   - `interbranch_transfers_enabled` (default `false`) — gates inter-branch stock transfers.
   - `fefo_target_pct` (default `100`) — target benchmark for `FefoGuard::complianceSummary()`.
-  - `near_expiry_days` (default `[30, 15]`) — thresholds used with `StockQueryService::stockNearExpiry($days)`.
+  - `near_expiry_days` (default `[30, 15]`) — thresholds used with `StockQueryService::stockNearExpiry($days)` and `WarehouseAlertAndKpiService`.
+  - `tolerance_count` — count variance tolerance (cases) above which second-person recount + 24h investigation is forced.
+  - `adjustment_gm_limit` — ETB threshold above which stock adjustment requests require Owner/General Manager approval.
 
 ## Cross-Module Communication
 

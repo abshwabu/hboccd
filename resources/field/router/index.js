@@ -7,6 +7,8 @@ import CaptureView from '../views/CaptureView.vue';
 import GateLogView from '../views/GateLogView.vue';
 import ReceivingCountView from '../views/ReceivingCountView.vue';
 import PutawayView from '../views/PutawayView.vue';
+import StockCountView from '../views/StockCountView.vue';
+import QuarantineCaptureView from '../views/QuarantineCaptureView.vue';
 
 const routes = [
     { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
@@ -15,6 +17,8 @@ const routes = [
     { path: '/gate', name: 'gate', component: GateLogView, meta: { requiresAuth: true } },
     { path: '/receiving', name: 'receiving', component: ReceivingCountView, meta: { requiresAuth: true } },
     { path: '/putaway', name: 'putaway', component: PutawayView, meta: { requiresAuth: true } },
+    { path: '/count', name: 'count', component: StockCountView, meta: { requiresAuth: true } },
+    { path: '/quarantine', name: 'quarantine', component: QuarantineCaptureView, meta: { requiresAuth: true } },
     { path: '/capture', name: 'capture', component: CaptureView, meta: { requiresAuth: true } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
 ];

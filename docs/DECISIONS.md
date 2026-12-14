@@ -413,3 +413,25 @@
    - `CountPlanner::planDailySpotCount()` ranks active sellable SKUs by 30-day net issue volume from `stock_ledger` and landed cost from `price_components` (`BigDecimal`), selecting at least 10 fast movers plus all high-value items (`>= high_value_sku_cost`, default `600.00` ETB).
    - `planWeeklySectionCount()` rotates deterministically through active warehouse zones; `planMonthlyFullCount()` covers finished goods and empties zones and strictly enforces a `Finance/Accountant` or `Quality and Safety Officer` witness.
    - Scheduled `RunScheduledCountPlannerJob` in `routes/console.php` (daily `06:00` spot counts, Mondays `06:15` weekly zone rotation) and added `CountSessionResource` (`/admin/count-sessions`).
+
+
+### 2026-12-14 — Module 07, Task 2: Blind Count Rules, SoD Rules 5 & 6 & 24h Variance Investigations
+
+1. **Blind Counting, Second-Person Recount & Investigations (`BlindCountServiceContract`)**
+   - `blindSheetPayload()` and `GET /api/field/v1/count-sessions/{id}/blind-sheet` strictly omit `system_units` and `variance_units`.
+   - `submitCount1()` enforces witness != counter and SoD Rules 5 (`PICK_COUNT`) & 6 (`COUNT_PERFORM`); `enterSystemQuantities()` enforces SoD Rule 6 (`COUNT_VIEW_SYSTEM_QTY`), blocking the counter from viewing or entering system quantities, and computes `variance_units = counted - system`.
+   - Any variance exceeding `tolerance_count` forces a second-person recount (`recounter_id !== counter_id`, validated against Module 03 active `stock_count` reason codes `A`–`G`) and opens an `Investigation` (`due_at = created + 24h`), monitored hourly by `NotifyDueInvestigationsJob`.
+
+
+### 2026-12-14 — Module 07, Tasks 3–8: Adjustments, Alerts/KPIs, Quarantine/Destruction/Recall, Housekeeping, Screens & Acceptance Wrap-Up
+
+1. **Stock Adjustments (`AdjustmentServiceContract`, `StockAdjustmentPosted`)**
+   - `adjustment_requests` and `adjustment_request_lines` value variances from Module 02 landed cost (`price_components`), require GM approval above `adjustment_gm_limit`, enforce 3-way SoD (requester ≠ approver ≠ poster, and counter cannot post), write to `StockService`, and dispatch `StockAdjustmentPosted` after commit.
+2. **Alerts & Monthly KPI Snapshots (`WarehouseAlertAndKpiServiceContract`, `kpi_snapshots`)**
+   - Scheduled weekly near-expiry alerts (`near_expiry_days` 30 & 15 days to Sales Manager), monthly low/overstock level reviews, and monthly `kpi_snapshots` (`count_accuracy_pct` and `breakage_rate_pct`) for Module 16 dashboards.
+3. **Quarantine, Destruction Certificates, Nightly Expiry Hold & Batch Recall (`QuarantineAndRecallServiceContract`)**
+   - `quarantine_cases` requires `Quality and Safety Officer` (or GM) to decide `restock` (refuses expired/blocked batches), `claim` (auto-creates supplier claim), or `destroy` (opens `DestructionCertificate`).
+   - `destruction_certificates` requires two distinct authorised witnesses and writes stock to `written_off` (`Printable` for Module 17). `MoveExpiredStockToHoldJob` runs nightly at `00:30` to isolate expired available stock into `expired_hold` with alerts. `recallBatch()` blocks the batch, quarantines remaining stock, and traces affected customers/routes/documents in `stock_ledger`.
+4. **Daily Housekeeping & Screens (`HousekeepingServiceContract`, Field PWA)**
+   - Reuses Module 06's `ChecklistServiceContract` with the seeded `daily_housekeeping` template (`cleanliness`, `temperature_and_ventilation`, `leaks`, `pests`), supervisor sign-off, and daily `CheckMissingHousekeepingJob` alert.
+   - Added Filament resources (`AdjustmentRequestResource`, `QuarantineCaseResource`, `DestructionCertificateResource`, `HousekeepingLogResource`) and Field PWA views (`StockCountView.vue` at `/field/count`, `QuarantineCaptureView.vue` at `/field/quarantine`), verified end-to-end in `WarehouseOperationsAcceptanceTest`.

@@ -107,18 +107,18 @@ it('blocks document progression until every mandatory item is ticked, enforces p
 
     $service->assertComplete(ChecklistTemplate::CODE_GATE_PRE_OFFLOAD, $subjectA);
 
-    // Reusable template with an optional item (e.g. housekeeping / dispatch)
+    // Reusable template with an optional item (e.g. dispatch)
     ChecklistTemplate::query()->create([
-        'code' => 'daily_housekeeping',
-        'name' => 'Daily Housekeeping Checklist',
+        'code' => 'custom_dispatch_check',
+        'name' => 'Custom Dispatch Checklist',
         'items' => [
             ['key' => 'aisles_swept', 'label' => 'Aisles swept', 'mandatory' => true],
-            ['key' => 'pest_trap_note', 'label' => 'Optional pest trap remark', 'mandatory' => false],
+            ['key' => 'pest_trap_note', 'label' => 'Optional remark', 'mandatory' => false],
         ],
         'is_active' => true,
     ]);
 
-    $hk = $service->recordRun('daily_housekeeping', $subjectB, $kofId, [
+    $hk = $service->recordRun('custom_dispatch_check', $subjectB, $kofId, [
         'aisles_swept' => true,
         'pest_trap_note' => false,
     ], $gm);

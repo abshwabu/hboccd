@@ -40,6 +40,18 @@ class ChecklistTemplateSeeder extends Seeder
                 ],
                 'is_active' => true,
             ],
+            [
+                'code' => 'daily_housekeeping',
+                'name' => 'Daily Warehouse Housekeeping Checklist',
+                'description' => 'Daily warehouse hygiene, storage condition, leak, and pest control check signed by the warehouse supervisor.',
+                'items' => [
+                    ['key' => 'cleanliness', 'label' => 'Aisles, floors, and racks clean and free of debris', 'mandatory' => true],
+                    ['key' => 'temperature_and_ventilation', 'label' => 'Storage temperature and ventilation within acceptable range', 'mandatory' => true],
+                    ['key' => 'leaks', 'label' => 'No roof, pipe, or product leaks detected', 'mandatory' => true],
+                    ['key' => 'pests', 'label' => 'No evidence of pests; traps and doors secure', 'mandatory' => true],
+                ],
+                'is_active' => true,
+            ],
         ];
 
         foreach ($templates as $template) {
