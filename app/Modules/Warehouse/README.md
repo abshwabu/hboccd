@@ -30,16 +30,18 @@ Owns the physical warehouse structure (zones, locations, batches) and (in subseq
 - `FefoAllocatorContract` / `FefoAllocator::allocate($productId, $qtyUnits, $branchId, $options)` — orders available sellable stock by earliest expiry -> oldest receipt -> lowest `pick_priority`, skips expired/blocked batches, and honours reserved stock.
 - `FefoGuardContract` / `FefoGuard::assertRelease(...)` — blocks releasing a newer batch while an older available batch exists unless a supervisor with `warehouse.stock.approve` records an audited override reason (never permits expired stock); `complianceSummary()` computes the FEFO compliance KPI %.
 - `StockTransferServiceContract` / `StockTransferService` — manages `draft -> in_transit -> received | cancelled` transfers using `in_transit` status; inter-branch transfers require `interbranch_transfers_enabled = true` and a distinct receiving user at the destination branch.
+- `StockQueryServiceContract` / `StockQueryService` — live stock views (`bySku`, `byBatch`, `byLocation`, `byStatus`, `minMaxStatus`) and Module 07 alert queries (`stockNearExpiry($days)`, `belowMin()`, `aboveMax()`), formatting all quantities via `App\Support\Qty`.
 
 ## Commands, Importers & Seeders
 
 - `php artisan ledger:verify {--branch=}` (`StockLedgerVerifier`) — recomputes balances from `stock_ledger` and reports any discrepancy against `stock_balances`.
 - `LocationsImportDefinition` (`warehouse.locations`) — registered in `ImportRegistryContract` for branch-scoped Excel/CSV import of zones and locations.
+- `OpeningStockImportDefinition` (`warehouse.opening_stock`) — registered in `ImportRegistryContract` and documented for Module 18 go-live cutover; writes idempotently through `StockServiceContract::receive()`.
 - `WarehouseLayoutSeeder` — idempotently seeds all 8 zone types and 13 realistic locations per branch (`SHA` and `KOF`).
 
 ## Filament Screens
 
-- `ZoneResource`, `LocationResource`, `BatchResource` (with Block/Unblock actions), and `StockTransferResource` (with Dispatch/Receive actions) under the `Warehouse` navigation group.
+- `ZoneResource`, `LocationResource`, `BatchResource` (with Block/Unblock actions), `StockTransferResource` (with Dispatch/Receive actions), `LiveStockPage` (`/admin/live-stock`: By SKU, By Batch, By Location, By Status, Min/Max Levels), and `StockLedgerPage` (`/admin/stock-ledger`: filterable append-only ledger explorer) under the `Warehouse` navigation group. All screens format quantities with `App\Support\Qty` (`cases + loose`).
 
 ## Permissions
 

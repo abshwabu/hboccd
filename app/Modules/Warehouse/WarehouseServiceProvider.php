@@ -6,9 +6,11 @@ use App\Modules\Migration\Contracts\ImportRegistryContract;
 use App\Modules\Warehouse\Console\Commands\VerifyStockLedgerCommand;
 use App\Modules\Warehouse\Contracts\FefoAllocatorContract;
 use App\Modules\Warehouse\Contracts\FefoGuardContract;
+use App\Modules\Warehouse\Contracts\StockQueryServiceContract;
 use App\Modules\Warehouse\Contracts\StockServiceContract;
 use App\Modules\Warehouse\Contracts\StockTransferServiceContract;
 use App\Modules\Warehouse\Imports\LocationsImportDefinition;
+use App\Modules\Warehouse\Imports\OpeningStockImportDefinition;
 use App\Modules\Warehouse\Models\Batch;
 use App\Modules\Warehouse\Models\Location;
 use App\Modules\Warehouse\Models\StockTransfer;
@@ -18,6 +20,7 @@ use App\Modules\Warehouse\Policies\WarehouseStructurePolicy;
 use App\Modules\Warehouse\Services\FefoAllocator;
 use App\Modules\Warehouse\Services\FefoGuard;
 use App\Modules\Warehouse\Services\StockLedgerVerifier;
+use App\Modules\Warehouse\Services\StockQueryService;
 use App\Modules\Warehouse\Services\StockService;
 use App\Modules\Warehouse\Services\StockTransferService;
 use Illuminate\Support\Facades\Gate;
@@ -36,10 +39,13 @@ class WarehouseServiceProvider extends ServiceProvider
         $this->app->alias(StockService::class, StockServiceContract::class);
         $this->app->singleton(StockTransferService::class);
         $this->app->alias(StockTransferService::class, StockTransferServiceContract::class);
+        $this->app->singleton(StockQueryService::class);
+        $this->app->alias(StockQueryService::class, StockQueryServiceContract::class);
     }
 
     public function boot(): void
     {
+        $this->loadViewsFrom(__DIR__.'/Resources/views', 'warehouse');
         if ($this->app->runningInConsole()) {
             $this->commands([
                 VerifyStockLedgerCommand::class,
@@ -51,8 +57,9 @@ class WarehouseServiceProvider extends ServiceProvider
         Gate::policy(StockTransfer::class, StockTransferPolicy::class);
 
         if ($this->app->bound(ImportRegistryContract::class)) {
-            $this->app->make(ImportRegistryContract::class)
-                ->register($this->app->make(LocationsImportDefinition::class));
+            $registry = $this->app->make(ImportRegistryContract::class);
+            $registry->register($this->app->make(LocationsImportDefinition::class));
+            $registry->register($this->app->make(OpeningStockImportDefinition::class));
         }
     }
 }

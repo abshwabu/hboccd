@@ -295,3 +295,9 @@
    - `StockTransferService` numbers transfers via `DocumentNumber::next('TRF', $fromBranchId)` and moves stock to `in_transit` on `dispatch()`, clearing `in_transit` to `available` at the destination on `receive()` (or reversing dispatch ledger entries on `cancel()`).
    - Inter-branch transfers (`type = branch` or differing source/destination branches) are gated by the effective-dated `interbranch_transfers_enabled` setting (default `false`) and require a distinct user with `warehouse.transfers.post` on the receiving branch to confirm receipt.
    - Added `StockServiceContract::completeInterbranchTransit()` so `StockService` remains the single transactional entry point for all stock ledger and balance mutations.
+
+### 2026-12-14 — Module 04, Task 6: Live Stock Views, Alert Queries & OpeningStock Importer
+
+1. **Alert Queries & `Qty` Display**
+   - `StockQueryServiceContract` exposes `bySku()`, `byBatch()`, `byLocation()`, `byStatus()`, `minMaxStatus()`, `stockNearExpiry($days)`, `belowMin()`, and `aboveMax()` using `product_branch_levels` from Module 02 and `App\Support\Qty` (`cases + loose`) formatting on every screen.
+   - `OpeningStockImportDefinition` (`warehouse.opening_stock`) is registered in `ImportRegistryContract` for Module 18 cutover and writes exclusively through `StockServiceContract::receive()` with deterministic `OPN-...` document numbers for idempotent re-runs.
