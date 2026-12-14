@@ -301,3 +301,9 @@
 1. **Alert Queries & `Qty` Display**
    - `StockQueryServiceContract` exposes `bySku()`, `byBatch()`, `byLocation()`, `byStatus()`, `minMaxStatus()`, `stockNearExpiry($days)`, `belowMin()`, and `aboveMax()` using `product_branch_levels` from Module 02 and `App\Support\Qty` (`cases + loose`) formatting on every screen.
    - `OpeningStockImportDefinition` (`warehouse.opening_stock`) is registered in `ImportRegistryContract` for Module 18 cutover and writes exclusively through `StockServiceContract::receive()` with deterministic `OPN-...` document numbers for idempotent re-runs.
+
+### 2026-12-14 — Module 04, Task 7: Tests, Acceptance & Wrap-Up
+
+1. **Concurrency Resilience & Full Module 04 Acceptance Verification**
+   - Configured `StockService` write transactions (`receive`, `issue`, `reserve`) with 5 retry attempts (`DB::transaction(..., 5)`) alongside `SELECT ... FOR UPDATE` row locks.
+   - Verified in `WarehouseAcceptanceTest` that two concurrent PHP child processes racing to issue the last 10 cases (240 units) yield exactly 1 success and 1 failure with final balance `0` (never negative) and exact ledger agreement, alongside FEFO ordering (`2026-08-01` -> `2026-09-01` -> `2026-10-01`), FEFO guard refusal + supervisor override, `stock_ledger` immutability + `ledger:verify`, reserve/release + quarantine status change, and location/inter-branch transfers.

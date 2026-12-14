@@ -43,9 +43,16 @@ Owns the physical warehouse structure (zones, locations, batches) and (in subseq
 
 - `ZoneResource`, `LocationResource`, `BatchResource` (with Block/Unblock actions), `StockTransferResource` (with Dispatch/Receive actions), `LiveStockPage` (`/admin/live-stock`: By SKU, By Batch, By Location, By Status, Min/Max Levels), and `StockLedgerPage` (`/admin/stock-ledger`: filterable append-only ledger explorer) under the `Warehouse` navigation group. All screens format quantities with `App\Support\Qty` (`cases + loose`).
 
-## Permissions
+## Permissions & Settings Keys
 
-- `warehouse.stock.{view,create,edit,approve,post,reverse,export,view_cost}`
+- Permissions:
+  - `warehouse.stock.{view,create,edit,approve,post,reverse,export,view_cost}` (`approve` governs FEFO overrides)
+  - `warehouse.transfers.{view,create,edit,approve,post,reverse,export,view_cost}`
+  - `warehouse.counts.{view,create,edit,approve,post,reverse,export,view_cost}`
+- Settings keys consumed:
+  - `interbranch_transfers_enabled` (default `false`) — gates inter-branch stock transfers.
+  - `fefo_target_pct` (default `100`) — target benchmark for `FefoGuard::complianceSummary()`.
+  - `near_expiry_days` (default `[30, 15]`) — thresholds used with `StockQueryService::stockNearExpiry($days)`.
 
 ## Cross-Module Communication
 

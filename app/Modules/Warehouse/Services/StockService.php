@@ -63,7 +63,7 @@ class StockService implements StockServiceContract
             );
 
             return $entry;
-        });
+        }, 5);
     }
 
     public function issue(
@@ -115,7 +115,7 @@ class StockService implements StockServiceContract
             );
 
             return $entry;
-        });
+        }, 5);
     }
 
     public function reserve(
@@ -190,7 +190,7 @@ class StockService implements StockServiceContract
                 document: $document,
                 lines: $lines,
             );
-        });
+        }, 5);
     }
 
     /**
