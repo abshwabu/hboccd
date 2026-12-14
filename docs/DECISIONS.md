@@ -479,3 +479,10 @@
 
 1. **Module 08 Acceptance Suite (`EmptiesAcceptanceTest`)**
    - Verified all Module 08 acceptance criteria end-to-end: bottler 2,100 received / 1,800 returned (+300 cases in bottles/crates + pallets + ETB + branch isolation), customer 10 issued / 6 returned (4 cases = 4 × deposit), broken & foreign rejected at `0.00` credit, damaged credit across all 3 `damaged_empties_credit_mode` settings (`none`, `partial`, `full`), recount differences stored & posting blocked before sort, PET & walk-in zero-balance rules, weekly reconciliation under vs over `1%` threshold (Operations Manager Investigation), and dual-layer `empties_ledger` immutability (Eloquent + DB triggers).
+
+
+### 2026-12-14 — Module 09, Task 1: Depot Sales Tables & Models
+
+1. **Depot Sales Schema (`2026_12_14_000060_create_depot_sales_tables.php`)**
+   - Added `queue_tickets`, `sales_orders`, `sales_order_lines` (`unit_price_pre_vat DECIMAL(18,4)`, `price_source`: `tier|fixed|standard`, nullable `promotion_id` without hard FK since promotions arrive later), `sales_invoices` (`PostableDocument`, `Printable`, `channel`: `depot|delivery|van_credit`, `fs_number`, three-part totals), `sales_invoice_lines` (`goods|deposit|empties_credit`), `payments` (`cash|bank|cheque|prepaid|credit` — mobile money rejected at model guard), `payment_allocations`, `gate_passes` (release header for Module 10), and `day_closings` (linked to `checklist_runs`).
+   - All transactional tables carry `branch_id` with `BelongsToBranch` scoping and `Auditable` logging; `SalesPolicy` registered in `SalesServiceProvider`.
