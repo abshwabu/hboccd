@@ -16,6 +16,7 @@ class DocumentSequenceSeeder extends Seeder
     public const array DEFAULT_TYPES = [
         'purchase_order' => 'PO',
         'bottler_invoice' => 'BI',
+        'gate_log' => 'GTL',
         'goods_receipt' => 'GRN',
         'sales_order' => 'SO',
         'sales_invoice' => 'INV',

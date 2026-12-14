@@ -354,3 +354,11 @@
    - `ChecklistServiceContract` returns `ChecklistStatusDTO` (not Eloquent models) so later modules (Housekeeping, Dispatch) can gate workflow transitions via `assertComplete()` without violating modular monolith boundaries.
    - `ChecklistTemplateSeeder` seeds `gate_pre_offload` and `pre_grn_sign` with the Procedures Document items (`seals_intact`, `documents_match`, `vehicle_clean`, `ppe_worn`, `forklift_operator_licensed`, `area_clear`).
    - Added `receiving.checklists.*` permissions in `RolesAndPermissionsSeeder` and granted view/create to `Security Officer`, `Storekeeper`, `Picker/Checker/Loader`, `Dispatcher`, and `Quality and Safety Officer` (plus full `receiving.*` for GM/Operations/Warehouse Managers).
+
+### 2026-12-14 — Module 06, Task 2: Gate Log & Security Officer Field Screen
+
+1. **Gate Admission & Pre-Offload Controls (`GateLogServiceContract`)**
+   - `gate_logs` is numbered per branch via `DocumentNumber::next('gate_log', ...)` (`GTL` prefix added to `DocumentSequenceSeeder`), enforces `BelongsToBranch` and `Auditable`, and supports `client_uuid` idempotency.
+   - `admit()` blocks moving from `arrived` to `admitted` unless both mandatory bottler delivery documents (`delivery_note` and `bottler_invoice`) are flagged `true` in `documents_received`.
+   - `startOffloading()` enforces `ChecklistServiceContract::assertComplete('gate_pre_offload', $gateLog)` before allowing offloading to begin.
+   - Exposed Sanctum-authenticated, idempotent `/api/field/v1/gate-logs` endpoints + `receiving.gate_log.arrive` offline command handler and the Vue 3 Security Officer PWA screen (`resources/field/views/GateLogView.vue` at `/field/gate`) with document & seal photo capture.

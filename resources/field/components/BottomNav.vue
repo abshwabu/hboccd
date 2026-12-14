@@ -18,7 +18,7 @@ async function handleLogout() {
         aria-label="Field navigation"
         class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-lg"
     >
-        <div class="mx-auto grid max-w-lg grid-cols-4">
+        <div class="mx-auto grid max-w-lg grid-cols-5">
             <RouterLink
                 to="/"
                 class="flex min-h-[60px] flex-col items-center justify-center gap-1 text-xs font-semibold text-slate-600"
@@ -38,6 +38,13 @@ async function handleLogout() {
                 >
                     {{ sync.pendingCommands.length }}
                 </span>
+            </RouterLink>
+            <RouterLink
+                to="/gate"
+                class="flex min-h-[60px] flex-col items-center justify-center gap-1 text-xs font-semibold text-slate-600"
+                active-class="text-red-600"
+            >
+                <span>Gate</span>
             </RouterLink>
             <RouterLink
                 to="/capture"
