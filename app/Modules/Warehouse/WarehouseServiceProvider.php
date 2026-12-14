@@ -4,12 +4,16 @@ namespace App\Modules\Warehouse;
 
 use App\Modules\Migration\Contracts\ImportRegistryContract;
 use App\Modules\Warehouse\Console\Commands\VerifyStockLedgerCommand;
+use App\Modules\Warehouse\Contracts\FefoAllocatorContract;
+use App\Modules\Warehouse\Contracts\FefoGuardContract;
 use App\Modules\Warehouse\Contracts\StockServiceContract;
 use App\Modules\Warehouse\Imports\LocationsImportDefinition;
 use App\Modules\Warehouse\Models\Batch;
 use App\Modules\Warehouse\Models\Location;
 use App\Modules\Warehouse\Models\Zone;
 use App\Modules\Warehouse\Policies\WarehouseStructurePolicy;
+use App\Modules\Warehouse\Services\FefoAllocator;
+use App\Modules\Warehouse\Services\FefoGuard;
 use App\Modules\Warehouse\Services\StockLedgerVerifier;
 use App\Modules\Warehouse\Services\StockService;
 use Illuminate\Support\Facades\Gate;
@@ -20,6 +24,10 @@ class WarehouseServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(StockLedgerVerifier::class);
+        $this->app->singleton(FefoAllocator::class);
+        $this->app->alias(FefoAllocator::class, FefoAllocatorContract::class);
+        $this->app->singleton(FefoGuard::class);
+        $this->app->alias(FefoGuard::class, FefoGuardContract::class);
         $this->app->singleton(StockService::class);
         $this->app->alias(StockService::class, StockServiceContract::class);
     }

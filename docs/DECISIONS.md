@@ -282,3 +282,9 @@
 1. **Row-Locked Transactional Stock Engine (`StockServiceContract`)**
    - All stock mutations (`receive`, `issue`, `reserve`, `release`, `changeStatus`, `transfer`, `reverse`) run inside `DB::transaction()` with `lockForUpdate()` on `stock_balances`, write matching `stock_ledger` rows atomically, refuse any negative resulting balance, and dispatch `Warehouse\Events\StockMoved` (`ShouldDispatchAfterCommit`).
    - `reserve()` enforces strict FEFO (`expiry_date ASC`, `pick_priority ASC`), excluding expired batches (`expiry_date <= asOf`), blocked batches (`blocked_at IS NOT NULL`), inactive/blocked locations, and non-sellable zones (`quarantine`, `expired_hold`, `returns`, `empties`). `issue()` also refuses expired or blocked batches.
+
+### 2026-12-14 — Module 04, Task 4: FEFO Allocator & Guard
+
+1. **Deterministic FEFO Tie-Breaking & Audited Overrides**
+   - `FefoAllocator::allocate()` orders sellable `available` balances by `batches.expiry_date ASC`, then oldest positive receipt timestamp (`MIN(stock_ledger.posted_at)`), then `locations.pick_priority ASC`; `StockService::reserve()` delegates directly to `FefoAllocator` with `lock => true`.
+   - `FefoGuard::assertRelease()` blocks releasing a newer batch while any older non-expired, non-blocked available batch of the same SKU exists in the branch, unless a supervisor holding `warehouse.stock.approve` supplies an override reason (recorded in `fefo_overrides`, audited via `Auditable`, and tracked by `complianceSummary()`). Expired batches are always refused even with an override.

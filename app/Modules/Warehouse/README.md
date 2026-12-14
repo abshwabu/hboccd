@@ -13,6 +13,7 @@ Owns the physical warehouse structure (zones, locations, batches) and (in subseq
 | `batches` | Product production/expiry lots (`unique(product_id, batch_code)`, `production_date`, `expiry_date`, `blocked_at`, `blocked_reason`) |
 | `stock_balances` | Branch-scoped (`BelongsToBranch`) derived balances (`unique(branch_id, product_id, batch_id, location_id, status)`, integer `quantity_units`) |
 | `stock_ledger` | Append-only stock ledger (Eloquent guards + MySQL/SQLite `BEFORE UPDATE`/`BEFORE DELETE` triggers) with `qty_delta_units`, document morph, `document_no`, `posted_at`, `reversal_of_id` |
+| `fefo_overrides` | Branch-scoped (`BelongsToBranch`, `Auditable`) supervisor-approved FEFO override records counted toward the FEFO compliance KPI |
 
 ## Services, Contracts & Events
 
@@ -24,6 +25,8 @@ Owns the physical warehouse structure (zones, locations, batches) and (in subseq
   - `transfer(productId, batchId, fromLocationId, toLocationId, qty, document, status)`
   - `reverse(ledgerRowIds, reason, user)` (offsetting rows, prevents double reversal)
 - `StockMoved` domain event (`ShouldDispatchAfterCommit`) dispatched on every committed movement.
+- `FefoAllocatorContract` / `FefoAllocator::allocate($productId, $qtyUnits, $branchId, $options)` — orders available sellable stock by earliest expiry -> oldest receipt -> lowest `pick_priority`, skips expired/blocked batches, and honours reserved stock.
+- `FefoGuardContract` / `FefoGuard::assertRelease(...)` — blocks releasing a newer batch while an older available batch exists unless a supervisor with `warehouse.stock.approve` records an audited override reason (never permits expired stock); `complianceSummary()` computes the FEFO compliance KPI %.
 
 ## Commands, Importers & Seeders
 

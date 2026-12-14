@@ -3,6 +3,7 @@
 namespace App\Modules\Warehouse\Services;
 
 use App\Models\User;
+use App\Modules\Warehouse\Contracts\FefoAllocatorContract;
 use App\Modules\Warehouse\Contracts\StockServiceContract;
 use App\Modules\Warehouse\DTOs\StockAllocationLine;
 use App\Modules\Warehouse\DTOs\StockDocumentRef;
@@ -13,7 +14,6 @@ use App\Modules\Warehouse\Models\Batch;
 use App\Modules\Warehouse\Models\Location;
 use App\Modules\Warehouse\Models\StockBalance;
 use App\Modules\Warehouse\Models\StockLedgerEntry;
-use App\Modules\Warehouse\Models\Zone;
 use App\Support\Qty;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -23,6 +23,8 @@ use InvalidArgumentException;
 
 class StockService implements StockServiceContract
 {
+    public function __construct(private readonly FefoAllocatorContract $allocator) {}
+
     public function receive(
         int $productId,
         int $batchId,
@@ -124,79 +126,34 @@ class StockService implements StockServiceContract
         ?CarbonInterface $asOf = null,
     ): StockReservation {
         $units = $this->positiveUnits($qty);
-        $asOfDate = ($asOf !== null ? CarbonImmutable::instance($asOf) : CarbonImmutable::now('Africa/Addis_Ababa'))
-            ->startOfDay()
-            ->toDateString();
 
-        return DB::transaction(function () use ($productId, $units, $branchId, $document, $asOfDate): StockReservation {
-            /** @var list<object{id: int, batch_id: int, location_id: int, quantity_units: int, expiry_date: string}> $candidates */
-            $candidates = DB::table('stock_balances')
-                ->join('batches', 'batches.id', '=', 'stock_balances.batch_id')
-                ->join('locations', 'locations.id', '=', 'stock_balances.location_id')
-                ->join('zones', 'zones.id', '=', 'locations.zone_id')
-                ->where('stock_balances.branch_id', $branchId)
-                ->where('stock_balances.product_id', $productId)
-                ->where('stock_balances.status', StockStatus::AVAILABLE)
-                ->where('stock_balances.quantity_units', '>', 0)
-                ->whereNull('batches.blocked_at')
-                ->whereDate('batches.expiry_date', '>', $asOfDate)
-                ->where('locations.status', Location::STATUS_ACTIVE)
-                ->whereNotIn('zones.type', [
-                    Zone::TYPE_QUARANTINE,
-                    Zone::TYPE_EXPIRED_HOLD,
-                    Zone::TYPE_RETURNS,
-                    Zone::TYPE_EMPTIES,
-                ])
-                ->orderBy('batches.expiry_date')
-                ->orderBy('locations.pick_priority')
-                ->orderBy('batches.id')
-                ->orderBy('locations.id')
-                ->select([
-                    'stock_balances.id',
-                    'stock_balances.batch_id',
-                    'stock_balances.location_id',
-                    'stock_balances.quantity_units',
-                    'batches.expiry_date',
-                ])
-                ->lockForUpdate()
-                ->get()
-                ->all();
+        return DB::transaction(function () use ($productId, $units, $branchId, $document, $asOf): StockReservation {
+            $allocated = $this->allocator->allocate($productId, $units, $branchId, [
+                'as_of' => $asOf,
+                'lock' => true,
+            ]);
 
-            $remaining = $units;
             $lines = [];
             $ledgerIds = [];
 
-            foreach ($candidates as $candidate) {
-                if ($remaining <= 0) {
-                    break;
-                }
-
-                $available = (int) $candidate->quantity_units;
-                if ($available <= 0) {
-                    continue;
-                }
-
-                $take = min($remaining, $available);
-                $batchId = (int) $candidate->batch_id;
-                $locationId = (int) $candidate->location_id;
-
+            foreach ($allocated as $slice) {
                 $debit = $this->applyDelta(
                     branchId: $branchId,
                     productId: $productId,
-                    batchId: $batchId,
-                    locationId: $locationId,
+                    batchId: $slice->batchId,
+                    locationId: $slice->locationId,
                     status: StockStatus::AVAILABLE,
-                    deltaUnits: -$take,
+                    deltaUnits: -$slice->qtyUnits,
                     document: $document,
                 );
 
                 $credit = $this->applyDelta(
                     branchId: $branchId,
                     productId: $productId,
-                    batchId: $batchId,
-                    locationId: $locationId,
+                    batchId: $slice->batchId,
+                    locationId: $slice->locationId,
                     status: StockStatus::RESERVED,
-                    deltaUnits: $take,
+                    deltaUnits: $slice->qtyUnits,
                     document: $document,
                 );
 
@@ -206,20 +163,12 @@ class StockService implements StockServiceContract
                 $lines[] = new StockAllocationLine(
                     branchId: $branchId,
                     productId: $productId,
-                    batchId: $batchId,
-                    locationId: $locationId,
-                    qtyUnits: $take,
-                    expiryDate: substr((string) $candidate->expiry_date, 0, 10),
+                    batchId: $slice->batchId,
+                    locationId: $slice->locationId,
+                    qtyUnits: $slice->qtyUnits,
+                    expiryDate: $slice->expiryDate,
                     debitLedgerId: $debit->id,
                     creditLedgerId: $credit->id,
-                );
-
-                $remaining -= $take;
-            }
-
-            if ($remaining > 0) {
-                throw new DomainException(
-                    "Insufficient sellable non-expired stock for product #{$productId} in branch #{$branchId}: short by {$remaining} unit(s)."
                 );
             }
 
