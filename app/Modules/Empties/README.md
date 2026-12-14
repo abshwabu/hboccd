@@ -45,6 +45,16 @@ Owns the returnable packaging engine: separate inventories of bottles, crates, a
 - `empties.empties_ledger.{view,create,edit,approve,post,reverse,export}`
 - `empties.empties_returns.{view,create,edit,approve,post,reverse,export}`
 
+## Settings Keys
+
+- `damaged_empties_credit_mode` (`none | partial | full`, default `none`, branch-scoped) — controls credit rate for damaged empties on receipts.
+- `empties_variance_pct` (decimal %, default `1`, branch-scoped) — weekly reconciliation threshold above which a Module 07 Investigation is opened for the Operations Manager.
+- `tolerance_empties` (decimal, branch-scoped) — empties count variance tolerance.
+
+## Events
+
+- Module 08 currently exposes synchronous contracts (`EmptiesServiceContract`, `EmptiesLedgerServiceContract`, `EmptiesReceiptServiceContract`, `EmptiesReconciliationServiceContract`, `BottlerEmptiesRecorder`) and calls Module 07's `InvestigationServiceContract` for variance escalations. Outbound financial/GL posting events will be subscribed by Module 13 (Finance) as needed.
+
 ## Cross-Module Communication
 
 Other modules interact with `Empties` only through `Contracts/`, `DTOs/`, and `Events/`.

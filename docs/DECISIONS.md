@@ -473,3 +473,9 @@
    - Added nullable `returnable_item_id` to `count_lines` and `adjustment_request_lines` (`Warehouse` additive migration). `CountPlanner::planMonthlyFullCount()` appends depot empties area lines via `EmptiesServiceContract::depotCountLines()`, `BlindCountService` compares them against `empties_stock` while keeping the count strictly blind, and `AdjustmentService` posts empties variances through `EmptiesServiceContract::adjustFromCount()`.
 3. **Filament & Field PWA Screens**
    - Added `EmptiesReconciliationRunResource` (`/admin/empties-reconciliation-runs`), a manager-gated **Settle Balance in Cash** action on `EmptiesBalancesPage`, and the Field PWA `EmptiesSortView.vue` (`/field/empties`) backed by idempotent `/api/field/v1/empties-receipts*` endpoints.
+
+
+### 2026-12-14 — Module 08, Task 5: Acceptance Verification & Wrap-Up
+
+1. **Module 08 Acceptance Suite (`EmptiesAcceptanceTest`)**
+   - Verified all Module 08 acceptance criteria end-to-end: bottler 2,100 received / 1,800 returned (+300 cases in bottles/crates + pallets + ETB + branch isolation), customer 10 issued / 6 returned (4 cases = 4 × deposit), broken & foreign rejected at `0.00` credit, damaged credit across all 3 `damaged_empties_credit_mode` settings (`none`, `partial`, `full`), recount differences stored & posting blocked before sort, PET & walk-in zero-balance rules, weekly reconciliation under vs over `1%` threshold (Operations Manager Investigation), and dual-layer `empties_ledger` immutability (Eloquent + DB triggers).
