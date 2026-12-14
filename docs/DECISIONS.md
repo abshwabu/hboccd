@@ -404,3 +404,12 @@
 
 1. **Full Module 06 Acceptance Suite (`ReceivingAcceptanceTest`)**
    - Verified all 7 required acceptance scenarios end-to-end: (1) PO/DN Coke `1,650` (6 damaged → `1,644` available, `6` quarantine, damage claim) + Fanta `450` (`446` counted → `446` available, shortage claim of `4`), updating PO status, real `GoodsReceivedLookup`, and putaway suggestions; (2) blind-count HTTP `409` before `counted_qty` is saved with zero expected quantities exposed; (3) checklist, sign-off, and double-posting blocks; (4) short shelf-life line defaulting to `quarantine` with mandatory REC-05 photo; (5) unordered GRN rejected without GM deviation and posted + flagged `is_unordered = true` with approval; (6) `NotifyOverdueGrnsJob` quiet at 3h59m and firing at 4h; and (7) SoD blocking PO preparer from creating GRN and Finance from posting GRN.
+
+
+### 2026-12-14 — Module 07, Task 1: Stock Counting Programme (`CountPlannerContract`)
+
+1. **Scheduled & Manual Count Planning (`count_sessions`, `count_lines`)**
+   - `count_sessions` is branch-scoped (`BelongsToBranch`, `Auditable`) and numbered via `DocumentNumber::next('stock_count', ...)` (`CNT`); `count_lines` keeps `system_units = null` until physical counting is completed.
+   - `CountPlanner::planDailySpotCount()` ranks active sellable SKUs by 30-day net issue volume from `stock_ledger` and landed cost from `price_components` (`BigDecimal`), selecting at least 10 fast movers plus all high-value items (`>= high_value_sku_cost`, default `600.00` ETB).
+   - `planWeeklySectionCount()` rotates deterministically through active warehouse zones; `planMonthlyFullCount()` covers finished goods and empties zones and strictly enforces a `Finance/Accountant` or `Quality and Safety Officer` witness.
+   - Scheduled `RunScheduledCountPlannerJob` in `routes/console.php` (daily `06:00` spot counts, Mondays `06:15` weekly zone rotation) and added `CountSessionResource` (`/admin/count-sessions`).

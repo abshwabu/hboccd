@@ -16,6 +16,8 @@ Owns the physical warehouse structure (zones, locations, batches) and (in subseq
 | `fefo_overrides` | Branch-scoped (`BelongsToBranch`, `Auditable`) supervisor-approved FEFO override records counted toward the FEFO compliance KPI |
 | `stock_transfers` | Branch-scoped transfer headers (`location`, `branch`, `van_topup`, `van_return`; statuses `draft`, `in_transit`, `received`, `cancelled`) numbered via `DocumentNumber::next('TRF', ...)` |
 | `stock_transfer_lines` | Transfer line items (`product_id`, `batch_id`, `qty_units`, `dispatch_ledger_ids`, `receive_ledger_ids`) |
+| `count_sessions` | Branch-scoped (`BelongsToBranch`, `Auditable`) stock count sessions (`spot`, `weekly_section`, `monthly_full`, `cycle`, `surprise`; statuses `planned` → `counting` → `system_entered` → `reviewing` → `closed`) numbered via `DocumentNumber::next('stock_count', ...)` |
+| `count_lines` | Count sheet lines (`product_id`, `batch_id`, `location_id`, `count1_cases/loose`, `recount_cases/loose`, `counter_id`, `recounter_id`, `system_units` entered only after counting, `variance_units`, `reason_code` `A`–`G`, `client_uuid`) |
 
 ## Services, Contracts & Events
 
@@ -31,6 +33,11 @@ Owns the physical warehouse structure (zones, locations, batches) and (in subseq
 - `FefoGuardContract` / `FefoGuard::assertRelease(...)` — blocks releasing a newer batch while an older available batch exists unless a supervisor with `warehouse.stock.approve` records an audited override reason (never permits expired stock); `complianceSummary()` computes the FEFO compliance KPI %.
 - `StockTransferServiceContract` / `StockTransferService` — manages `draft -> in_transit -> received | cancelled` transfers using `in_transit` status; inter-branch transfers require `interbranch_transfers_enabled = true` and a distinct receiving user at the destination branch.
 - `StockQueryServiceContract` / `StockQueryService` — live stock views (`bySku`, `byBatch`, `byLocation`, `byStatus`, `minMaxStatus`) and Module 07 alert queries (`stockNearExpiry($days)`, `belowMin()`, `aboveMax()`), formatting all quantities via `App\Support\Qty`.
+- `CountPlannerContract` / `CountPlanner` + `RunScheduledCountPlannerJob` (scheduled daily `06:00` for spot counts & Mondays `06:15` for weekly zone rotation in `routes/console.php`):
+  - `planDailySpotCount()` selects at least 10 fast-moving SKUs (ranked by 30-day ledger issues) plus all high-value SKUs (by landed cost).
+  - `planWeeklySectionCount()` rotates deterministically through active warehouse zones.
+  - `planMonthlyFullCount()` covers finished goods + empties area and enforces a `Finance/Accountant` or `Quality and Safety Officer` witness.
+  - `createManualCount()` supports manual `cycle`, `surprise`, and `monthly_full` count creation.
 
 ## Commands, Importers & Seeders
 
@@ -41,7 +48,7 @@ Owns the physical warehouse structure (zones, locations, batches) and (in subseq
 
 ## Filament Screens
 
-- `ZoneResource`, `LocationResource`, `BatchResource` (with Block/Unblock actions), `StockTransferResource` (with Dispatch/Receive actions), `LiveStockPage` (`/admin/live-stock`: By SKU, By Batch, By Location, By Status, Min/Max Levels), and `StockLedgerPage` (`/admin/stock-ledger`: filterable append-only ledger explorer) under the `Warehouse` navigation group. All screens format quantities with `App\Support\Qty` (`cases + loose`).
+- `ZoneResource`, `LocationResource`, `BatchResource` (with Block/Unblock actions), `StockTransferResource` (with Dispatch/Receive actions), `CountSessionResource` (`/admin/count-sessions`, hiding `system_units` while `planned`/`counting`), `LiveStockPage` (`/admin/live-stock`: By SKU, By Batch, By Location, By Status, Min/Max Levels), and `StockLedgerPage` (`/admin/stock-ledger`: filterable append-only ledger explorer) under the `Warehouse` navigation group. All screens format quantities with `App\Support\Qty` (`cases + loose`).
 
 ## Permissions & Settings Keys
 

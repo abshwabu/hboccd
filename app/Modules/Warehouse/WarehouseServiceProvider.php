@@ -4,6 +4,7 @@ namespace App\Modules\Warehouse;
 
 use App\Modules\Migration\Contracts\ImportRegistryContract;
 use App\Modules\Warehouse\Console\Commands\VerifyStockLedgerCommand;
+use App\Modules\Warehouse\Contracts\CountPlannerContract;
 use App\Modules\Warehouse\Contracts\FefoAllocatorContract;
 use App\Modules\Warehouse\Contracts\FefoGuardContract;
 use App\Modules\Warehouse\Contracts\StockQueryServiceContract;
@@ -12,11 +13,14 @@ use App\Modules\Warehouse\Contracts\StockTransferServiceContract;
 use App\Modules\Warehouse\Imports\LocationsImportDefinition;
 use App\Modules\Warehouse\Imports\OpeningStockImportDefinition;
 use App\Modules\Warehouse\Models\Batch;
+use App\Modules\Warehouse\Models\CountSession;
 use App\Modules\Warehouse\Models\Location;
 use App\Modules\Warehouse\Models\StockTransfer;
 use App\Modules\Warehouse\Models\Zone;
+use App\Modules\Warehouse\Policies\CountPolicy;
 use App\Modules\Warehouse\Policies\StockTransferPolicy;
 use App\Modules\Warehouse\Policies\WarehouseStructurePolicy;
+use App\Modules\Warehouse\Services\CountPlanner;
 use App\Modules\Warehouse\Services\FefoAllocator;
 use App\Modules\Warehouse\Services\FefoGuard;
 use App\Modules\Warehouse\Services\StockLedgerVerifier;
@@ -41,6 +45,8 @@ class WarehouseServiceProvider extends ServiceProvider
         $this->app->alias(StockTransferService::class, StockTransferServiceContract::class);
         $this->app->singleton(StockQueryService::class);
         $this->app->alias(StockQueryService::class, StockQueryServiceContract::class);
+        $this->app->singleton(CountPlanner::class);
+        $this->app->alias(CountPlanner::class, CountPlannerContract::class);
     }
 
     public function boot(): void
@@ -55,6 +61,7 @@ class WarehouseServiceProvider extends ServiceProvider
         Gate::policy(Location::class, WarehouseStructurePolicy::class);
         Gate::policy(Batch::class, WarehouseStructurePolicy::class);
         Gate::policy(StockTransfer::class, StockTransferPolicy::class);
+        Gate::policy(CountSession::class, CountPolicy::class);
 
         if ($this->app->bound(ImportRegistryContract::class)) {
             $registry = $this->app->make(ImportRegistryContract::class);
