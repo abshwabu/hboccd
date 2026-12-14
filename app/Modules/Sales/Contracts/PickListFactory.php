@@ -4,7 +4,7 @@ namespace App\Modules\Sales\Contracts;
 
 use App\Models\User;
 use App\Modules\Sales\DTOs\PickListResultDTO;
-use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Sales\DTOs\SalesOrderPickRequestDTO;
 
 /**
  * Pick list creation contract (Module 10 implements full picking & verification;
@@ -12,5 +12,5 @@ use App\Modules\Sales\Models\SalesOrder;
  */
 interface PickListFactory
 {
-    public function createForOrder(SalesOrder $order, User $actor): PickListResultDTO;
+    public function createForOrder(SalesOrderPickRequestDTO $request, User $actor): PickListResultDTO;
 }

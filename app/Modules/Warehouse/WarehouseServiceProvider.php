@@ -3,6 +3,7 @@
 namespace App\Modules\Warehouse;
 
 use App\Modules\Migration\Contracts\ImportRegistryContract;
+use App\Modules\Sales\Contracts\PickListFactory;
 use App\Modules\Warehouse\Console\Commands\VerifyStockLedgerCommand;
 use App\Modules\Warehouse\Contracts\AdjustmentServiceContract;
 use App\Modules\Warehouse\Contracts\BlindCountServiceContract;
@@ -11,6 +12,7 @@ use App\Modules\Warehouse\Contracts\FefoAllocatorContract;
 use App\Modules\Warehouse\Contracts\FefoGuardContract;
 use App\Modules\Warehouse\Contracts\HousekeepingServiceContract;
 use App\Modules\Warehouse\Contracts\InvestigationServiceContract;
+use App\Modules\Warehouse\Contracts\PickListServiceContract;
 use App\Modules\Warehouse\Contracts\QuarantineAndRecallServiceContract;
 use App\Modules\Warehouse\Contracts\StockQueryServiceContract;
 use App\Modules\Warehouse\Contracts\StockServiceContract;
@@ -25,6 +27,7 @@ use App\Modules\Warehouse\Models\DestructionCertificate;
 use App\Modules\Warehouse\Models\HousekeepingLog;
 use App\Modules\Warehouse\Models\Investigation;
 use App\Modules\Warehouse\Models\Location;
+use App\Modules\Warehouse\Models\PickList;
 use App\Modules\Warehouse\Models\QuarantineCase;
 use App\Modules\Warehouse\Models\StockTransfer;
 use App\Modules\Warehouse\Models\Zone;
@@ -38,7 +41,9 @@ use App\Modules\Warehouse\Services\FefoAllocator;
 use App\Modules\Warehouse\Services\FefoGuard;
 use App\Modules\Warehouse\Services\HousekeepingService;
 use App\Modules\Warehouse\Services\InvestigationService;
+use App\Modules\Warehouse\Services\PickListService;
 use App\Modules\Warehouse\Services\QuarantineAndRecallService;
+use App\Modules\Warehouse\Services\RealPickListFactory;
 use App\Modules\Warehouse\Services\StockLedgerVerifier;
 use App\Modules\Warehouse\Services\StockQueryService;
 use App\Modules\Warehouse\Services\StockService;
@@ -76,6 +81,9 @@ class WarehouseServiceProvider extends ServiceProvider
         $this->app->alias(HousekeepingService::class, HousekeepingServiceContract::class);
         $this->app->singleton(InvestigationService::class);
         $this->app->alias(InvestigationService::class, InvestigationServiceContract::class);
+        $this->app->singleton(PickListService::class);
+        $this->app->alias(PickListService::class, PickListServiceContract::class);
+        $this->app->singleton(PickListFactory::class, RealPickListFactory::class);
     }
 
     public function boot(): void
@@ -96,6 +104,7 @@ class WarehouseServiceProvider extends ServiceProvider
         Gate::policy(QuarantineCase::class, WarehouseStructurePolicy::class);
         Gate::policy(DestructionCertificate::class, WarehouseStructurePolicy::class);
         Gate::policy(HousekeepingLog::class, WarehouseStructurePolicy::class);
+        Gate::policy(PickList::class, WarehouseStructurePolicy::class);
 
         if ($this->app->bound(ImportRegistryContract::class)) {
             $registry = $this->app->make(ImportRegistryContract::class);

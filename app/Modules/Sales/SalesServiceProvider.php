@@ -32,7 +32,7 @@ class SalesServiceProvider extends ServiceProvider
         $this->app->singleton(PromotionApplier::class, NullPromotionApplier::class);
 
         $this->app->singleton(DefaultPickListFactory::class);
-        $this->app->singleton(PickListFactory::class, DefaultPickListFactory::class);
+        $this->app->singletonIf(PickListFactory::class, DefaultPickListFactory::class);
 
         $this->app->singleton(DefaultCollectorGuard::class);
         $this->app->singleton(CollectorGuard::class, DefaultCollectorGuard::class);

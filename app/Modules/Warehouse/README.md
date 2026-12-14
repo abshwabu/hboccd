@@ -82,3 +82,11 @@ Owns the physical warehouse structure (zones, locations, batches) and (in subseq
 ## Cross-Module Communication
 
 Other modules interact with `Warehouse` only through `Contracts/`, `DTOs/`, and `Events/`.
+
+
+## Module 10 — Picking, Loading & Dispatch (WHS-13 to WHS-16)
+
+- **Tables**: `pick_lists` (`pick_no`, `branch_id`, `source_type`: `sales_order|van_load|stock_transfer`, `source_id`, `truck_route_ref`, `status`: `created|picking|picked|verified|loaded|released|cancelled`, `picker_id`, `verifier_id`) and `pick_lines` (`product_id`, `batch_id`, `location_id`, `location_path`, `qty_units`, `picked_units`, `short_reason`: `S|D|L|O`, `drop_sequence`, `verified_units`).
+- **Services & Contracts**:
+  - `PickListServiceContract` / `PickListService`: FEFO allocation via `FefoAllocatorContract`, route sorting by `location_path`, multi-drop loading order (`loadOrderLines()` DESC `drop_sequence` — last drop loaded first), short-pick reason codes (`S|D|L|O`) calling `DepotSalesServiceContract::adjustForShortPick()` for depot orders, SoD Rule 5 second-person verification (`picker !== verifier`), verified-before-loaded gate, and reserved-to-issued consumption on release.
+  - `RealPickListFactory` implements `Sales\Contracts\PickListFactory` (replacing `DefaultPickListFactory` while still honoring `demo_instant_dispatch`).

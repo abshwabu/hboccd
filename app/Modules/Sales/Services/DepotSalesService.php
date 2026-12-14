@@ -19,6 +19,7 @@ use App\Modules\Sales\Contracts\CreditPolicyContract;
 use App\Modules\Sales\Contracts\DepotSalesServiceContract;
 use App\Modules\Sales\Contracts\PickListFactory;
 use App\Modules\Sales\Contracts\PromotionApplier;
+use App\Modules\Sales\DTOs\SalesOrderPickRequestDTO;
 use App\Modules\Sales\Events\PaymentConfirmed;
 use App\Modules\Sales\Events\PaymentReceived;
 use App\Modules\Sales\Events\SaleReleased;
@@ -717,7 +718,16 @@ class DepotSalesService implements DepotSalesServiceContract
 
         return DB::transaction(function () use ($order, $invoice, $releaseData, $actor, $now): array {
             // 3. Pick list creation via contract (Module 10 implements; default auto-verifies only when demo_instant_dispatch is on)
-            $pickResult = $this->pickLists->createForOrder($order, $actor);
+            $pickResult = $this->pickLists->createForOrder(
+                new SalesOrderPickRequestDTO(
+                    branchId: $order->branch_id,
+                    salesOrderId: $order->id,
+                    orderNo: $order->order_no,
+                    truckRouteRef: $releaseData['vehicle_plate'] ?? null,
+                    allocations: $order->reservation_allocations ?? [],
+                ),
+                $actor,
+            );
             if ($pickResult->status !== 'verified' && ! in_array($order->status, [SalesOrder::STATUS_VERIFIED, SalesOrder::STATUS_LOADED], true)) {
                 throw new DomainException("Pick list {$pickResult->pickListRef} is pending physical picking and verification (demo_instant_dispatch is off).");
             }
@@ -895,6 +905,104 @@ class DepotSalesService implements DepotSalesServiceContract
             }
 
             return $order->refresh();
+        });
+    }
+
+    public function adjustForShortPick(
+        int $salesOrderId,
+        int $productId,
+        int $shortUnits,
+        string $shortReason,
+        User $actor,
+    ): void {
+        if ($shortUnits <= 0) {
+            return;
+        }
+
+        /** @var SalesOrder|null $order */
+        $order = SalesOrder::withoutGlobalScopes()->with('lines')->find($salesOrderId);
+        if ($order === null) {
+            return;
+        }
+
+        DB::transaction(function () use ($order, $productId, $shortUnits, $shortReason, $actor): void {
+            $noteLine = "Short-pick on product #{$productId}: -{$shortUnits} units (reason: {$shortReason}).";
+            $order->forceFill([
+                'notes' => trim(($order->notes ? $order->notes."\n" : '').$noteLine),
+            ])->save();
+
+            /** @var SalesInvoice|null $invoice */
+            $invoice = SalesInvoice::withoutGlobalScopes()
+                ->where('order_id', $order->id)
+                ->latest('id')
+                ->first();
+
+            if ($invoice !== null) {
+                $unitsPerCase = max(1, (int) (DB::table('products')->where('id', $productId)->value('units_per_case') ?? 24));
+                $orderLine = $order->lines->firstWhere('product_id', $productId);
+                $unitPricePreVat = $orderLine !== null ? BigDecimal::of($orderLine->unit_price_pre_vat) : BigDecimal::of('0.0000');
+                $shortCases = BigDecimal::of((string) $shortUnits)->dividedBy($unitsPerCase, 6, RoundingMode::HalfUp);
+                $shortPreVat = Rounding::money($unitPricePreVat->multipliedBy($shortCases));
+                $vatRateRaw = $this->settings->get('vat_rate', $order->branch_id);
+                $vatRate = is_numeric($vatRateRaw) ? BigDecimal::of((string) $vatRateRaw) : BigDecimal::of('15');
+                $shortVat = Rounding::money($shortPreVat->multipliedBy($vatRate)->dividedBy(100, 6, RoundingMode::HalfUp));
+                $shortCredit = Rounding::money($shortPreVat->plus($shortVat));
+
+                if ($invoice->status === SalesInvoice::STATUS_DRAFT && $shortCredit->isPositive()) {
+                    SalesInvoiceLine::query()->create([
+                        'sales_invoice_id' => $invoice->id,
+                        'line_type' => SalesInvoiceLine::TYPE_GOODS,
+                        'product_id' => $productId,
+                        'description' => "Short-pick credit ({$shortReason}): -{$shortUnits} units",
+                        'qty' => -$shortUnits,
+                        'unit' => 'unit',
+                        'unit_price' => (string) Rounding::unitPrice($unitPricePreVat),
+                        'amount' => (string) $shortCredit->negated(),
+                    ]);
+
+                    $invoice->forceFill([
+                        'goods_pre_vat' => (string) Rounding::money(BigDecimal::of($invoice->goods_pre_vat)->minus($shortPreVat)),
+                        'vat_total' => (string) Rounding::money(BigDecimal::of($invoice->vat_total)->minus($shortVat)),
+                        'goods_incl_vat' => (string) Rounding::money(BigDecimal::of($invoice->goods_incl_vat)->minus($shortCredit)),
+                        'net_due' => (string) Rounding::money(BigDecimal::of($invoice->net_due)->minus($shortCredit)),
+                    ])->save();
+                }
+
+                $this->audit->record(
+                    action: 'short_pick_invoice_adjustment',
+                    auditable: $invoice,
+                    oldValues: [],
+                    newValues: [
+                        'sales_order_id' => $order->id,
+                        'product_id' => $productId,
+                        'short_units' => $shortUnits,
+                        'short_reason' => $shortReason,
+                        'credit_etb' => (string) $shortCredit,
+                    ],
+                    actor: $actor,
+                );
+            }
+
+            // Notify Order Desk & Sales Manager
+            $roleIds = DB::table('roles')->whereIn('name', ['Order Desk', 'Sales Manager'])->pluck('id')->all();
+            $userIds = DB::table('role_assignments')
+                ->whereIn('role_id', $roleIds)
+                ->where(static function ($q) use ($order): void {
+                    $q->where('branch_id', $order->branch_id)->orWhereNull('branch_id');
+                })
+                ->pluck('user_id')
+                ->unique()
+                ->all();
+
+            $recipients = User::query()->whereIn('id', $userIds)->get();
+            if ($recipients->isNotEmpty()) {
+                $this->notifications->notify(
+                    recipients: $recipients,
+                    title: "Short-pick on {$order->order_no}",
+                    body: $noteLine,
+                    meta: ['sales_order_id' => $order->id, 'product_id' => $productId, 'short_units' => $shortUnits, 'short_reason' => $shortReason],
+                );
+            }
         });
     }
 

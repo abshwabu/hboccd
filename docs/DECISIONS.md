@@ -511,3 +511,14 @@
    - Mapped `PriceResolver` `tierUsed` (`customer_tier:*` -> `fixed`, `qty_tier:*` -> `tier`, otherwise `standard`) on `SalesOrderLine::$price_source` and hydrated `tier_code` from `price_lists` when `customer.price_tier_id` is set.
 2. **Module 09 Acceptance Suite (`DepotSalesAcceptanceTest`)**
    - Verified the worked invoice (`10 × 765.00 = 7,650.00` goods + `7,500.00` deposit - `4,500.00` empties credit = `10,650.00` net due; account owes 4 cases / `3,000.00` ETB; walk-in has zero balance), quantity & fixed price tiers, credit gate & audited manager exception, unconfirmed bank payment block + Finance confirmation + audited `allow_unconfirmed_bank_release` exception, FEFO early-batch reservation & SoD Rule 9 void release, SoD Rule 7 day closing with cash variance, and idempotent order API.
+
+
+### 2026-12-15 — Module 10, Task 1: Pick Lists, FEFO Route Sorting, Multi-Drop Order, Short-Pick & SoD Rule 5 Verification
+
+1. **Module 10 Placement & Boundary-Safe Contracts**
+   - Placed Module 10 (`WHS-13` to `WHS-16`) inside `App\Modules\Warehouse` alongside `FefoAllocator`, `StockService`, and warehouse locations/batches.
+   - Updated `Sales\Contracts\PickListFactory::createForOrder()` to accept `Sales\DTOs\SalesOrderPickRequestDTO` instead of `SalesOrder` model, and added `DepotSalesServiceContract::adjustForShortPick()` so `Warehouse` interacts with `Sales` strictly through `Contracts/` and `DTOs/` (zero `Models`/`Services` cross-imports).
+2. **Pick Lists (`pick_lists`, `pick_lines`, `PickListService`, `RealPickListFactory`)**
+   - `PickListService::createPickList()` allocates FEFO via `FefoAllocatorContract` and sorts lines by `location_path` (`zone_code/pick_priority/location_code`) for one-pass picking; `loadOrderLines()` sorts by `drop_sequence DESC` so multi-drop trucks load the last drop first.
+   - Short-picks require `S|D|L|O` reason code, call `DepotSalesServiceContract::adjustForShortPick()` for depot orders (with audit log & Order Desk notification), or notify Dispatcher/Warehouse Manager for van loads and transfers.
+   - `verifyPick()` enforces SoD Rule 5 (`picker_id !== verifier->id` + `SodActions::PICK_VERIFY`), `markLoaded()` blocks until `verified`, and `releasePickList()` consumes reserved stock (`StockStatus::RESERVED` -> issued). Bound `RealPickListFactory` to `Sales\Contracts\PickListFactory`.

@@ -135,4 +135,16 @@ interface DepotSalesServiceContract
      * 10. Void/reverse an order or invoice (requires supervisor approval; creator cannot approve).
      */
     public function voidOrder(SalesOrder $order, string $reason, User $requester, User $supervisor): SalesOrder;
+
+    /**
+     * Handle a warehouse short-pick on a depot sales order: updates order notes, notifies Order Desk,
+     * and records a documented invoice credit/adjustment path without external modules editing invoices directly.
+     */
+    public function adjustForShortPick(
+        int $salesOrderId,
+        int $productId,
+        int $shortUnits,
+        string $shortReason,
+        User $actor,
+    ): void;
 }
