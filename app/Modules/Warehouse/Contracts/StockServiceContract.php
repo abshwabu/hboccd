@@ -74,6 +74,21 @@ interface StockServiceContract
     ): array;
 
     /**
+     * Complete an approved inter-branch transfer: decrements `in_transit` at the source branch location
+     * and increments `available` at the destination branch location atomically.
+     *
+     * @return array{out: StockLedgerEntry, in: StockLedgerEntry}
+     */
+    public function completeInterbranchTransit(
+        int $productId,
+        int $batchId,
+        int $fromLocationId,
+        int $toLocationId,
+        int|Qty $qty,
+        StockDocumentRef $document,
+    ): array;
+
+    /**
      * @param  list<int>  $ledgerRowIds
      * @return list<StockLedgerEntry>
      */

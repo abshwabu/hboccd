@@ -382,6 +382,65 @@ class StockService implements StockServiceContract
     }
 
     /**
+     * @return array{out: StockLedgerEntry, in: StockLedgerEntry}
+     */
+    public function completeInterbranchTransit(
+        int $productId,
+        int $batchId,
+        int $fromLocationId,
+        int $toLocationId,
+        int|Qty $qty,
+        StockDocumentRef $document,
+    ): array {
+        $units = $this->positiveUnits($qty);
+
+        return DB::transaction(function () use ($productId, $batchId, $fromLocationId, $toLocationId, $units, $document): array {
+            $fromLoc = $this->findLocation($fromLocationId);
+            $toLoc = $this->findLocation($toLocationId);
+
+            if ($fromLoc->branch_id === $toLoc->branch_id) {
+                throw new InvalidArgumentException('Inter-branch transit completion requires source and destination locations in different branches.');
+            }
+
+            $this->assertBatchMatchesProduct($batchId, $productId);
+
+            $out = $this->applyDelta(
+                branchId: $fromLoc->branch_id,
+                productId: $productId,
+                batchId: $batchId,
+                locationId: $fromLocationId,
+                status: StockStatus::IN_TRANSIT,
+                deltaUnits: -$units,
+                document: $document,
+            );
+
+            $in = $this->applyDelta(
+                branchId: $toLoc->branch_id,
+                productId: $productId,
+                batchId: $batchId,
+                locationId: $toLocationId,
+                status: StockStatus::AVAILABLE,
+                deltaUnits: $units,
+                document: $document,
+            );
+
+            StockMoved::dispatch(
+                $toLoc->branch_id,
+                $document->userId,
+                $document->documentType,
+                $document->documentId,
+                'interbranch_receive',
+                $productId,
+                $units,
+                [$out->id, $in->id],
+                $document->documentNo,
+            );
+
+            return ['out' => $out, 'in' => $in];
+        });
+    }
+
+    /**
      * @param  list<int>  $ledgerRowIds
      * @return list<StockLedgerEntry>
      */

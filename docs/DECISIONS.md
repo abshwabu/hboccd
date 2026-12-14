@@ -288,3 +288,10 @@
 1. **Deterministic FEFO Tie-Breaking & Audited Overrides**
    - `FefoAllocator::allocate()` orders sellable `available` balances by `batches.expiry_date ASC`, then oldest positive receipt timestamp (`MIN(stock_ledger.posted_at)`), then `locations.pick_priority ASC`; `StockService::reserve()` delegates directly to `FefoAllocator` with `lock => true`.
    - `FefoGuard::assertRelease()` blocks releasing a newer batch while any older non-expired, non-blocked available batch of the same SKU exists in the branch, unless a supervisor holding `warehouse.stock.approve` supplies an override reason (recorded in `fefo_overrides`, audited via `Auditable`, and tracked by `complianceSummary()`). Expired batches are always refused even with an override.
+
+### 2026-12-14 — Module 04, Task 5: Stock Transfers
+
+1. **In-Transit Accounting & Inter-Branch Controls**
+   - `StockTransferService` numbers transfers via `DocumentNumber::next('TRF', $fromBranchId)` and moves stock to `in_transit` on `dispatch()`, clearing `in_transit` to `available` at the destination on `receive()` (or reversing dispatch ledger entries on `cancel()`).
+   - Inter-branch transfers (`type = branch` or differing source/destination branches) are gated by the effective-dated `interbranch_transfers_enabled` setting (default `false`) and require a distinct user with `warehouse.transfers.post` on the receiving branch to confirm receipt.
+   - Added `StockServiceContract::completeInterbranchTransit()` so `StockService` remains the single transactional entry point for all stock ledger and balance mutations.
