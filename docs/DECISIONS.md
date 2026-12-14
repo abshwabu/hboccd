@@ -382,3 +382,11 @@
    - `GrnPostingService::post()` requires both `gate_pre_offload` and `pre_grn_sign` checklists plus all sign-offs, creates `batches`, receives accepted cases as `available` and damaged/quarantined cases as `quarantine` in the branch `quarantine` zone via `StockServiceContract::receive()`, updates PO progress (`partly_received`/`received`), and dispatches `GoodsReceiptPosted` after commit.
    - Bound `Purchasing\Contracts\GoodsReceivedLookup` to `ReceivingGoodsReceivedLookup` (replacing `NullGoodsReceivedLookup`) so Module 05 three-way matching reads real posted GRN accepted quantities.
    - Scheduled `NotifyOverdueGrnsJob` hourly (`routes/console.php`) to alert branch supervisors when an unposted GRN exceeds `grn_post_deadline_hours`.
+
+
+### 2026-12-14 — Module 06, Task 5: Putaway Suggester, QR Pallet Labels & Forklift Licence Contract
+
+1. **Putaway Optimization & Override Governance (`PutawaySuggesterContract`, `OperatorLicenceCheck`)**
+   - `PutawaySuggester::suggestForGrn()` scores active `main`/`sub_main` locations by free capacity, same SKU+batch consolidation, 30-day SKU issue velocity (`pick_priority` near dispatch bay), and older-batch accessibility, and generates structured QR pallet label payloads (`PutawayTask` implements `Printable` with `documents::prints.pallet-label`).
+   - `confirmPutaway()` requires an `override_reason` whenever the storekeeper chooses a location other than `suggested_location_id`, checks `OperatorLicenceCheck::assertLicensed()` for the forklift operator, and transfers stock atomically via `StockServiceContract::transfer()`.
+   - `OperatorLicenceCheck` ships with `PermissiveOperatorLicenceCheck` as its documented default until Module 14 (HR) binds the real licence check.

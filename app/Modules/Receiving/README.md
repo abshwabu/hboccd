@@ -14,6 +14,7 @@ Owns reusable operational checklists, gate logs, blind-count goods receipt notes
 | `goods_receipts` | Branch-scoped (`BelongsToBranch`, `Auditable`, `PostableDocument`) blind-count GRN header (`grn_no`, `po_id`, `gate_log_id`, `received_at`, `status`, `storekeeper_id`, `supervisor_id`, `is_unordered`, `deviation_id`, `requires_supervisor_signoff`, returnables JSON) |
 | `goods_receipt_lines` | GRN SKU lines (`ordered_qty`, `delivery_note_qty`, `counted_qty`, `damaged_qty`, `accepted_qty`, `production_date`, `expiry_date`, `batch_code`, `location_id`, `quality_issue`, `decision`, `shelf_life_flagged`, `remaining_shelf_life_days`) |
 | `document_signoffs` | Branch-scoped (`BelongsToBranch`, `Auditable`) morph sign-offs (`driver`, `storekeeper`, `supervisor`, `gate_officer`; `confirmation_pin`, `password_reentry`, `driver_ack`) |
+| `putaway_tasks` | Branch-scoped (`BelongsToBranch`, `Auditable`, `Printable`) putaway assignments (`from_location_id`, `suggested_location_id`, `confirmed_location_id`, `override_reason`, `pallet_label_data` JSON with QR payload) |
 
 ## Seeded Templates (`ChecklistTemplateSeeder`)
 
@@ -36,6 +37,8 @@ Owns reusable operational checklists, gate logs, blind-count goods receipt notes
 - `GrnPostingServiceContract` / `GrnPostingService`:
   - `post()` requires both `gate_pre_offload` and `pre_grn_sign` checklists + all sign-offs, blocks `Finance/Accountant`, creates batches, calls `StockServiceContract::receive()` (`available` for accepted, `quarantine` in quarantine zone for damaged/held), updates PO progress (`partly_received`/`received`), makes GRN immutable (`PostableDocument`), and dispatches `GoodsReceiptPosted` after commit.
 - `ReceivingGoodsReceivedLookup`: real implementation of `Purchasing\Contracts\GoodsReceivedLookup` exposing posted GRN accepted quantities for three-way matching.
+- `PutawaySuggesterContract` / `PutawaySuggester`: suggests storage locations by zone type, free capacity, same SKU+batch consolidation, 30-day issue velocity (`pick_priority`), and older-batch accessibility; generates QR pallet labels (`Printable`); `confirmPutaway()` enforces override reason when changed, verifies `OperatorLicenceCheck`, and transfers stock via `StockServiceContract::transfer()`.
+- `OperatorLicenceCheck` contract (default `PermissiveOperatorLicenceCheck`; Module 14 HR binds the real licence verification).
 - `NotifyOverdueGrnsJob` (scheduled hourly in `routes/console.php`): alerts branch supervisors when an unposted GRN exceeds `grn_post_deadline_hours`.
 
 ## Domain Events (`ShouldDispatchAfterCommit`)
@@ -47,7 +50,8 @@ Owns reusable operational checklists, gate logs, blind-count goods receipt notes
 - `ChecklistTemplateResource` (`/admin/checklist-templates`, Operations group) — manage reusable checklist templates.
 - `ChecklistRunResource` (`/admin/checklist-runs`, Operations group) — view branch-scoped checklist completion records.
 - `GateLogResource` (`/admin/gate-logs`, Operations group) — back-office gate log view and `Admit` / `Start Offloading` / `Release` actions.
-- `GoodsReceiptResource` (`/admin/goods-receipts`, Operations group) — back-office GRN view (hiding `ordered_qty` and `delivery_note_qty` while `draft`).
+- `GoodsReceiptResource` (`/admin/goods-receipts`, Operations group) — back-office GRN view (hiding `ordered_qty` and `delivery_note_qty` while `draft`) and `Post GRN` action.
+- `PutawayTaskResource` (`/admin/putaway-tasks`, Operations group) — confirm suggested putaway location or override with mandatory reason.
 - Field PWA Security Officer Gate Screen (`resources/field/views/GateLogView.vue` at `/field/gate`) — scan/type plate, flag documents, capture document & seal photos, and sync offline arrivals via `receiving.gate_log.arrive` + `/api/field/v1/gate-logs`.
 - Field GRN API (`/api/field/v1/goods-receipts/*`) — `POST /goods-receipts`, `GET|POST /goods-receipts/{id}/blind-count`, `POST /goods-receipts/{id}/lines/{lineId}/photos`, `GET /goods-receipts/{id}/comparison` (409 before count).
 

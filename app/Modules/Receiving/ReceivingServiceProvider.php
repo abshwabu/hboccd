@@ -8,12 +8,15 @@ use App\Modules\Receiving\Contracts\ChecklistServiceContract;
 use App\Modules\Receiving\Contracts\GateLogServiceContract;
 use App\Modules\Receiving\Contracts\GoodsReceiptServiceContract;
 use App\Modules\Receiving\Contracts\GrnPostingServiceContract;
+use App\Modules\Receiving\Contracts\OperatorLicenceCheck;
+use App\Modules\Receiving\Contracts\PutawaySuggesterContract;
 use App\Modules\Receiving\Contracts\SignoffServiceContract;
 use App\Modules\Receiving\Handlers\GateLogArriveCommandHandler;
 use App\Modules\Receiving\Models\ChecklistRun;
 use App\Modules\Receiving\Models\ChecklistTemplate;
 use App\Modules\Receiving\Models\GateLog;
 use App\Modules\Receiving\Models\GoodsReceipt;
+use App\Modules\Receiving\Models\PutawayTask;
 use App\Modules\Receiving\Policies\ChecklistPolicy;
 use App\Modules\Receiving\Policies\GateLogPolicy;
 use App\Modules\Receiving\Policies\GoodsReceiptPolicy;
@@ -21,6 +24,8 @@ use App\Modules\Receiving\Services\ChecklistService;
 use App\Modules\Receiving\Services\GateLogService;
 use App\Modules\Receiving\Services\GoodsReceiptService;
 use App\Modules\Receiving\Services\GrnPostingService;
+use App\Modules\Receiving\Services\PermissiveOperatorLicenceCheck;
+use App\Modules\Receiving\Services\PutawaySuggester;
 use App\Modules\Receiving\Services\ReceivingGoodsReceivedLookup;
 use App\Modules\Receiving\Services\SignoffService;
 use Illuminate\Support\Facades\Gate;
@@ -45,6 +50,10 @@ class ReceivingServiceProvider extends ServiceProvider
         $this->app->singleton(GrnPostingService::class);
         $this->app->alias(GrnPostingService::class, GrnPostingServiceContract::class);
 
+        $this->app->singleton(OperatorLicenceCheck::class, PermissiveOperatorLicenceCheck::class);
+        $this->app->singleton(PutawaySuggester::class);
+        $this->app->alias(PutawaySuggester::class, PutawaySuggesterContract::class);
+
         // Bind Purchasing's GoodsReceivedLookup contract to real posted GRN data
         $this->app->singleton(GoodsReceivedLookup::class, ReceivingGoodsReceivedLookup::class);
     }
@@ -55,6 +64,7 @@ class ReceivingServiceProvider extends ServiceProvider
         Gate::policy(ChecklistRun::class, ChecklistPolicy::class);
         Gate::policy(GateLog::class, GateLogPolicy::class);
         Gate::policy(GoodsReceipt::class, GoodsReceiptPolicy::class);
+        Gate::policy(PutawayTask::class, GoodsReceiptPolicy::class);
 
         if ($this->app->bound(FieldCommandRegistry::class)) {
             $this->app->make(FieldCommandRegistry::class)
