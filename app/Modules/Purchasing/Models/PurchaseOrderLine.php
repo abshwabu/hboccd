@@ -14,7 +14,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $received_cases
  * @property string|null $unit_price
  * @property string|null $service_charge_per_case
+ * @property string $line_total
+ * @property string|null $price_override_reason
+ * @property int|null $price_overridden_by
  * @property string|null $notes
+ * @property string|null $remarks
  */
 class PurchaseOrderLine extends Model
 {
@@ -28,7 +32,11 @@ class PurchaseOrderLine extends Model
         'received_cases',
         'unit_price',
         'service_charge_per_case',
+        'line_total',
+        'price_override_reason',
+        'price_overridden_by',
         'notes',
+        'remarks',
     ];
 
     protected function casts(): array
@@ -39,6 +47,7 @@ class PurchaseOrderLine extends Model
             'received_cases' => 'integer',
             'unit_price' => 'decimal:4',
             'service_charge_per_case' => 'decimal:2',
+            'line_total' => 'decimal:2',
         ];
     }
 

@@ -313,3 +313,10 @@
 1. **Replenishment Engine & Draft PO Generation**
    - `ReplenishmentSuggester` computes suggested cases per branch/SKU from Module 02 `product_branch_levels`, `available + in_transit` balances, `stock_ledger` average daily issues over a configurable lookback window (`BigDecimal`, no floats), `ReplenishmentPromotionProvider` (with `NoOpReplenishmentPromotionProvider` default for Module 12), and manual `replenishment_flags`.
    - `createDraftPo()` creates a numbered `draft` `PurchaseOrder` (`DocumentNumber::next('purchase_order', ...)`), snapshots current approved `price_components`, and records `SodActions::PO_PREPARE` for SoD Rule 1 enforcement in Task 2.
+
+### 2026-12-14 — Module 05, Task 2: Purchase Orders & Bottler Confirmation (PUR-02 to PUR-05, PUR-11)
+
+1. **PO Approval, SoD Rule 1 & Module 06 Receiving Contracts**
+   - `PurchaseOrderService` enforces SoD Rule 1 (`PO_PREPARE`, `PO_CHECK`, `PO_APPROVE` must be 3 distinct users), computes exact `BigDecimal` totals (`total_ex_vat`, `total_incl_vat`) from approved Module 02 price components (with permission+reason-gated overrides), and requires `Owner/General Manager` approval when `total_incl_vat > large_order_value` or when any line exceeds `unusual_order_pct` (default 50%) above the SKU's historical branch average.
+   - `assertUnorderedReceiptAllowed()` enforces a GM-approved `unordered_receipt` Deviation Log entry for Module 06 (Receiving), and `recordReceivingProgress()` advances `confirmed -> partly_received -> received`.
+   - `PurchaseOrder` implements `App\Support\Contracts\Printable` (`documents::prints.purchase-order`) for Module 17.

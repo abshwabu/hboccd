@@ -2,10 +2,15 @@
 
 namespace App\Modules\Purchasing;
 
+use App\Modules\Purchasing\Contracts\PurchaseOrderServiceContract;
 use App\Modules\Purchasing\Contracts\ReplenishmentPromotionProvider;
 use App\Modules\Purchasing\Contracts\ReplenishmentSuggesterContract;
+use App\Modules\Purchasing\Models\PurchaseOrder;
+use App\Modules\Purchasing\Policies\PurchaseOrderPolicy;
 use App\Modules\Purchasing\Services\NoOpReplenishmentPromotionProvider;
+use App\Modules\Purchasing\Services\PurchaseOrderService;
 use App\Modules\Purchasing\Services\ReplenishmentSuggester;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class PurchasingServiceProvider extends ServiceProvider
@@ -15,10 +20,13 @@ class PurchasingServiceProvider extends ServiceProvider
         $this->app->singleton(ReplenishmentPromotionProvider::class, NoOpReplenishmentPromotionProvider::class);
         $this->app->bind(ReplenishmentSuggester::class);
         $this->app->alias(ReplenishmentSuggester::class, ReplenishmentSuggesterContract::class);
+        $this->app->singleton(PurchaseOrderService::class);
+        $this->app->alias(PurchaseOrderService::class, PurchaseOrderServiceContract::class);
     }
 
     public function boot(): void
     {
         $this->loadViewsFrom(__DIR__.'/Resources/views', 'purchasing');
+        Gate::policy(PurchaseOrder::class, PurchaseOrderPolicy::class);
     }
 }

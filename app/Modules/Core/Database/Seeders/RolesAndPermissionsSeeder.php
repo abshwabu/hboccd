@@ -66,7 +66,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'Owner/General Manager' => $allPermissions,
             'System Administrator' => $this->filterByPrefix($allPermissions, ['core.', 'migration.', 'documents.']),
             'Operations Manager' => array_merge($this->filterByPrefix($allPermissions, ['warehouse.', 'purchasing.', 'receiving.', 'empties.', 'sales.', 'van.', 'fleet.', 'reporting.', 'documents.']), ['parties.suppliers.view', 'parties.routes.view', 'parties.routes.create', 'parties.routes.edit', 'parties.reason_codes.view', 'parties.reason_codes.create', 'parties.reason_codes.edit']),
-            'Sales Manager' => $this->filterByPrefix($allPermissions, ['catalog.', 'parties.', 'sales.', 'van.', 'credit.', 'reporting.', 'documents.']),
+            'Sales Manager' => array_merge($this->filterByPrefix($allPermissions, ['catalog.', 'parties.', 'sales.', 'van.', 'credit.', 'reporting.', 'documents.']), ['purchasing.purchase_orders.view', 'purchasing.purchase_orders.create', 'purchasing.purchase_orders.edit', 'purchasing.purchase_orders.approve']),
             'Warehouse Manager/Supervisor' => $this->filterByPrefix($allPermissions, ['warehouse.', 'receiving.', 'empties.', 'van.loads.', 'documents.']),
             'Storekeeper' => ['warehouse.stock.view', 'warehouse.transfers.view', 'warehouse.transfers.create', 'warehouse.counts.view', 'warehouse.counts.create', 'receiving.goods_receipts.view', 'receiving.goods_receipts.create', 'van.loads.view', 'van.loads.create'],
             'Picker/Checker/Loader' => ['warehouse.stock.view', 'receiving.goods_receipts.view', 'van.loads.view', 'sales.orders.view'],

@@ -10,17 +10,23 @@ Owns replenishment suggestions (`PUR-01`), purchase orders, bottler confirmation
 | --- | --- |
 | `replenishment_flags` | Branch-scoped (`BelongsToBranch`, `Auditable`) manual urgent replenishment flags & override case counts per SKU |
 | `purchase_orders` | Branch-scoped (`BelongsToBranch`, `Auditable`) purchase orders numbered via `DocumentNumber::next('purchase_order', ...)` |
-| `purchase_order_lines` | PO line items (`qty_cases`, `confirmed_cases`, `received_cases`, `unit_price DECIMAL(18,4)`, `service_charge_per_case DECIMAL(18,2)`) |
+| `purchase_order_lines` | PO line items (`qty_cases`, `confirmed_cases`, `received_cases`, `unit_price DECIMAL(18,4)`, `service_charge_per_case DECIMAL(18,2)`, `line_total`, price override audit fields) |
+| `purchase_order_empties` | Empty cases / returnable items to be returned to the bottler with the PO |
 
 ## Services, Contracts & DTOs
 
 - `ReplenishmentSuggesterContract` / `ReplenishmentSuggester`:
   - `suggestForBranch($branchId, $options)` -> `list<ReplenishmentSuggestionDTO>` combining Module 02 min/max levels, `available + in_transit` stock, average daily issues from `stock_ledger`, active promotions (`ReplenishmentPromotionProvider`, default `NoOpReplenishmentPromotionProvider`), and manual urgent flags.
   - `setUrgentFlag(...)` and one-click `createDraftPo(...)` (recording `SodActions::PO_PREPARE`).
+- `PurchaseOrderServiceContract` / `PurchaseOrderService`:
+  - `recalculateTotals()`, `overrideLinePrice()` (authorised role + reason), `check()` / `approve()` (SoD Rule 1 + GM approval when `total_incl_vat > large_order_value` or unusual quantity), `markSent()`, `recordBottlerConfirmation()`, `cancel()`.
+  - Module 06 contracts: `assertUnorderedReceiptAllowed($branchId, $grnDocument)` (requires GM-approved `unordered_receipt` Deviation Log) and `recordReceivingProgress($poId, $receivedCasesByProductId)`.
+  - `PurchaseOrder` implements `App\Support\Contracts\Printable` (`documents::prints.purchase-order`).
 
 ## Filament Screens
 
 - `ReplenishmentPage` (`/admin/replenishment`, Purchasing group) showing suggestions, reasons, configurable lookback window, and one-click **Create Draft PO**.
+- `PurchaseOrderResource` (`/admin/purchase-orders`, Purchasing group) with lines, empties-to-return, and `Check` / `Approve` workflow actions.
 
 ## Permissions & Settings Keys
 
