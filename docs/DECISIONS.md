@@ -372,3 +372,13 @@
    - `compare()` automatically invokes `ClaimServiceContract::createFromDiscrepancy()` for shortages (`counted < delivery_note_qty`) and damaged/rejected/quarantined quantities, and sets `requires_supervisor_signoff = true` when total variance exceeds `tolerance_receiving`.
    - Unordered receipts (`is_unordered = true`) require `po_id = null` and a GM-approved `unordered_receipt` entry in `deviation_logs`.
    - Defined `App\Modules\Empties\Contracts\BottlerEmptiesRecorder` + `NullBottlerEmptiesRecorder` (bound in `EmptiesServiceProvider`) so Module 08 replaces the ledger writer cleanly without modifying `Receiving`.
+
+
+### 2026-12-14 — Module 06, Task 4: Sign-Offs, GRN Stock Posting & Real GoodsReceivedLookup
+
+1. **Sign-Offs, Checklists & SoD Posting Gate (`SignoffServiceContract`, `GrnPostingServiceContract`)**
+   - `document_signoffs` captures `driver` (name typed + ticked), `storekeeper`, `gate_officer`, and `supervisor` (when `requires_supervisor_signoff = true`) using `password_reentry` (verified via `Hash::check`) or `confirmation_pin` (4–8 digits). `GoodsReceipt` implements `Printable` (`documents::prints.goods-receipt`) for Module 17 wet-signature copies.
+   - `GoodsReceiptService::createDraft()` enforces SoD Rule 2 (`GRN_CREATE` on `po:{id}`), blocking the PO preparer from creating its GRN. `GrnPostingService::post()` explicitly blocks `Finance/Accountant` from posting GRNs.
+   - `GrnPostingService::post()` requires both `gate_pre_offload` and `pre_grn_sign` checklists plus all sign-offs, creates `batches`, receives accepted cases as `available` and damaged/quarantined cases as `quarantine` in the branch `quarantine` zone via `StockServiceContract::receive()`, updates PO progress (`partly_received`/`received`), and dispatches `GoodsReceiptPosted` after commit.
+   - Bound `Purchasing\Contracts\GoodsReceivedLookup` to `ReceivingGoodsReceivedLookup` (replacing `NullGoodsReceivedLookup`) so Module 05 three-way matching reads real posted GRN accepted quantities.
+   - Scheduled `NotifyOverdueGrnsJob` hourly (`routes/console.php`) to alert branch supervisors when an unposted GRN exceeds `grn_post_deadline_hours`.

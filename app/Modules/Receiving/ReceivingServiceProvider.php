@@ -3,9 +3,12 @@
 namespace App\Modules\Receiving;
 
 use App\Field\Services\FieldCommandRegistry;
+use App\Modules\Purchasing\Contracts\GoodsReceivedLookup;
 use App\Modules\Receiving\Contracts\ChecklistServiceContract;
 use App\Modules\Receiving\Contracts\GateLogServiceContract;
 use App\Modules\Receiving\Contracts\GoodsReceiptServiceContract;
+use App\Modules\Receiving\Contracts\GrnPostingServiceContract;
+use App\Modules\Receiving\Contracts\SignoffServiceContract;
 use App\Modules\Receiving\Handlers\GateLogArriveCommandHandler;
 use App\Modules\Receiving\Models\ChecklistRun;
 use App\Modules\Receiving\Models\ChecklistTemplate;
@@ -17,6 +20,9 @@ use App\Modules\Receiving\Policies\GoodsReceiptPolicy;
 use App\Modules\Receiving\Services\ChecklistService;
 use App\Modules\Receiving\Services\GateLogService;
 use App\Modules\Receiving\Services\GoodsReceiptService;
+use App\Modules\Receiving\Services\GrnPostingService;
+use App\Modules\Receiving\Services\ReceivingGoodsReceivedLookup;
+use App\Modules\Receiving\Services\SignoffService;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -32,6 +38,15 @@ class ReceivingServiceProvider extends ServiceProvider
 
         $this->app->singleton(GoodsReceiptService::class);
         $this->app->alias(GoodsReceiptService::class, GoodsReceiptServiceContract::class);
+
+        $this->app->singleton(SignoffService::class);
+        $this->app->alias(SignoffService::class, SignoffServiceContract::class);
+
+        $this->app->singleton(GrnPostingService::class);
+        $this->app->alias(GrnPostingService::class, GrnPostingServiceContract::class);
+
+        // Bind Purchasing's GoodsReceivedLookup contract to real posted GRN data
+        $this->app->singleton(GoodsReceivedLookup::class, ReceivingGoodsReceivedLookup::class);
     }
 
     public function boot(): void

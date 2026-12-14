@@ -6,11 +6,13 @@ use App\Models\User;
 use App\Support\Concerns\Auditable;
 use App\Support\Concerns\BelongsToBranch;
 use App\Support\Concerns\PostableDocument;
+use App\Support\Contracts\Printable;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * @property int $id
@@ -40,7 +42,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read User|null $supervisor
  * @property-read Collection<int, GoodsReceiptLine> $lines
  */
-class GoodsReceipt extends Model
+class GoodsReceipt extends Model implements Printable
 {
     use Auditable;
     use BelongsToBranch;
@@ -131,5 +133,42 @@ class GoodsReceipt extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(GoodsReceiptLine::class, 'goods_receipt_id');
+    }
+
+    /**
+     * @return MorphMany<DocumentSignoff, $this>
+     */
+    public function signoffs(): MorphMany
+    {
+        return $this->morphMany(DocumentSignoff::class, 'document');
+    }
+
+    public function printTemplate(): string
+    {
+        return 'documents::prints.goods-receipt';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toPrintData(): array
+    {
+        $this->loadMissing(['lines', 'gateLog', 'storekeeper', 'supervisor', 'signoffs']);
+
+        return [
+            'grn_no' => $this->grn_no,
+            'branch_id' => $this->branch_id,
+            'po_id' => $this->po_id,
+            'gate_log_no' => $this->gateLog->gate_log_no,
+            'truck_plate' => $this->gateLog->truck_plate,
+            'received_at' => $this->received_at->toIso8601String(),
+            'status' => $this->status,
+            'is_unordered' => $this->is_unordered,
+            'storekeeper' => $this->storekeeper->name,
+            'supervisor' => $this->supervisor?->name,
+            'lines' => $this->lines->toArray(),
+            'empties_balance' => $this->empties_balance,
+            'signoffs' => $this->signoffs->toArray(),
+        ];
     }
 }

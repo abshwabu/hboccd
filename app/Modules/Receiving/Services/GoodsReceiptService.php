@@ -6,7 +6,9 @@ use App\Models\User;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\AttachmentServiceContract;
 use App\Modules\Core\Contracts\DocumentNumberContract;
+use App\Modules\Core\Contracts\SeparationOfDutiesContract;
 use App\Modules\Core\Contracts\SettingsContract;
+use App\Modules\Core\Contracts\SodActions;
 use App\Modules\Empties\Contracts\BottlerEmptiesRecorder;
 use App\Modules\Empties\DTOs\BottlerEmptiesMovementDTO;
 use App\Modules\Purchasing\Contracts\ClaimServiceContract;
@@ -33,6 +35,7 @@ class GoodsReceiptService implements GoodsReceiptServiceContract
         private readonly AttachmentServiceContract $attachments,
         private readonly BottlerEmptiesRecorder $emptiesRecorder,
         private readonly ClaimServiceContract $claims,
+        private readonly SeparationOfDutiesContract $sod,
     ) {}
 
     public function createDraft(array $data, User $storekeeper): GoodsReceipt
@@ -77,6 +80,9 @@ class GoodsReceiptService implements GoodsReceiptServiceContract
             $this->assertGmApprovedUnorderedDeviation($branchId, $deviationId);
         } elseif ($poId === null) {
             throw new DomainException('A purchase order is required unless this is an approved unordered receipt.');
+        } else {
+            // SoD Rule 2: the user who prepared the PO cannot create its GRN
+            $this->sod->assert($storekeeper, SodActions::GRN_CREATE, "po:{$poId}");
         }
 
         $supplierId = $data['supplier_id'] ?? null;
@@ -122,6 +128,10 @@ class GoodsReceiptService implements GoodsReceiptServiceContract
                 'client_uuid' => $clientUuid,
                 'notes' => isset($data['notes']) && trim((string) $data['notes']) !== '' ? trim((string) $data['notes']) : null,
             ]);
+
+            if ($poId !== null) {
+                $this->sod->assertAndRecord($storekeeper, SodActions::GRN_CREATE, "po:{$poId}", $grn);
+            }
 
             if ($poId !== null) {
                 $poLines = DB::table('purchase_order_lines')

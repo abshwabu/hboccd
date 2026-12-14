@@ -13,6 +13,7 @@ Owns reusable operational checklists, gate logs, blind-count goods receipt notes
 | `gate_logs` | Branch-scoped (`BelongsToBranch`, `Auditable`) truck arrival & security gate log (`gate_log_no`, `arrived_at`, `truck_plate`, `driver_name`, `driver_id_number`, `load_number`, `seal_number`, `documents_received` JSON, `po_id`, `status`, `security_user_id`, `client_uuid`) |
 | `goods_receipts` | Branch-scoped (`BelongsToBranch`, `Auditable`, `PostableDocument`) blind-count GRN header (`grn_no`, `po_id`, `gate_log_id`, `received_at`, `status`, `storekeeper_id`, `supervisor_id`, `is_unordered`, `deviation_id`, `requires_supervisor_signoff`, returnables JSON) |
 | `goods_receipt_lines` | GRN SKU lines (`ordered_qty`, `delivery_note_qty`, `counted_qty`, `damaged_qty`, `accepted_qty`, `production_date`, `expiry_date`, `batch_code`, `location_id`, `quality_issue`, `decision`, `shelf_life_flagged`, `remaining_shelf_life_days`) |
+| `document_signoffs` | Branch-scoped (`BelongsToBranch`, `Auditable`) morph sign-offs (`driver`, `storekeeper`, `supervisor`, `gate_officer`; `confirmation_pin`, `password_reentry`, `driver_ack`) |
 
 ## Seeded Templates (`ChecklistTemplateSeeder`)
 
@@ -30,6 +31,16 @@ Owns reusable operational checklists, gate logs, blind-count goods receipt notes
   - `createDraft()` (numbered via `DocumentNumber::next('goods_receipt', ...)`; enforces GM-approved `unordered_receipt` Deviation Log when `is_unordered = true` with `po_id = null`).
   - `blindCountView()` (strictly excludes `ordered_qty` and `delivery_note_qty`), `attachLinePhoto()`, `recordBlindCount()` (shelf-life flagging against `products.min_remaining_shelf_life_days` defaulting to `quarantine`, mandatory REC-05 photos for non-`accept` decisions, returnables recorded via `Empties\Contracts\BottlerEmptiesRecorder`).
   - `compare()` (returns HTTP 409 via `BlindCountNotCompletedException` before count is saved; reveals Ordered / On Delivery Note / Received / Accepted / Damaged-or-Rejected, raises `ClaimServiceContract::createFromDiscrepancy()` automatically for shortages/damage/rejects, and flags `requires_supervisor_signoff` above `tolerance_receiving`).
+- `SignoffServiceContract` / `SignoffService`:
+  - `recordDriverSignoff()` (typed & ticked) and `recordUserSignoff()` (`confirmation_pin` or `password_reentry`) for `storekeeper`, `gate_officer`, and `supervisor` (when required), advancing GRN `compared -> signed`.
+- `GrnPostingServiceContract` / `GrnPostingService`:
+  - `post()` requires both `gate_pre_offload` and `pre_grn_sign` checklists + all sign-offs, blocks `Finance/Accountant`, creates batches, calls `StockServiceContract::receive()` (`available` for accepted, `quarantine` in quarantine zone for damaged/held), updates PO progress (`partly_received`/`received`), makes GRN immutable (`PostableDocument`), and dispatches `GoodsReceiptPosted` after commit.
+- `ReceivingGoodsReceivedLookup`: real implementation of `Purchasing\Contracts\GoodsReceivedLookup` exposing posted GRN accepted quantities for three-way matching.
+- `NotifyOverdueGrnsJob` (scheduled hourly in `routes/console.php`): alerts branch supervisors when an unposted GRN exceeds `grn_post_deadline_hours`.
+
+## Domain Events (`ShouldDispatchAfterCommit`)
+
+- `GoodsReceiptPosted` — carries GRN lines (`product_id`, `batch_id`, `accepted_cases`, `quarantined_cases`, `unit_price`, `accepted_value`) and `totalAcceptedValue`.
 
 ## Filament & Field PWA Screens
 

@@ -2,13 +2,17 @@
 
 namespace App\Modules\Receiving\Filament\Resources;
 
+use App\Models\User;
+use App\Modules\Receiving\Contracts\GrnPostingServiceContract;
 use App\Modules\Receiving\Filament\Resources\GoodsReceiptResource\Pages;
 use App\Modules\Receiving\Models\GoodsReceipt;
 use Filament\Infolists;
 use Filament\Infolists\Infolist;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Throwable;
 
 class GoodsReceiptResource extends Resource
 {
@@ -83,6 +87,23 @@ class GoodsReceiptResource extends Resource
             ->defaultSort('id', 'desc')
             ->actions([
                 Tables\Actions\ViewAction::make(),
+                Tables\Actions\Action::make('post')
+                    ->label('Post GRN')
+                    ->color('success')
+                    ->visible(static fn (GoodsReceipt $record): bool => in_array($record->status, [GoodsReceipt::STATUS_COMPARED, GoodsReceipt::STATUS_SIGNED], true))
+                    ->action(function (GoodsReceipt $record): void {
+                        $user = auth()->user();
+                        if (! $user instanceof User) {
+                            return;
+                        }
+
+                        try {
+                            app(GrnPostingServiceContract::class)->post($record, $user);
+                            Notification::make()->title("GRN {$record->grn_no} posted to stock")->success()->send();
+                        } catch (Throwable $e) {
+                            Notification::make()->title($e->getMessage())->danger()->send();
+                        }
+                    }),
             ]);
     }
 
