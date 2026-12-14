@@ -307,3 +307,9 @@
 1. **Concurrency Resilience & Full Module 04 Acceptance Verification**
    - Configured `StockService` write transactions (`receive`, `issue`, `reserve`) with 5 retry attempts (`DB::transaction(..., 5)`) alongside `SELECT ... FOR UPDATE` row locks.
    - Verified in `WarehouseAcceptanceTest` that two concurrent PHP child processes racing to issue the last 10 cases (240 units) yield exactly 1 success and 1 failure with final balance `0` (never negative) and exact ledger agreement, alongside FEFO ordering (`2026-08-01` -> `2026-09-01` -> `2026-10-01`), FEFO guard refusal + supervisor override, `stock_ledger` immutability + `ledger:verify`, reserve/release + quarantine status change, and location/inter-branch transfers.
+
+### 2026-12-14 — Module 05, Task 1: Replenishment (PUR-01)
+
+1. **Replenishment Engine & Draft PO Generation**
+   - `ReplenishmentSuggester` computes suggested cases per branch/SKU from Module 02 `product_branch_levels`, `available + in_transit` balances, `stock_ledger` average daily issues over a configurable lookback window (`BigDecimal`, no floats), `ReplenishmentPromotionProvider` (with `NoOpReplenishmentPromotionProvider` default for Module 12), and manual `replenishment_flags`.
+   - `createDraftPo()` creates a numbered `draft` `PurchaseOrder` (`DocumentNumber::next('purchase_order', ...)`), snapshots current approved `price_components`, and records `SodActions::PO_PREPARE` for SoD Rule 1 enforcement in Task 2.
