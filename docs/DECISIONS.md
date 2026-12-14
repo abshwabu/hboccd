@@ -435,3 +435,30 @@
 4. **Daily Housekeeping & Screens (`HousekeepingServiceContract`, Field PWA)**
    - Reuses Module 06's `ChecklistServiceContract` with the seeded `daily_housekeeping` template (`cleanliness`, `temperature_and_ventilation`, `leaks`, `pests`), supervisor sign-off, and daily `CheckMissingHousekeepingJob` alert.
    - Added Filament resources (`AdjustmentRequestResource`, `QuarantineCaseResource`, `DestructionCertificateResource`, `HousekeepingLogResource`) and Field PWA views (`StockCountView.vue` at `/field/count`, `QuarantineCaptureView.vue` at `/field/quarantine`), verified end-to-end in `WarehouseOperationsAcceptanceTest`.
+
+
+### 2026-12-14 — Module 08, Task 1: Empties Ledger, Depot Stock & Party Balance Model
+
+1. **Append-Only Component Ledger & Empty-Case Expansion (`EmptiesLedgerServiceContract`)**
+   - `empties_ledger` is append-only at both Eloquent (`ImmutableDocumentException`) and database trigger levels (`BEFORE UPDATE`/`BEFORE DELETE` for SQLite and MySQL/MariaDB), tracking `party_type` (`customer|bottler|van|warehouse`), `returnable_item_id`, `condition` (`good|damaged|foreign|broken`), `qty_delta`, and `value_delta` using the effective deposit in force (`good` and `damaged` carry effective deposit; `foreign` and `broken` carry `0.00` deposit credit).
+   - `empties_stock` maintains separate row-locked accounts for bottles, crates, and pallets in the depot's empties area.
+   - `recordEmptyCaseSkuMovement()` expands empty-case SKUs and returnable products into bottle and crate rows via Module 02 `returnable_links`; PET products (`is_returnable = false` with no links) never create returnable rows.
+   - `partyBalance()` reports customer and bottler balances simultaneously in components, equivalent complete cases + loose components (via `empty_case_product_id`), and ETB at the current effective deposit, surfaced in `EmptiesBalancesPage` (`/admin/empties-balances`).
+
+
+### 2026-12-14 — Module 08, Task 2: Empties Receipts, Warehouse Sort & Dual Bottler Sign-Offs
+
+1. **Source vs Warehouse Recount, Sort Gate & Damaged Credit Mode (`EmptiesReceiptServiceContract`)**
+   - `empties_receipts` is numbered per branch via `DocumentNumber::next('empties_return', ...)` (`EMP`), snapshots `deposit_per_unit` and `balance_before` at creation, and snapshots `balance_after` on posting.
+   - `recordWarehouseRecountAndSort()` records `count_difference = recounted - source`, requires `qty_good + qty_damaged + qty_foreign + qty_broken === qty_recounted_at_warehouse`, rejects `foreign` and `broken` with `0.00` credit, and credits `damaged` according to `damaged_empties_credit_mode` (`none` = 0%, `partial`/`reduced` = configurable rate defaulting to 50%, `full` = 100%).
+   - `post()` blocks posting until sort is complete, and for `reference_type = to_bottler` enforces joint signatures from both parties (`driver` + `storekeeper`/`supervisor`/`gate_officer`) in `document_signoffs`.
+
+
+### 2026-12-14 — Module 08, Task 3: Cross-Module EmptiesService & Real BottlerEmptiesRecorder
+
+1. **Cross-Module Facade (`EmptiesServiceContract` / `EmptiesService`)**
+   - `issueWithSale()` increases account customer balances by returnable cases sent out and returns exact deposit ETB; walk-in customers create zero ledger rows while still returning the deposit ETB to charge on the invoice; PET products contribute `0.00` and zero ledger rows.
+   - `creditReturn()` returns credit ETB for good empties, increases depot `empties_stock`, and reduces account customer balances (no customer ledger rows for walk-ins).
+   - `balance()` returns `EmptiesPartyBalanceDTO` (components, equivalent cases + loose, ETB at current deposit); `settleInCash()` settles an account customer's empties balance in cash (`charge_customer` | `payout_customer`) at current deposit with mandatory `empties.empties_returns.approve` manager authorization and an `empties_cash_settlement` audit log entry.
+2. **Real `BottlerEmptiesRecorder` Binding (`RealBottlerEmptiesRecorder`)**
+   - Replaced `NullBottlerEmptiesRecorder` binding in `EmptiesServiceProvider` with `RealBottlerEmptiesRecorder`, recording returnables received with bottler deliveries (`+`) and empties sent back (`-`) in `empties_ledger` so Module 06 GRNs automatically maintain the running bottler balance (`owed before + received - sent back`).
