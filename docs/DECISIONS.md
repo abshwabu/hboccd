@@ -340,3 +340,9 @@
    - `SupplierPaymentService` enforces `method IN (cash, bank, cheque)` (requiring `bank_account_id` + `transaction_ref` for bank/cheque), computes exact `amount_paid = G - H - appliedCreditNotes`, and enforces SoD Rule 3 (receiver cannot pay) and SoD Rule 4 (payment creator cannot approve).
    - `supplier_ledger` is append-only (Eloquent guards + MySQL/SQLite `BEFORE UPDATE`/`BEFORE DELETE` triggers), recording `invoice` (`credit = G`), `credit_note` (`debit`), `payment` (`debit = G - H`), and `withholding` (`debit = H`) so a fully paid invoice nets to `0.00`.
    - Dispatched all 4 after-commit domain events: `PurchaseOrderApproved`, `SupplierInvoiceRegistered`, `SupplierPaymentPaid`, and `ClaimCreated`.
+
+### 2026-12-14 — Module 05, Task 6: Tests, Acceptance & Wrap-Up
+
+1. **Full Module 05 Acceptance Suite (`PurchasingAcceptanceTest`)**
+   - Verified all 6 required acceptance scenarios end-to-end: (1) PO totals from Module 02 price components + permission/reason-gated price overrides; (2) SoD Rule 1 on PO prepare/check/approve, `large_order_value` GM threshold, and SoD Rule 4 on payment create/approve; (3) exact Procedures Document bottler invoice (`1,448,720.71` payable, both typed and computed values stored, `0.03` within `tolerance_price_difference = 1.00` passing vs `50.00` requiring Finance reason); (4) 3-way matching on PO `1,650`/`450` vs GRN `1,644`/`446` blocking approval until claims exist for both SKUs; (5) `NotifyExpiringClaimsJob` firing `N` days before deadline and staying quiet outside the window; and (6) full manager lifecycle balancing `supplier_ledger` (`invoice` `G`, `credit_note`, `payment` `G - H - CN`, `withholding` `H`) to `0.00`.
+   - Note: Module 05 Task 3 originally referenced `price_difference_tolerance` in `docs/DECISIONS.md`; the canonical key across `SettingsSeeder` and `SupplierInvoiceService` is `tolerance_price_difference`.

@@ -49,8 +49,14 @@ Owns replenishment suggestions (`PUR-01`), purchase orders, bottler confirmation
 
 ## Permissions & Settings Keys
 
-- Permissions: `purchasing.purchase_orders.{view,create,edit,approve,post,reverse,export,view_cost}`, `purchasing.bottler_invoices.*`.
-- Settings keys (optional overrides): `replenishment_lookback_days` (default `30`), `replenishment_lead_time_days` (default `5`).
+- Permissions: `purchasing.purchase_orders.{view,create,edit,approve,post,reverse,export,view_cost}`, `purchasing.bottler_invoices.{view,create,edit,approve,post,reverse,export,view_cost}`.
+- Effective-dated settings keys (`SettingsContract`):
+  - `large_order_value` — branch threshold above which PO approval requires `Owner/General Manager`.
+  - `tolerance_price_difference` — maximum allowed ETB variance between bottler-typed and system-computed invoice figures before Finance must record an acknowledgement reason.
+  - `vat_rate`, `withholding_rate` — tax rates applied via Module 02 `SupplierInvoiceCalculatorContract`.
+  - `unusual_order_pct` — percentage above historical branch average that flags a PO for GM approval (default `50`).
+  - `claim_period_days` — days from delivery date to compute claim submission deadline (default `7`).
+  - `replenishment_lookback_days` (default `30`), `replenishment_lead_time_days` (default `5`).
 
 ## Cross-Module Communication
 
