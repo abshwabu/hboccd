@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Purchasing\Jobs\NotifyExpiringClaimsJob;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -12,6 +13,7 @@ Artisan::command('inspire', function (): void {
 Schedule::command('queue:prune-batches --hours=48')->daily();
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
 Schedule::command('model:prune')->daily();
+Schedule::job(new NotifyExpiringClaimsJob)->dailyAt('08:00');
 
 if (app()->environment('local') && class_exists(TelescopeServiceProvider::class)) {
     Schedule::command('telescope:prune --hours=48')->daily();

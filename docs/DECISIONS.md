@@ -326,3 +326,10 @@
 1. **Exact A–I Storage & Tolerance Acknowledgement Gate**
    - `SupplierInvoiceLineInput` accepts `Product|int` so `Purchasing` calls Module 02's `SupplierInvoiceCalculatorContract` without importing `Catalog\Models\Product`.
    - `SupplierInvoiceService::recompute()` stores both bottler-typed line totals and system-computed totals `A` through `I` (`payable = G - H`), computes `max_difference_amount` against `price_difference_tolerance`, and blocks `approve()` until Finance records an audited acknowledgement reason when above tolerance.
+
+### 2026-12-14 — Module 05, Task 4: Three-Way Matching, Claims & Credit Notes (PUR-07, PUR-08)
+
+1. **Module 06 Receiving Contract (`GoodsReceivedLookup`) & Mismatch Gate**
+   - `GoodsReceivedLookup` ships with `NullGoodsReceivedLookup` as its documented default until Module 06 binds the real GRN lookup.
+   - `ThreeWayMatcher` compares PO, GRN accepted, and invoiced quantities per SKU (enforcing SoD Rule 3 `SUPPLIER_INVOICE_MATCH`), and `SupplierInvoiceService::approve()` blocks approval whenever an unresolved quantity mismatch exists without a covering `Claim` or applied `CreditNote`.
+   - `ClaimService::createFromDiscrepancy()` sets `deadline = delivery_date + claim_period_days` (default 7 days), and `NotifyExpiringClaimsJob` is scheduled daily at `08:00` (`routes/console.php`) to notify Finance and Operations ahead of expiring claim deadlines.

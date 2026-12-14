@@ -14,6 +14,8 @@ Owns replenishment suggestions (`PUR-01`), purchase orders, bottler confirmation
 | `purchase_order_empties` | Empty cases / returnable items to be returned to the bottler with the PO |
 | `supplier_invoices` | Branch-scoped (`BelongsToBranch`, `Auditable`) bottler/supplier invoices storing system-computed totals `A`–`I` (`payable`), bottler-typed totals, and variance acknowledgement |
 | `supplier_invoice_lines` | Invoice lines storing bottler-typed line total, system recomputed total, line difference, excise, and service charge |
+| `claims` | Branch-scoped (`BelongsToBranch`, `Auditable`) supplier claims (`shortage`, `damage`, `quality`, `expiry`, batch codes, evidence attachments, deadline) |
+| `credit_notes` | Branch-scoped (`BelongsToBranch`, `Auditable`) supplier credit notes linked to claims and applied to supplier invoices |
 
 ## Services, Contracts & DTOs
 
@@ -25,13 +27,17 @@ Owns replenishment suggestions (`PUR-01`), purchase orders, bottler confirmation
   - Module 06 contracts: `assertUnorderedReceiptAllowed($branchId, $grnDocument)` (requires GM-approved `unordered_receipt` Deviation Log) and `recordReceivingProgress($poId, $receivedCasesByProductId)`.
   - `PurchaseOrder` implements `App\Support\Contracts\Printable` (`documents::prints.purchase-order`).
 - `SupplierInvoiceServiceContract` / `SupplierInvoiceService`:
-  - `register()`, `recompute()` (delegating to Module 02 `SupplierInvoiceCalculatorContract` to store both bottler-typed and system-computed `A`–`I` totals), `acknowledgeDifference()` (required by Finance with reason when variance exceeds `price_difference_tolerance`), and `approve()`.
+  - `register()`, `recompute()` (delegating to Module 02 `SupplierInvoiceCalculatorContract` to store both bottler-typed and system-computed `A`–`I` totals), `acknowledgeDifference()` (required by Finance with reason when variance exceeds `tolerance_price_difference`), and `approve()`.
+- `GoodsReceivedLookup` contract (default `NullGoodsReceivedLookup`, real implementation bound by Module 06 Receiving).
+- `ThreeWayMatcherContract` / `ThreeWayMatcher` — compares PO, GRN accepted, and invoiced quantities per SKU (SoD Rule 3 enforced); blocks invoice approval until mismatches are closed by a claim or credit note.
+- `ClaimServiceContract` / `ClaimService::createFromDiscrepancy(...)` (entry point for Module 06) + `recordCreditNote(...)` + scheduled `NotifyExpiringClaimsJob`.
 
 ## Filament Screens
 
 - `ReplenishmentPage` (`/admin/replenishment`, Purchasing group) showing suggestions, reasons, configurable lookback window, and one-click **Create Draft PO**.
 - `PurchaseOrderResource` (`/admin/purchase-orders`, Purchasing group) with lines, empties-to-return, and `Check` / `Approve` workflow actions.
 - `SupplierInvoiceResource` (`/admin/supplier-invoices`, Purchasing group) with A–I tax breakdown, variance badges, `Acknowledge Diff`, and `Approve` actions.
+- `ClaimResource` (`/admin/claims`, with `AttachmentUpload` evidence photos) and `CreditNoteResource` (`/admin/credit-notes`).
 
 ## Permissions & Settings Keys
 

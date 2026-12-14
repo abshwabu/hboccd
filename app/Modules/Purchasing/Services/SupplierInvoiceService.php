@@ -9,6 +9,7 @@ use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\DocumentNumberContract;
 use App\Modules\Core\Contracts\SettingsContract;
 use App\Modules\Purchasing\Contracts\SupplierInvoiceServiceContract;
+use App\Modules\Purchasing\Contracts\ThreeWayMatcherContract;
 use App\Modules\Purchasing\Models\SupplierInvoice;
 use App\Modules\Purchasing\Models\SupplierInvoiceLine;
 use App\Support\Rounding;
@@ -26,6 +27,7 @@ class SupplierInvoiceService implements SupplierInvoiceServiceContract
         private readonly DocumentNumberContract $numbers,
         private readonly SettingsContract $settings,
         private readonly AccessServiceContract $access,
+        private readonly ThreeWayMatcherContract $matcher,
     ) {}
 
     public function register(array $header, array $lines, User $user): SupplierInvoice
@@ -185,6 +187,15 @@ class SupplierInvoiceService implements SupplierInvoiceServiceContract
             throw new DomainException(
                 "Supplier invoice [{$invoice->supplier_invoice_no}] has a difference of {$invoice->max_difference_amount} ETB above tolerance and must be acknowledged by Finance with a reason before approval."
             );
+        }
+
+        if ($invoice->po_id !== null) {
+            $matchResult = $this->matcher->evaluate($invoice);
+            if ($matchResult->hasUnresolvedMismatch) {
+                throw new DomainException(
+                    "Supplier invoice [{$invoice->supplier_invoice_no}] has unresolved 3-way match discrepancies and cannot be approved until closed by a claim or credit note."
+                );
+            }
         }
 
         $invoice->forceFill([
