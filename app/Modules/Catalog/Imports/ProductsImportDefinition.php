@@ -225,7 +225,7 @@ class ProductsImportDefinition extends ImportDefinition
     private function resolvePriceTolerance(): BigDecimal
     {
         try {
-            $val = $this->settings->get('price_difference_tolerance');
+            $val = $this->settings->get('tolerance_price_difference');
             if (is_int($val) || is_string($val)) {
                 return Rounding::money($val);
             }

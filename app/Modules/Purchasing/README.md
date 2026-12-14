@@ -12,6 +12,8 @@ Owns replenishment suggestions (`PUR-01`), purchase orders, bottler confirmation
 | `purchase_orders` | Branch-scoped (`BelongsToBranch`, `Auditable`) purchase orders numbered via `DocumentNumber::next('purchase_order', ...)` |
 | `purchase_order_lines` | PO line items (`qty_cases`, `confirmed_cases`, `received_cases`, `unit_price DECIMAL(18,4)`, `service_charge_per_case DECIMAL(18,2)`, `line_total`, price override audit fields) |
 | `purchase_order_empties` | Empty cases / returnable items to be returned to the bottler with the PO |
+| `supplier_invoices` | Branch-scoped (`BelongsToBranch`, `Auditable`) bottler/supplier invoices storing system-computed totals `A`–`I` (`payable`), bottler-typed totals, and variance acknowledgement |
+| `supplier_invoice_lines` | Invoice lines storing bottler-typed line total, system recomputed total, line difference, excise, and service charge |
 
 ## Services, Contracts & DTOs
 
@@ -22,11 +24,14 @@ Owns replenishment suggestions (`PUR-01`), purchase orders, bottler confirmation
   - `recalculateTotals()`, `overrideLinePrice()` (authorised role + reason), `check()` / `approve()` (SoD Rule 1 + GM approval when `total_incl_vat > large_order_value` or unusual quantity), `markSent()`, `recordBottlerConfirmation()`, `cancel()`.
   - Module 06 contracts: `assertUnorderedReceiptAllowed($branchId, $grnDocument)` (requires GM-approved `unordered_receipt` Deviation Log) and `recordReceivingProgress($poId, $receivedCasesByProductId)`.
   - `PurchaseOrder` implements `App\Support\Contracts\Printable` (`documents::prints.purchase-order`).
+- `SupplierInvoiceServiceContract` / `SupplierInvoiceService`:
+  - `register()`, `recompute()` (delegating to Module 02 `SupplierInvoiceCalculatorContract` to store both bottler-typed and system-computed `A`–`I` totals), `acknowledgeDifference()` (required by Finance with reason when variance exceeds `price_difference_tolerance`), and `approve()`.
 
 ## Filament Screens
 
 - `ReplenishmentPage` (`/admin/replenishment`, Purchasing group) showing suggestions, reasons, configurable lookback window, and one-click **Create Draft PO**.
 - `PurchaseOrderResource` (`/admin/purchase-orders`, Purchasing group) with lines, empties-to-return, and `Check` / `Approve` workflow actions.
+- `SupplierInvoiceResource` (`/admin/supplier-invoices`, Purchasing group) with A–I tax breakdown, variance badges, `Acknowledge Diff`, and `Approve` actions.
 
 ## Permissions & Settings Keys
 

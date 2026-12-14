@@ -320,3 +320,9 @@
    - `PurchaseOrderService` enforces SoD Rule 1 (`PO_PREPARE`, `PO_CHECK`, `PO_APPROVE` must be 3 distinct users), computes exact `BigDecimal` totals (`total_ex_vat`, `total_incl_vat`) from approved Module 02 price components (with permission+reason-gated overrides), and requires `Owner/General Manager` approval when `total_incl_vat > large_order_value` or when any line exceeds `unusual_order_pct` (default 50%) above the SKU's historical branch average.
    - `assertUnorderedReceiptAllowed()` enforces a GM-approved `unordered_receipt` Deviation Log entry for Module 06 (Receiving), and `recordReceivingProgress()` advances `confirmed -> partly_received -> received`.
    - `PurchaseOrder` implements `App\Support\Contracts\Printable` (`documents::prints.purchase-order`) for Module 17.
+
+### 2026-12-14 — Module 05, Task 3: Supplier Invoice Registration (PUR-06)
+
+1. **Exact A–I Storage & Tolerance Acknowledgement Gate**
+   - `SupplierInvoiceLineInput` accepts `Product|int` so `Purchasing` calls Module 02's `SupplierInvoiceCalculatorContract` without importing `Catalog\Models\Product`.
+   - `SupplierInvoiceService::recompute()` stores both bottler-typed line totals and system-computed totals `A` through `I` (`payable = G - H`), computes `max_difference_amount` against `price_difference_tolerance`, and blocks `approve()` until Finance records an audited acknowledgement reason when above tolerance.

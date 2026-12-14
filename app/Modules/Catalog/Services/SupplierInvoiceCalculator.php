@@ -72,7 +72,9 @@ class SupplierInvoiceCalculator implements SupplierInvoiceCalculatorContract
                 throw new InvalidArgumentException('Invoice line quantity cannot be negative.');
             }
 
-            $product = $input->product;
+            $product = $input->product instanceof Product
+                ? $input->product
+                : Product::query()->findOrFail($input->product);
             $product->loadMissing('exciseClass');
             $exciseCode = $product->exciseClass->code ?? ExciseClass::CODE_NONE;
             $exciseRate = $this->resolveExciseRate($product, $asOfString);
