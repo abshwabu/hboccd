@@ -49,6 +49,7 @@ Owns the depot counter sales flow end-to-end: customer queue, customer eligibili
 - `BankConfirmationQueuePage` (`/admin/bank-confirmation-queue`, `Sales` group) — Finance queue of unconfirmed bank payments with one-click confirmation against statement.
 - `DayClosingResource` (`/admin/day-closings`, `Sales` group) — Supervisor day closing screen with expected vs counted cash/bank, variance, 6-item `day_closing` checklist, and SoD Rule 7 co-sign.
 - `Printable` contract implemented on `SalesInvoice` (`sales.invoice`) and `GatePass` (`sales.gate-pass`).
+- Field API: idempotent `POST /api/field/v1/sales-orders` (`FieldSalesOrderController`, protected by `auth:sanctum` and `idempotent` middleware).
 
 ## Permissions
 

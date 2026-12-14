@@ -169,6 +169,13 @@ class DepotSalesService implements DepotSalesServiceContract
             throw new DomainException("Customer #{$customerId} not found in branch #{$branchId}.");
         }
 
+        if ($customerObj !== null && ($customerObj->price_tier_id ?? null) !== null) {
+            $tierCode = DB::table('price_lists')->where('id', $customerObj->price_tier_id)->value('tier_code');
+            if ($tierCode !== null) {
+                $customerObj->tier_code = (string) $tierCode;
+            }
+        }
+
         $now = CarbonImmutable::now('Africa/Addis_Ababa');
 
         return DB::transaction(function () use ($header, $lines, $clerk, $branchId, $customerId, $customerObj, $walkInId, $now): SalesOrder {
@@ -217,9 +224,11 @@ class DepotSalesService implements DepotSalesServiceContract
                 $effectiveCasesForTier = max(1, $qtyCases);
                 $resolved = $this->prices->resolveById($productId, $customerObj, $effectiveCasesForTier, 'standard', $now);
 
-                $priceSource = $customerObj !== null && ($customerObj->price_tier_id ?? null) !== null
-                    ? SalesOrderLine::PRICE_SOURCE_TIER
-                    : SalesOrderLine::PRICE_SOURCE_STANDARD;
+                $priceSource = str_starts_with($resolved->tierUsed, 'customer_tier:')
+                    ? SalesOrderLine::PRICE_SOURCE_FIXED
+                    : (str_starts_with($resolved->tierUsed, 'qty_tier:')
+                        ? SalesOrderLine::PRICE_SOURCE_TIER
+                        : SalesOrderLine::PRICE_SOURCE_STANDARD);
 
                 $casesDecimal = BigDecimal::of((string) $totalUnits)->dividedBy($unitsPerCase, 6, RoundingMode::HalfUp);
                 $linePreVat = Rounding::money($resolved->pricePreVat->multipliedBy($casesDecimal));

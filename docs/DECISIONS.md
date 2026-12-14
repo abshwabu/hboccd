@@ -502,3 +502,12 @@
 1. **Filament Back-Office Screens (`Sales` Group)**
    - Added `CashierPosPage` (`/admin/cashier-pos` — barcode/keyboard fast lookup, payment capture, uncollected orders), `SalesOrderResource` (Order Desk with counter order entry, price dispute, invoice creation, release), `SalesInvoiceResource` (searchable `fs_number`, three-line totals), `BankConfirmationQueuePage` (`/admin/bank-confirmation-queue` — Finance one-click statement confirmation), and `DayClosingResource` (Supervisor day closing with 6-item checklist & SoD Rule 7 co-sign).
    - Implemented `Printable` (`printTemplate()`, `toPrintData()`) on both `SalesInvoice` and `GatePass` for Module 17 printing.
+
+
+### 2026-12-14 — Module 09, Task 4: Acceptance Verification, Idempotent Order API & Wrap-Up
+
+1. **Idempotent Field Order API & Fixed/Quantity Tier Mapping**
+   - Added `POST /api/field/v1/sales-orders` (`FieldSalesOrderController`, `auth:sanctum` + `idempotent` middleware) so repeated order commands with the same `Idempotency-Key` create exactly one `SalesOrder`.
+   - Mapped `PriceResolver` `tierUsed` (`customer_tier:*` -> `fixed`, `qty_tier:*` -> `tier`, otherwise `standard`) on `SalesOrderLine::$price_source` and hydrated `tier_code` from `price_lists` when `customer.price_tier_id` is set.
+2. **Module 09 Acceptance Suite (`DepotSalesAcceptanceTest`)**
+   - Verified the worked invoice (`10 × 765.00 = 7,650.00` goods + `7,500.00` deposit - `4,500.00` empties credit = `10,650.00` net due; account owes 4 cases / `3,000.00` ETB; walk-in has zero balance), quantity & fixed price tiers, credit gate & audited manager exception, unconfirmed bank payment block + Finance confirmation + audited `allow_unconfirmed_bank_release` exception, FEFO early-batch reservation & SoD Rule 9 void release, SoD Rule 7 day closing with cash variance, and idempotent order API.
