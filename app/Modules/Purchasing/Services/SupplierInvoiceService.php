@@ -10,8 +10,10 @@ use App\Modules\Core\Contracts\DocumentNumberContract;
 use App\Modules\Core\Contracts\SettingsContract;
 use App\Modules\Purchasing\Contracts\SupplierInvoiceServiceContract;
 use App\Modules\Purchasing\Contracts\ThreeWayMatcherContract;
+use App\Modules\Purchasing\Events\SupplierInvoiceRegistered;
 use App\Modules\Purchasing\Models\SupplierInvoice;
 use App\Modules\Purchasing\Models\SupplierInvoiceLine;
+use App\Modules\Purchasing\Models\SupplierLedgerEntry;
 use App\Support\Rounding;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
@@ -75,7 +77,36 @@ class SupplierInvoiceService implements SupplierInvoiceServiceContract
                 ]);
             }
 
-            return $this->recompute($invoice);
+            $invoice = $this->recompute($invoice);
+
+            // Append invoice credit (gross G) to append-only supplier_ledger
+            if (Rounding::money($invoice->total_g)->isPositive()) {
+                SupplierLedgerEntry::withoutGlobalScopes()->create([
+                    'branch_id' => $invoice->branch_id,
+                    'supplier_id' => $invoice->supplier_id,
+                    'entry_type' => SupplierLedgerEntry::TYPE_INVOICE,
+                    'entry_date' => $invoice->invoice_date->toDateString(),
+                    'debit' => '0.00',
+                    'credit' => $invoice->total_g,
+                    'reference_type' => $invoice->getMorphClass(),
+                    'reference_id' => $invoice->id,
+                    'reference_no' => $invoice->supplier_invoice_no,
+                    'user_id' => $user->id,
+                    'notes' => "Bottler invoice {$invoice->supplier_invoice_no}",
+                ]);
+            }
+
+            SupplierInvoiceRegistered::dispatch(
+                $invoice->branch_id,
+                $user->id,
+                $invoice->id,
+                $invoice->invoice_no,
+                $invoice->supplier_invoice_no,
+                $invoice->total_g,
+                $invoice->total_i,
+            );
+
+            return $invoice;
         });
     }
 

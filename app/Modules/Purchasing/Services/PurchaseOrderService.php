@@ -9,6 +9,7 @@ use App\Modules\Core\Contracts\SeparationOfDutiesContract;
 use App\Modules\Core\Contracts\SettingsContract;
 use App\Modules\Core\Contracts\SodActions;
 use App\Modules\Purchasing\Contracts\PurchaseOrderServiceContract;
+use App\Modules\Purchasing\Events\PurchaseOrderApproved;
 use App\Modules\Purchasing\Models\PurchaseOrder;
 use App\Modules\Purchasing\Models\PurchaseOrderLine;
 use App\Support\Rounding;
@@ -180,6 +181,14 @@ class PurchaseOrderService implements PurchaseOrderServiceContract
             'approved_by' => $approver->id,
             'approved_at' => CarbonImmutable::now('Africa/Addis_Ababa'),
         ])->save();
+
+        PurchaseOrderApproved::dispatch(
+            $po->branch_id,
+            $approver->id,
+            $po->id,
+            $po->po_no,
+            $po->total_incl_vat,
+        );
 
         return $po->refresh();
     }

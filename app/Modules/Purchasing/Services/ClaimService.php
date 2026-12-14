@@ -6,8 +6,10 @@ use App\Models\User;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\SettingsContract;
 use App\Modules\Purchasing\Contracts\ClaimServiceContract;
+use App\Modules\Purchasing\Events\ClaimCreated;
 use App\Modules\Purchasing\Models\Claim;
 use App\Modules\Purchasing\Models\CreditNote;
+use App\Modules\Purchasing\Models\SupplierLedgerEntry;
 use App\Support\Rounding;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -98,6 +100,15 @@ class ClaimService implements ClaimServiceContract
                 'created_by' => $user?->id,
                 'notes' => $notes,
             ]);
+
+            ClaimCreated::dispatch(
+                $claim->branch_id,
+                $user?->id,
+                $claim->id,
+                $claim->claim_no,
+                $claim->claim_type,
+                $claim->amount,
+            );
 
             return $claim;
         });
@@ -205,6 +216,20 @@ class ClaimService implements ClaimServiceContract
                     ->where('id', $claimId)
                     ->update(['status' => Claim::STATUS_CREDITED]);
             }
+
+            SupplierLedgerEntry::withoutGlobalScopes()->create([
+                'branch_id' => $branchId,
+                'supplier_id' => $supplierId,
+                'entry_type' => SupplierLedgerEntry::TYPE_CREDIT_NOTE,
+                'entry_date' => $dateStr,
+                'debit' => (string) $roundedAmount,
+                'credit' => '0.00',
+                'reference_type' => $cn->getMorphClass(),
+                'reference_id' => $cn->id,
+                'reference_no' => $creditNoteNo,
+                'user_id' => $user?->id,
+                'notes' => "Supplier credit note {$creditNoteNo}",
+            ]);
 
             return $cn;
         });

@@ -333,3 +333,10 @@
    - `GoodsReceivedLookup` ships with `NullGoodsReceivedLookup` as its documented default until Module 06 binds the real GRN lookup.
    - `ThreeWayMatcher` compares PO, GRN accepted, and invoiced quantities per SKU (enforcing SoD Rule 3 `SUPPLIER_INVOICE_MATCH`), and `SupplierInvoiceService::approve()` blocks approval whenever an unresolved quantity mismatch exists without a covering `Claim` or applied `CreditNote`.
    - `ClaimService::createFromDiscrepancy()` sets `deadline = delivery_date + claim_period_days` (default 7 days), and `NotifyExpiringClaimsJob` is scheduled daily at `08:00` (`routes/console.php`) to notify Finance and Operations ahead of expiring claim deadlines.
+
+### 2026-12-14 — Module 05, Task 5: Supplier Payments, Ledger & Domain Events (PUR-09, PUR-10)
+
+1. **Append-Only `supplier_ledger`, Payable `G - H` & SoD Rules 3/4**
+   - `SupplierPaymentService` enforces `method IN (cash, bank, cheque)` (requiring `bank_account_id` + `transaction_ref` for bank/cheque), computes exact `amount_paid = G - H - appliedCreditNotes`, and enforces SoD Rule 3 (receiver cannot pay) and SoD Rule 4 (payment creator cannot approve).
+   - `supplier_ledger` is append-only (Eloquent guards + MySQL/SQLite `BEFORE UPDATE`/`BEFORE DELETE` triggers), recording `invoice` (`credit = G`), `credit_note` (`debit`), `payment` (`debit = G - H`), and `withholding` (`debit = H`) so a fully paid invoice nets to `0.00`.
+   - Dispatched all 4 after-commit domain events: `PurchaseOrderApproved`, `SupplierInvoiceRegistered`, `SupplierPaymentPaid`, and `ClaimCreated`.

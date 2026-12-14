@@ -16,6 +16,8 @@ Owns replenishment suggestions (`PUR-01`), purchase orders, bottler confirmation
 | `supplier_invoice_lines` | Invoice lines storing bottler-typed line total, system recomputed total, line difference, excise, and service charge |
 | `claims` | Branch-scoped (`BelongsToBranch`, `Auditable`) supplier claims (`shortage`, `damage`, `quality`, `expiry`, batch codes, evidence attachments, deadline) |
 | `credit_notes` | Branch-scoped (`BelongsToBranch`, `Auditable`) supplier credit notes linked to claims and applied to supplier invoices |
+| `supplier_payments` | Branch-scoped (`BelongsToBranch`, `Auditable`) supplier payments (`cash`, `bank`, `cheque`; `amount_paid = G - H`, `withholding_amount = H`; SoD Rules 3 & 4) |
+| `supplier_ledger` | Append-only supplier ledger (Eloquent guards + MySQL/SQLite `BEFORE UPDATE`/`BEFORE DELETE` triggers) recording `invoice`, `credit_note`, `payment`, and `withholding` entries |
 
 ## Services, Contracts & DTOs
 
@@ -31,6 +33,11 @@ Owns replenishment suggestions (`PUR-01`), purchase orders, bottler confirmation
 - `GoodsReceivedLookup` contract (default `NullGoodsReceivedLookup`, real implementation bound by Module 06 Receiving).
 - `ThreeWayMatcherContract` / `ThreeWayMatcher` — compares PO, GRN accepted, and invoiced quantities per SKU (SoD Rule 3 enforced); blocks invoice approval until mismatches are closed by a claim or credit note.
 - `ClaimServiceContract` / `ClaimService::createFromDiscrepancy(...)` (entry point for Module 06) + `recordCreditNote(...)` + scheduled `NotifyExpiringClaimsJob`.
+- `SupplierPaymentServiceContract` / `SupplierPaymentService` (`create`, `approve`, `markPaid`, `reconcileMonth`) enforcing `payable = G - H`, bank/cheque reference requirement, and SoD Rules 3 & 4.
+
+## Domain Events (`ShouldDispatchAfterCommit`)
+
+- `PurchaseOrderApproved`, `SupplierInvoiceRegistered`, `SupplierPaymentPaid`, `ClaimCreated`.
 
 ## Filament Screens
 
@@ -38,6 +45,7 @@ Owns replenishment suggestions (`PUR-01`), purchase orders, bottler confirmation
 - `PurchaseOrderResource` (`/admin/purchase-orders`, Purchasing group) with lines, empties-to-return, and `Check` / `Approve` workflow actions.
 - `SupplierInvoiceResource` (`/admin/supplier-invoices`, Purchasing group) with A–I tax breakdown, variance badges, `Acknowledge Diff`, and `Approve` actions.
 - `ClaimResource` (`/admin/claims`, with `AttachmentUpload` evidence photos) and `CreditNoteResource` (`/admin/credit-notes`).
+- `SupplierPaymentResource` (`/admin/supplier-payments`) and `SupplierReconciliationPage` (`/admin/supplier-reconciliation`).
 
 ## Permissions & Settings Keys
 
