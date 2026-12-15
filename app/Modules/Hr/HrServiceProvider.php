@@ -4,7 +4,9 @@ namespace App\Modules\Hr;
 
 use App\Modules\Hr\Contracts\AttendanceLeaveServiceContract;
 use App\Modules\Hr\Contracts\EmployeeServiceContract;
+use App\Modules\Hr\Contracts\OperatorLicenceCheck;
 use App\Modules\Hr\Contracts\PayrollRunServiceContract;
+use App\Modules\Hr\Contracts\SafetyAndTargetsServiceContract;
 use App\Modules\Hr\Imports\EmployeesImportDefinition;
 use App\Modules\Hr\Listeners\RecordHrShortageOnVanShortage;
 use App\Modules\Hr\Models\AttendanceRecord;
@@ -21,6 +23,8 @@ use App\Modules\Hr\Services\AttendanceLeaveService;
 use App\Modules\Hr\Services\EmployeeService;
 use App\Modules\Hr\Services\PayrollCalculator;
 use App\Modules\Hr\Services\PayrollRunService;
+use App\Modules\Hr\Services\RealOperatorLicenceCheck;
+use App\Modules\Hr\Services\SafetyAndTargetsService;
 use App\Modules\Migration\Contracts\ImportRegistryContract;
 use App\Modules\Van\Events\ShortageRecoveryRequested;
 use Illuminate\Support\Facades\Event;
@@ -40,6 +44,12 @@ class HrServiceProvider extends ServiceProvider
         $this->app->singleton(PayrollCalculator::class);
         $this->app->singleton(PayrollRunService::class);
         $this->app->alias(PayrollRunService::class, PayrollRunServiceContract::class);
+
+        $this->app->singleton(RealOperatorLicenceCheck::class);
+        $this->app->alias(RealOperatorLicenceCheck::class, OperatorLicenceCheck::class);
+
+        $this->app->singleton(SafetyAndTargetsService::class);
+        $this->app->alias(SafetyAndTargetsService::class, SafetyAndTargetsServiceContract::class);
     }
 
     public function boot(): void

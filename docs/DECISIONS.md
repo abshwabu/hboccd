@@ -711,3 +711,10 @@
    - Created effective-dated `pay_components`, `income_tax_bands`, `pension_rates`, `overtime_rules`, `salary_structures`, `loans_advances`, `hr_shortage_recoveries`, `payroll_runs`, and `payslips` (`Printable`).
    - `PayrollCalculator` uses `BigDecimal` + `Rounding::money()` exclusively with progressive bands supplied from DB tables.
    - `RecordHrShortageOnVanShortage` subscribes to Module 11's `ShortageRecoveryRequested` and creates `pending` `hr_shortage_recoveries`; only `approved` recoveries are deducted in `PayrollRunService::calculateRun()`. Posting enforces SoD (`proposed_by !== approved_by`) and emits `PayrollPosted`.
+
+
+### 2026-12-15 — Module 14, Task 4: Safety, Licences, Training & Salesman Incentives
+
+1. **`OperatorLicenceCheck`, Fire Drills & Module 11 Incentive Calculation**
+   - Created `licences`, `ppe_issues`, `training_records`, `fire_drills`, and `sales_targets`.
+   - Implemented `Hr\Contracts\OperatorLicenceCheck` (`RealOperatorLicenceCheck`) for forklift (Module 06) and driver (Module 15) licence expiry verification, twice-a-year fire drill compliance checks, and `SafetyAndTargetsService::calculateSalesmanIncentive()` computing incentives from Module 11 signed/settled trips.

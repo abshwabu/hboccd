@@ -15,6 +15,7 @@ Owns employee records, attendance and leave, payroll with configurable Ethiopian
 | `pay_components` / `income_tax_bands` / `pension_rates` / `overtime_rules` | Effective-dated payroll configuration tables (zero hard-coded tax rates) |
 | `salary_structures` / `loans_advances` / `hr_shortage_recoveries` | Employee pay structures, active loans/advances, and HR-approved Module 11 van shortage recoveries |
 | `payroll_runs` / `payslips` | Monthly payroll runs (`draft\|calculated\|approved\|posted`) and `Printable` payslips |
+| `licences` / `ppe_issues` / `training_records` / `fire_drills` / `sales_targets` | Forklift/driving licences with expiry checks, PPE issues, safety training, twice-a-year fire drills, and salesman monthly targets |
 
 ## Services, Contracts, Events & Importers
 
