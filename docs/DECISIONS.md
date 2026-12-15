@@ -549,3 +549,9 @@
    - Added `FieldPickListController` (`/api/field/v1/pick-lists`, idempotent `.../pick`, `.../verify`, `.../load`) and mobile Vue screens `PickerView.vue` (`/field/pick` with offline queue fallback & short-pick reason sheet), `CheckerView.vue` (`/field/verify`), and `LoaderView.vue` (`/field/load` displaying last-drop-first sequence), alongside `GateOutView.vue` (`/field/gate-out`).
 2. **Back-Office Filament Screens**
    - Added `PickListResource` (filterable board by status), `DispatchSheetResource` (list + detail infolist), and `GatePassHistoryPage` (outbound gate pass & odometer history).
+
+
+### 2026-12-15 — Module 10, Task 5: Acceptance Verification & Wrap-Up
+
+1. **Module 10 Acceptance Suite (`DispatchAcceptanceTest`)**
+   - Verified end-to-end: FEFO allocation + `location_path` route sorting + 3-drop reverse loading order (`[3, 2, 1]`), SoD Rule 5 (picker cannot verify own pick; second user verifies; loading blocked before verification), short-pick reason `D` adjusting depot sales invoice via Module 09 contract + notifying Order Desk (missing reason rejected), incomplete `dispatch_loadout` checklist & failed/missing `pre_trip_inspection` blocking gate-out, security load mismatch blocking gate-out with alert, idempotent gate-out posting stock issue exactly once, and van load release emitting `VanLoadReleased` with exact opening full goods and empties counts.

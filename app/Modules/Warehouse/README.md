@@ -102,3 +102,7 @@ Other modules interact with `Warehouse` only through `Contracts/`, `DTOs/`, and 
 - **Field PWA & Back-Office Dispatch Screens**:
   - Field PWA: `PickerView.vue` (`/field/pick` — location-sorted route, big tick/quantity controls, short-pick sheet, offline-tolerant), `CheckerView.vue` (`/field/verify` — SoD Rule 5 verification), `LoaderView.vue` (`/field/load` — last-drop-first sequence), and `GateOutView.vue` (`/field/gate-out` — security QR scan, pre-trip inspection, odometer out), backed by idempotent `/api/field/v1/pick-lists*` and `/api/field/v1/gate-passes*` endpoints.
   - Back-Office Filament: `PickListResource` (`/admin/pick-lists` — board by status), `DispatchSheetResource` (`/admin/dispatch-sheets` — list & infolist detail), and `GatePassHistoryPage` (`/admin/gate-pass-history` — outbound gate log history).
+- **Module 10 Events, Permissions & Settings**:
+  - Events: `VanLoadReleased` (dispatched after commit with opening full goods & empties for Module 11), `Sales\Events\SaleReleased` (dispatched on depot sale gate-out).
+  - Permissions: `warehouse.stock.{view,edit,approve}`, `receiving.checklists.create`, `receiving.gate_logs.{view,create}`, `van.loads.{view,create}`, `sales.orders.view`.
+  - Settings: `demo_instant_dispatch` (default `false`, honored by `RealPickListFactory`).
