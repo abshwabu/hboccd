@@ -2,17 +2,33 @@
 
 namespace App\Modules\Finance;
 
+use App\Modules\Finance\Contracts\JournalServiceContract;
+use App\Modules\Finance\Models\Account;
+use App\Modules\Finance\Models\CostCentre;
+use App\Modules\Finance\Models\FiscalPeriod;
+use App\Modules\Finance\Models\FiscalYear;
+use App\Modules\Finance\Models\Journal;
+use App\Modules\Finance\Models\JournalLine;
+use App\Modules\Finance\Policies\FinancePolicy;
+use App\Modules\Finance\Services\JournalService;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class FinanceServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->singleton(JournalService::class);
+        $this->app->alias(JournalService::class, JournalServiceContract::class);
     }
 
     public function boot(): void
     {
-        //
+        Gate::policy(Account::class, FinancePolicy::class);
+        Gate::policy(CostCentre::class, FinancePolicy::class);
+        Gate::policy(FiscalYear::class, FinancePolicy::class);
+        Gate::policy(FiscalPeriod::class, FinancePolicy::class);
+        Gate::policy(Journal::class, FinancePolicy::class);
+        Gate::policy(JournalLine::class, FinancePolicy::class);
     }
 }

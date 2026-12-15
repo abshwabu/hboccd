@@ -650,3 +650,11 @@
 
 1. **Module 12 Acceptance Suite (`CreditAcceptanceTest`)**
    - Verified end-to-end: credit exposure & limit-change SoD, instant overdue blocking & payment unblocking, single-use credit exceptions, oldest-first allocation (`5,000` across `3,000` + `4,000` -> `3,000` + `2,000`, `2,000` remaining), bounced cheque debt restoration & blocking, aging buckets (`10`, `40`, `75`, `100` days overdue), 47h/49h customer return window & post-quarantine credit note gating, and non-stacking best-for-customer promotions (`Buy 10 Get 1 Free` applying once per 10 without stacking with 5% discount).
+
+
+### 2026-12-15 — Module 13, Task 1: Core Double-Entry Accounting
+
+1. **Append-Only Double-Entry Ledger & Chart of Accounts**
+   - Created `accounts`, `cost_centres` (`depot|van|delivery|admin`), `fiscal_years`, `fiscal_periods` (`open|closed|locked`), `journals`, and `journal_lines`.
+   - Enforced `debits = credits > 0` at both `JournalService` (`BigDecimal` + `Rounding::money()`) and MySQL/MariaDB `CHECK` constraint levels; `Journal` and `JournalLine` are append-only (`ImmutableDocumentException`) with corrections posted as reversing journals.
+   - `ChartOfAccountsSeeder` seeds the standard trading-company chart (cash, per-bank-account children, AR, full goods inventory, empties inventory at deposit value, GRNI, input/output VAT, withholding payable, AP bottler, customer deposits for empties, prepaid customers, sales, COGS, excise in cost, expenses, payroll, fixed assets & depreciation, equity), branch cost centres, and FY 2026 open monthly periods.
