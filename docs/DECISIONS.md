@@ -644,3 +644,9 @@
 
 1. **Filament Pages Registered Under `Credit` Navigation Group**
    - Added `CollectionsAndChequesPage` (`/admin/credit-collections`), `AgingAndStatementsPage` (`/admin/credit-aging-statements`), `CustomerReturnsPage` (`/admin/credit-returns`), and `PromotionsManagerPage` (`/admin/credit-promotions`) alongside `AccountReviewPage` (`/admin/credit-account-reviews`).
+
+
+### 2026-12-15 — Module 12, Task 7: Acceptance Verification & Wrap-Up
+
+1. **Module 12 Acceptance Suite (`CreditAcceptanceTest`)**
+   - Verified end-to-end: credit exposure & limit-change SoD, instant overdue blocking & payment unblocking, single-use credit exceptions, oldest-first allocation (`5,000` across `3,000` + `4,000` -> `3,000` + `2,000`, `2,000` remaining), bounced cheque debt restoration & blocking, aging buckets (`10`, `40`, `75`, `100` days overdue), 47h/49h customer return window & post-quarantine credit note gating, and non-stacking best-for-customer promotions (`Buy 10 Get 1 Free` applying once per 10 without stacking with 5% discount).

@@ -38,6 +38,11 @@ Owns customer credit control, automatic blocking and single-use credit exception
 ## Permissions
 
 - `credit.accounts.{view,create,edit,approve}`
+- `parties.customers.view` / `finance.receipts.{view,approve,post}`
+
+## Settings Keys
+
+- `returns_window_hours` — default `48` hours; maximum elapsed time after invoice posting to accept a customer return (`CUS-07`).
 
 ## Cross-Module Communication
 
