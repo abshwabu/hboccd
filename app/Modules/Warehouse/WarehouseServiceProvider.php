@@ -8,6 +8,7 @@ use App\Modules\Warehouse\Console\Commands\VerifyStockLedgerCommand;
 use App\Modules\Warehouse\Contracts\AdjustmentServiceContract;
 use App\Modules\Warehouse\Contracts\BlindCountServiceContract;
 use App\Modules\Warehouse\Contracts\CountPlannerContract;
+use App\Modules\Warehouse\Contracts\DispatchSheetServiceContract;
 use App\Modules\Warehouse\Contracts\FefoAllocatorContract;
 use App\Modules\Warehouse\Contracts\FefoGuardContract;
 use App\Modules\Warehouse\Contracts\HousekeepingServiceContract;
@@ -24,6 +25,7 @@ use App\Modules\Warehouse\Models\AdjustmentRequest;
 use App\Modules\Warehouse\Models\Batch;
 use App\Modules\Warehouse\Models\CountSession;
 use App\Modules\Warehouse\Models\DestructionCertificate;
+use App\Modules\Warehouse\Models\DispatchSheet;
 use App\Modules\Warehouse\Models\HousekeepingLog;
 use App\Modules\Warehouse\Models\Investigation;
 use App\Modules\Warehouse\Models\Location;
@@ -37,6 +39,7 @@ use App\Modules\Warehouse\Policies\WarehouseStructurePolicy;
 use App\Modules\Warehouse\Services\AdjustmentService;
 use App\Modules\Warehouse\Services\BlindCountService;
 use App\Modules\Warehouse\Services\CountPlanner;
+use App\Modules\Warehouse\Services\DispatchSheetService;
 use App\Modules\Warehouse\Services\FefoAllocator;
 use App\Modules\Warehouse\Services\FefoGuard;
 use App\Modules\Warehouse\Services\HousekeepingService;
@@ -83,6 +86,8 @@ class WarehouseServiceProvider extends ServiceProvider
         $this->app->alias(InvestigationService::class, InvestigationServiceContract::class);
         $this->app->singleton(PickListService::class);
         $this->app->alias(PickListService::class, PickListServiceContract::class);
+        $this->app->singleton(DispatchSheetService::class);
+        $this->app->alias(DispatchSheetService::class, DispatchSheetServiceContract::class);
         $this->app->singleton(PickListFactory::class, RealPickListFactory::class);
     }
 
@@ -105,6 +110,7 @@ class WarehouseServiceProvider extends ServiceProvider
         Gate::policy(DestructionCertificate::class, WarehouseStructurePolicy::class);
         Gate::policy(HousekeepingLog::class, WarehouseStructurePolicy::class);
         Gate::policy(PickList::class, WarehouseStructurePolicy::class);
+        Gate::policy(DispatchSheet::class, WarehouseStructurePolicy::class);
 
         if ($this->app->bound(ImportRegistryContract::class)) {
             $registry = $this->app->make(ImportRegistryContract::class);

@@ -522,3 +522,11 @@
    - `PickListService::createPickList()` allocates FEFO via `FefoAllocatorContract` and sorts lines by `location_path` (`zone_code/pick_priority/location_code`) for one-pass picking; `loadOrderLines()` sorts by `drop_sequence DESC` so multi-drop trucks load the last drop first.
    - Short-picks require `S|D|L|O` reason code, call `DepotSalesServiceContract::adjustForShortPick()` for depot orders (with audit log & Order Desk notification), or notify Dispatcher/Warehouse Manager for van loads and transfers.
    - `verifyPick()` enforces SoD Rule 5 (`picker_id !== verifier->id` + `SodActions::PICK_VERIFY`), `markLoaded()` blocks until `verified`, and `releasePickList()` consumes reserved stock (`StockStatus::RESERVED` -> issued). Bound `RealPickListFactory` to `Sales\Contracts\PickListFactory`.
+
+
+### 2026-12-15 — Module 10, Task 2: Load-Out, Dispatch Sheets & `VanLoadReleased`
+
+1. **Dispatch Sheets & Joint Loading Sign-Off (`dispatch_sheets`, `DispatchSheetServiceContract`)**
+   - Added `dispatch_sheets` (`BelongsToBranch`, `Auditable`, `Printable`) supporting `van_load`, `delivery`, `depot_pickup`, and `stock_transfer` with plate string `vehicle_id` (until Module 15), ordered `drops` JSON, `seal_no`, `opening_full_goods`, `empties_issued`, and `space_kept_for_returns`.
+   - Seeded the 5-item `dispatch_loadout` checklist template in `ChecklistTemplateSeeder` and enforced joint sign-offs in `document_signoffs` (storekeeper + driver/salesman, or storekeeper + customer delivery-note signature on `depot_pickup`).
+   - Dispatched `App\Modules\Warehouse\Events\VanLoadReleased` (`ShouldDispatchAfterCommit`) on van load dispatch so Module 11 initializes opening van stock and empties.

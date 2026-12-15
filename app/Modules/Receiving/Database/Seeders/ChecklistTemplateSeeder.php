@@ -66,6 +66,19 @@ class ChecklistTemplateSeeder extends Seeder
                 ],
                 'is_active' => true,
             ],
+            [
+                'code' => 'dispatch_loadout',
+                'name' => 'Dispatch Sheet Load-Out Checklist',
+                'description' => 'Mandatory load-out verification before vehicle release and gate-out.',
+                'items' => [
+                    ['key' => 'last_drop_first', 'label' => 'Multi-drop vehicle loaded last drop first', 'mandatory' => true],
+                    ['key' => 'load_equals_pick_list', 'label' => 'Physical load count matches verified pick list', 'mandatory' => true],
+                    ['key' => 'seal_applied', 'label' => 'Security seal applied and seal number recorded', 'mandatory' => true],
+                    ['key' => 'vehicle_clean_tarp_secure', 'label' => 'Vehicle clean and tarp/straps secure', 'mandatory' => true],
+                    ['key' => 'gate_pass_issued', 'label' => 'Gate pass issued and handed to driver/collector', 'mandatory' => true],
+                ],
+                'is_active' => true,
+            ],
         ];
 
         foreach ($templates as $template) {
