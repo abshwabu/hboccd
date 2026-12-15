@@ -17,6 +17,15 @@ Owns van sales and delivery trips under the owner's derived-quantity model (Deci
 | `trip_settlements` | Branch-scoped (`PostableDocument`, `Printable`) immutable settlement snapshots (`expected_values_snapshot`, `counted_cash`, `counted_bank`, `variances`, `signoffs`) |
 | `credit_sale_declarations` | Branch-scoped van credit sale declarations (`customer_id`, `lines`, `goods_value`, `deposit_value`, `empties_credit_value`, `net_amount`, `empties_returned_by_customer`, `supporting_invoice_no`) |
 | `delivery_orders` | Branch-scoped delivery trip orders linked to Module 09 invoices (`customer_id`, `lines`, `drop_sequence`, `status`) |
+| `trip_transfers` | Dispatcher-issued `van_topup`, `midday_return`, and `backup_van_transfer` transfer documents |
+| `trip_bank_deposits` | Same-day bank deposits (`bank_account_id`, `transaction_ref`, `amount`) when cash exceeds `van_cash_limit` |
+| `trip_field_notes` | Field `price_dispute`, `lost_sale` (out-of-stock), and optional `outlet_visit` notes isolated from settlement math |
+
+## Services, Contracts & Listeners
+
+- `LoadSuggesterContract` / `LoadSuggester` — proposes cases per SKU from average sold per route & weekday across past settled/signed trips.
+- `VanTripServiceContract` / `VanTripService` — morning check-in, trip request (blocks if vehicle or salesman has an unsigned previous trip), dispatcher top-ups / mid-day returns / backup van transfer, breakage (reason + photo required), expenses (receipt photo + `van_daily_expense_cap` check), cash holding limit alert (`van_cash_limit`) + same-day bank deposits, incidents (accident/theft require `police_report_ref` + `supervisor_count`), and field notes.
+- `SyncOpeningLoadOnVanLoadReleased` — listens to Module 10's `Warehouse\Events\VanLoadReleased` to initialize opening full goods & empties and move the trip to `on_route`.
 
 ## Permissions
 

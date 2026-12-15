@@ -562,3 +562,11 @@
 1. **Van & Delivery Schema (`2026_12_15_000080_create_van_and_delivery_tables.php`)**
    - Created `trips`, `trip_load_lines` (with `derivedSoldUnits()` implementing Decision D13), `trip_empties_lines`, `trip_breakages`, `trip_expenses`, `trip_incidents`, `trip_settlements` (`PostableDocument`, `Printable`), `credit_sale_declarations`, and `delivery_orders`.
    - Registered `VanPolicy` across all branch-scoped models in `VanServiceProvider`.
+
+
+### 2026-12-15 — Module 11, Task 2: Van Daily Flow, LoadSuggester & `VanLoadReleased` Sync
+
+1. **Daily Flow Tables & Services (`LoadSuggesterContract`, `VanTripServiceContract`)**
+   - Added `trip_transfers` (`van_topup|midday_return|backup_van_transfer`), `trip_bank_deposits` (same-day banking on `van_cash_limit` alerts), and `trip_field_notes` (`price_dispute|lost_sale|outlet_visit` — keeping optional outlet visits decoupled from settlement math).
+   - `LoadSuggester` averages derived sold cases per route & weekday from past `settled`/`signed` trips. `VanTripService::requestTrip()` blocks starting a new trip until the vehicle's and salesman's previous trip is `signed`.
+   - `SyncOpeningLoadOnVanLoadReleased` subscribes to `Warehouse\Events\VanLoadReleased` to populate `trip_load_lines.opening_units`, `trip_empties_lines.opening_qty`, `dispatch_sheet_id`, and transition the trip to `on_route`.
