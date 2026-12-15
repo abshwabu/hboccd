@@ -37,6 +37,11 @@ Owns double-entry accounting, chart of accounts, cost centres, fiscal years & pe
 
 - `finance.journals.{view,create,post,reverse}`
 - `finance.periods.close`
+- `finance.receipts.{view,approve,post}`
+
+## Settings Keys
+
+- Uses effective-dated VAT (`vat_rate`), withholding (`withholding_rate`), and excise rates from `Core` / `Catalog`.
 
 ## Cross-Module Communication
 

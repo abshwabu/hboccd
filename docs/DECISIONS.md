@@ -682,3 +682,9 @@
    - Implemented `trialBalance()`, `incomeStatement()`, `balanceSheet()`, `cashFlowSummary()`, and `taxReports()` (VAT output/input, withholding payable, excise cost — reports only, no filing) supporting both single-branch (`$branchId !== null`) and consolidated (`$branchId === null`) views.
    - Added `month_end_closes` and `completeMonthEndClose()` requiring all 4 reconciliations (`supplier_accounts_reconciled`, `stock_value_reconciled`, `empties_value_reconciled`, `bank_balances_reconciled`) before signing off and locking the `FiscalPeriod`.
    - Added `FinancialStatementsPage` (`/admin/finance-reports`) in Filament.
+
+
+### 2026-12-15 — Module 13, Task 5: Acceptance Verification & Wrap-Up
+
+1. **Module 13 Acceptance Suite (`FinanceAcceptanceTest`)**
+   - Verified idempotent balanced posting for all business events, exact bottler invoice (`G 1,480,500.10 = GRNI 1,287,391.39 + Input VAT 193,108.71`) and payment (`AP 1,480,500.10 = Bank 1,448,720.71 + WHT 31,779.39`), sales invoice (`net_due 10,650.00` with deposit + empties credit), weighted-average COGS matching `Inventory (1200)` GL balance, consolidated reports equaling sum of branches, bank payment confirmation & reconciliation unmatched listing, and locked fiscal period blocking new postings.
