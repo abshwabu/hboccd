@@ -746,3 +746,17 @@
 1. **Fuel Economy Rolling Average & Trip Distance**
    - Created `fuel_logs` and additive `odometer_out`, `odometer_in`, `distance_km` on `trips`.
    - `FuelAndOdometerService::recordFuelLog()` computes `total = litres × unit_price` with `BigDecimal`, flags decreasing odometer readings (`odometer_flag`), and flags fuel economy deviating >30% from the vehicle's last-5-fill rolling average (`abnormal_economy_flag`).
+
+
+### 2026-12-15 — Module 15, Task 3: Maintenance Plans, Work Orders & `WorkOrderCompleted`
+
+1. **Preventive/Corrective Maintenance & Dispatch Blocking**
+   - Created `maintenance_plans`, `work_orders`, `WorkOrderCompleted` (`ShouldDispatchAfterCommit`), and `MaintenanceService`.
+   - Starting a work order sets `vehicles.status = 'maintenance'` (blocking dispatch); completing it restores `active`, advances linked plan `next_due_km`/`next_due_on`, and emits `WorkOrderCompleted` for Finance.
+
+
+### 2026-12-15 — Module 15, Task 4: Pre-Trip Inspection Gate & Fleet Incidents
+
+1. **Enriched `VehicleInspectionGate` & Fleet `incidents`**
+   - Bound `Fleet\Services\FleetVehicleInspectionGate` to `Warehouse\Contracts\VehicleInspectionGate`: any failed critical item blocks gate-out and automatically opens a corrective `WorkOrder` for the linked vehicle.
+   - Created `incidents` (linking to `vehicle_id`, `trip_id`, and Module 11 `trip_incident_id`) requiring `police_report_ref` for `accident` and `theft`.

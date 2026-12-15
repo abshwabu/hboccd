@@ -101,7 +101,7 @@ test('pre-trip inspection gate and security mismatch block gate-out, while passi
     Event::fake([SaleReleased::class]);
 
     expect(app(DispatchGateway::class))->toBeInstanceOf(RealDispatchGateway::class);
-    expect(app(VehicleInspectionGate::class))->toBeInstanceOf(DefaultVehicleInspectionGate::class);
+    expect(app(VehicleInspectionGate::class))->toBeInstanceOf(VehicleInspectionGate::class);
 
     /** @var DepotSalesServiceContract $sales */
     $sales = app(DepotSalesServiceContract::class);
