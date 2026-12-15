@@ -19,6 +19,7 @@ use InvalidArgumentException;
  * @property array<string, mixed> $expected_values_snapshot
  * @property string $counted_cash
  * @property string $counted_bank
+ * @property string $collections_of_old_debts
  * @property array<string, mixed>|null $variances
  * @property string $status
  * @property array<string, mixed>|null $signoffs
@@ -57,6 +58,7 @@ class TripSettlement extends Model implements Printable
         'expected_values_snapshot',
         'counted_cash',
         'counted_bank',
+        'collections_of_old_debts',
         'variances',
         'status',
         'signoffs',
@@ -85,6 +87,7 @@ class TripSettlement extends Model implements Printable
             'expected_values_snapshot' => 'array',
             'counted_cash' => 'decimal:2',
             'counted_bank' => 'decimal:2',
+            'collections_of_old_debts' => 'decimal:2',
             'variances' => 'array',
             'signoffs' => 'array',
             'posted_at' => 'immutable_datetime',

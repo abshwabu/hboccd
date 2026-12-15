@@ -20,12 +20,15 @@ Owns van sales and delivery trips under the owner's derived-quantity model (Deci
 | `trip_transfers` | Dispatcher-issued `van_topup`, `midday_return`, and `backup_van_transfer` transfer documents |
 | `trip_bank_deposits` | Same-day bank deposits (`bank_account_id`, `transaction_ref`, `amount`) when cash exceeds `van_cash_limit` |
 | `trip_field_notes` | Field `price_dispute`, `lost_sale` (out-of-stock), and optional `outlet_visit` notes isolated from settlement math |
+| `shortage_recoveries` | Branch-scoped salesman shortage recovery records (`amount`, `variance_type`, `policy`, `status`) dispatched to HR |
 
-## Services, Contracts & Listeners
+## Services, Contracts, Events & Listeners
 
 - `LoadSuggesterContract` / `LoadSuggester` — proposes cases per SKU from average sold per route & weekday across past settled/signed trips.
 - `VanTripServiceContract` / `VanTripService` — morning check-in, trip request (blocks if vehicle or salesman has an unsigned previous trip), dispatcher top-ups / mid-day returns / backup van transfer, breakage (reason + photo required), expenses (receipt photo + `van_daily_expense_cap` check), cash holding limit alert (`van_cash_limit`) + same-day bank deposits, incidents (accident/theft require `police_report_ref` + `supervisor_count`), and field notes.
+- `VanSettlementServiceContract` / `VanSettlementService` — return counting, credit sale declarations (creates posted `van_credit` invoice via Module 09 contract and updates customer empties via Module 08 contract), exact Decision D13 expected cash & informational empties variance calculation, SoD Rule 8 sign-off chain (salesman + storekeeper + cashier + supervisor when variance > `tolerance_van_cash`), shortage recovery (`van_shortage_policy`), and surplus investigation (Module 07).
 - `SyncOpeningLoadOnVanLoadReleased` — listens to Module 10's `Warehouse\Events\VanLoadReleased` to initialize opening full goods & empties and move the trip to `on_route`.
+- Domain events (`ShouldDispatchAfterCommit`): `TripSettled`, `CreditSaleDeclared`, `ShortageRecoveryRequested`.
 
 ## Permissions
 

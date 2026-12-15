@@ -157,6 +157,24 @@ class SettingsSeeder extends Seeder
                 'validation_rules' => ['required', 'integer', 'min:1'],
                 'is_branch_scoped' => true,
             ],
+            [
+                'key' => 'empties_expected_ratio',
+                'group' => 'van',
+                'label' => 'Van Empties Expected Return Ratio (Informational)',
+                'type' => 'decimal',
+                'default' => '1.0',
+                'validation_rules' => ['required', 'numeric', 'min:0', 'max:2'],
+                'is_branch_scoped' => true,
+            ],
+            [
+                'key' => 'van_shortage_policy',
+                'group' => 'van',
+                'label' => 'Van Settlement Shortage Policy',
+                'type' => 'string',
+                'default' => 'recover_from_salesman',
+                'validation_rules' => ['required', 'in:recover_from_salesman,write_off_manager_approval,split'],
+                'is_branch_scoped' => true,
+            ],
 
             // Security
             [

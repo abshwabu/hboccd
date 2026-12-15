@@ -1006,6 +1006,58 @@ class DepotSalesService implements DepotSalesServiceContract
         });
     }
 
+    public function createVanCreditInvoice(array $payload, User $actor): array
+    {
+        $branchId = $payload['branch_id'];
+        $customerId = $payload['customer_id'];
+        $now = CarbonImmutable::now('Africa/Addis_Ababa');
+
+        return DB::transaction(function () use ($payload, $actor, $branchId, $customerId, $now): array {
+            $invoiceNo = $this->numbers->next('sales_invoice', $branchId);
+            $termsDays = (int) (DB::table('customers')->where('id', $customerId)->value('terms_days') ?? 0);
+
+            /** @var SalesInvoice $invoice */
+            $invoice = SalesInvoice::withoutGlobalScopes()->create([
+                'invoice_no' => $invoiceNo,
+                'branch_id' => $branchId,
+                'order_id' => null,
+                'customer_id' => $customerId,
+                'channel' => SalesInvoice::CHANNEL_VAN_CREDIT,
+                'fs_number' => $payload['supporting_invoice_no'] ?? null,
+                'status' => SalesInvoice::STATUS_DRAFT,
+                'goods_pre_vat' => $payload['goods_pre_vat'],
+                'vat_total' => $payload['vat_total'],
+                'goods_incl_vat' => $payload['goods_incl_vat'],
+                'deposit_total' => $payload['deposit_total'],
+                'empties_credit_total' => $payload['empties_credit_total'],
+                'net_due' => $payload['net_due'],
+                'due_date' => $now->addDays($termsDays)->toDateString(),
+                'created_by' => $actor->id,
+                'notes' => $payload['notes'] ?? 'Van credit sale declaration',
+            ]);
+
+            $invoice->post($actor);
+
+            SalesInvoicePosted::dispatch(
+                $invoice->branch_id,
+                $invoice->id,
+                $invoice->invoice_no,
+                $invoice->customer_id,
+                $invoice->goods_pre_vat,
+                $invoice->vat_total,
+                $invoice->deposit_total,
+                $invoice->empties_credit_total,
+                $invoice->net_due,
+                $actor->id,
+            );
+
+            return [
+                'invoice_id' => $invoice->id,
+                'invoice_no' => $invoice->invoice_no,
+            ];
+        });
+    }
+
     private function assertPaymentClearedForRelease(SalesOrder $order, SalesInvoice $invoice): void
     {
         $netDue = Rounding::money($invoice->net_due);

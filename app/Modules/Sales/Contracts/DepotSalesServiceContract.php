@@ -147,4 +147,23 @@ interface DepotSalesServiceContract
         string $shortReason,
         User $actor,
     ): void;
+
+    /**
+     * Create and post a van_credit sales invoice from a Module 11 credit sale declaration.
+     *
+     * @param  array{
+     *     branch_id: int,
+     *     customer_id: int,
+     *     goods_pre_vat: string,
+     *     vat_total: string,
+     *     goods_incl_vat: string,
+     *     deposit_total: string,
+     *     empties_credit_total: string,
+     *     net_due: string,
+     *     supporting_invoice_no?: string|null,
+     *     notes?: string|null,
+     * }  $payload
+     * @return array{invoice_id: int, invoice_no: string}
+     */
+    public function createVanCreditInvoice(array $payload, User $actor): array;
 }

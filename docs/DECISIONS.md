@@ -570,3 +570,13 @@
    - Added `trip_transfers` (`van_topup|midday_return|backup_van_transfer`), `trip_bank_deposits` (same-day banking on `van_cash_limit` alerts), and `trip_field_notes` (`price_dispute|lost_sale|outlet_visit` — keeping optional outlet visits decoupled from settlement math).
    - `LoadSuggester` averages derived sold cases per route & weekday from past `settled`/`signed` trips. `VanTripService::requestTrip()` blocks starting a new trip until the vehicle's and salesman's previous trip is `signed`.
    - `SyncOpeningLoadOnVanLoadReleased` subscribes to `Warehouse\Events\VanLoadReleased` to populate `trip_load_lines.opening_units`, `trip_empties_lines.opening_qty`, `dispatch_sheet_id`, and transition the trip to `on_route`.
+
+
+### 2026-12-15 — Module 11, Task 3: Van Settlement Engine (Decision D13)
+
+1. **Derived-Quantity Settlement & Contract-Only Cross-Module Integration**
+   - `VanSettlementService` computes derived sold units per SKU (`opening + topups - midday_returns - breakage - return_count`), resolves `'van'` channel prices (incl. VAT) via `PriceResolverContract`, calculates deposit on sold returnables via `DepositResolverContract`, credits counted good empties (plus damaged per `damaged_empties_credit_mode`; foreign/broken = `0.00`), deducts approved expenses (`within_cap` or `approved_by != null`) and declared credit sale nets, and adds collections of old debts to derive exact `expected_cash`.
+   - `declareCreditSale()` creates a posted `channel = 'van_credit'` invoice via `DepotSalesServiceContract::createVanCreditInvoice()` and updates the customer's empties balance via `EmptiesServiceContract`, dispatching `CreditSaleDeclared`.
+   - `settleAndSign()` enforces SoD Rule 8 (salesman cannot sign as storekeeper, cashier, or supervisor), requires supervisor co-sign when cash or bank variance exceeds `tolerance_van_cash`, records `shortage_recoveries` + dispatches `ShortageRecoveryRequested` (governed by `van_shortage_policy`) on shortages, opens a Module 07 `Investigation` on surpluses, posts the immutable `TripSettlement`, marks `trips.status = 'signed'`, and dispatches `TripSettled`.
+2. **Open Owner Confirmation Required — Informational Empties Variance Rule**
+   - The informational empties variance calculation (`expected_empties = sold_returnable_cases × empties_expected_ratio [default 1.0] - cases owed by declared credit customers`, compared against counted good empties) is implemented as a non-blocking informational check in `trip_settlements.variances.informational_empties`. **Action required: the owner must confirm this informational empties variance rule and default `empties_expected_ratio` (`1.0`) before go-live.**
