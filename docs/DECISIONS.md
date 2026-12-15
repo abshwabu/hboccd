@@ -792,3 +792,10 @@
 
 1. **Executive Owner Dashboard (`OwnerDashboardContract`, `OwnerDashboardService`, `OwnerDashboardPage`)**
    - Aggregates all 8 owner widgets via read-optimised `DB::table(...)` queries: sales by branch and channel (current vs previous period), cash/bank position from posted GL accounts `1010`/`1020`, available stock value from `stock_balances` × `inventory_costs.weighted_avg_unit_cost`, open and overdue receivables, customer & bottler empties exposure (cases + ETB), open supplier claims, pending approvals & deviation logs, and KPI scorecards from the existing `kpi_snapshots` table with targets (`count_accuracy` 99%, `breakage_rate` 0.5%, `fefo_compliance` 100%, `grn_timeliness` 95%, `empties_variance` 1%).
+
+
+### 2026-12-15 — Module 16, Task 3: Full Report Catalogue (57 Reports)
+
+1. **All 7 Report Categories Registered (`app/Modules/Reporting/Reports/`)**
+   - Implemented `QueryReportDefinition` and registered all 57 reports across `OperationsReportCatalogue` (13), `SalesReportCatalogue` (11), `CreditReportCatalogue` (6), `EmptiesReportCatalogue` (5), `FinanceReportCatalogue` (12), `HrAndFleetReportCatalogue` (5, consuming `FleetCostReportContract` and `MaintenanceServiceContract`), and `ControlReportCatalogue` (5) during `ReportingServiceProvider::boot()`.
+   - Verified all 57 reports execute cleanly against the migrated schema in `ReportCatalogueTest`.

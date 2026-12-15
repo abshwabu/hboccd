@@ -17,6 +17,16 @@ Provides the reporting framework (`ReportDefinition`, `ReportRegistryContract`, 
 - `Filament\Pages\OwnerDashboardPage` (`/admin/owner-dashboard`, navigation group `Reports`): executive owner dashboard with branch or consolidated scope.
 - `Filament\Pages\ReportViewerPage` (`/admin/reports`, navigation group `Reports`): renders any registered report with date range, branch/consolidated scope, sorting, totals, drill-down links, and Excel/PDF export actions.
 
+## Report Catalogue (57 Registered Reports)
+
+- **Operations (13)**: `ops.stock_on_hand`, `ops.stock_by_status`, `ops.stock_ledger`, `ops.near_expiry`, `ops.low_and_overstock`, `ops.fefo_compliance`, `ops.count_accuracy`, `ops.variances_by_reason`, `ops.quarantine_register`, `ops.claims_and_credit_notes_aging`, `ops.grn_timeliness`, `ops.breakage_rate`, `ops.adjustments_by_value`.
+- **Sales (11)**: `sales.by_sku` (with `view_cost`-protected COGS & margin), `sales.by_customer`, `sales.by_route`, `sales.by_salesman`, `sales.by_channel`, `sales.depot_daily_closing`, `sales.van_settlement_summary`, `sales.price_tier_usage`, `sales.promotion_performance`, `sales.paid_uncollected_orders`, `sales.voids_and_reversals`.
+- **Credit (6)**: `credit.aging`, `credit.blocked_customers`, `credit.exposure_vs_limit`, `credit.collections`, `credit.bounced_cheques`, `credit.customer_statement_summary`.
+- **Empties (5)**: `empties.customer_balances`, `empties.bottler_balance`, `empties.weekly_reconciliation_history`, `empties.variance_by_van`, `empties.damaged_and_rejected`.
+- **Finance (12)**: `finance.supplier_statement`, `finance.payables_aging`, `finance.vat`, `finance.withholding`, `finance.excise_cost`, `finance.cashbook`, `finance.bank_reconciliation`, `finance.trial_balance`, `finance.income_statement`, `finance.balance_sheet`, `finance.stock_and_empties_valuation`, `finance.expenses_by_category`.
+- **HR & Fleet (5)**: `hr.payroll_register`, `hr.attendance_and_leave`, `hr.licence_expiry`, `fleet.vehicle_cost_and_fuel`, `fleet.maintenance_due`.
+- **Control (5)**: `control.sod_refusals`, `control.deviation_log`, `control.audit_trail`, `control.document_number_gaps`, `control.late_entries`.
+
 ## Permissions
 
 - `reporting.reports.{view,export,view_cost}`
