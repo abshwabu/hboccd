@@ -596,3 +596,12 @@
 1. **Module 11 Acceptance Suite (`VanAcceptanceTest`)**
    - Verified the exact worked Coke 300ml settlement (`100 + 20 - 0 - 2 - 15 = 103` sold cases; `sales_value 72,615.00`, `deposit_on_sold 77,250.00`, `empties_credit 67,500.00`, `declared_credit_net 14,550.00`, `approved_expenses 500.00`, `collections 2,000.00` => `expected_cash 69,315.00`, `counted_cash 69,215.00` => `variance -100.00`), customer empties balance rising by `+10` cases, and `ShortageRecoveryRequested` dispatch.
    - Verified unsigned previous trip blocking, SoD Rule 8 (salesman cannot sign as cashier), expense-above-cap flagging, cash-above-limit alerting, idempotent offline `return-count` replay, and HTTP 422 rejection of out-of-order `return-count` / `sign` commands with explicit reasons.
+
+
+### 2026-12-15 — Module 12, Task 1: Credit Control, Auto-Blocking & Account Reviews
+
+1. **Enriched `CreditPolicyContract` & Single-Use `credit_exceptions`**
+   - `CreditServiceProvider` binds `Sales\Contracts\CreditPolicyContract` to `Credit\Services\EnrichedCreditPolicy`.
+   - `EnrichedCreditPolicy::check()` blocks walk-ins with a clear cashier message, computes `openExposure + newAmount` against `customers.credit_limit`, instantly sets `customers.credit_blocked_at` whenever an unpaid posted invoice is past `terms_days`, and honours/consumes single-use approved `credit_exceptions`.
+   - `CreditControlService::approveException()` enforces SoD (requester cannot approve) and clears `credit_blocked_at`; `credit:evaluate` nightly command and `unblockOnPayment()` keep `credit_blocked_at` synchronized.
+   - Added `customers.next_review_date` / `last_reviewed_at` and `AccountReviewPage` (`/admin/credit-account-reviews`) for periodic account review tracking.

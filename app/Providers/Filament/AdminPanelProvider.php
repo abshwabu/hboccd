@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Modules\Core\Filament\Pages\Auth\Login;
 use App\Modules\Core\Http\Middleware\ApplyBranchAndSessionPolicy;
+use App\Modules\Credit\Filament\Pages\AccountReviewPage;
 use App\Modules\Van\Filament\Pages\VanSettlementPage;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -72,6 +73,7 @@ class AdminPanelProvider extends PanelProvider
             ->pages([
                 Pages\Dashboard::class,
                 VanSettlementPage::class,
+                AccountReviewPage::class,
             ])
             ->widgets([
                 Widgets\AccountWidget::class,
