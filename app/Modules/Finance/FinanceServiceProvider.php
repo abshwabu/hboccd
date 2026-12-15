@@ -3,6 +3,7 @@
 namespace App\Modules\Finance;
 
 use App\Modules\Finance\Contracts\AutoPostingServiceContract;
+use App\Modules\Finance\Contracts\FinancialReportingServiceContract;
 use App\Modules\Finance\Contracts\InventoryCostServiceContract;
 use App\Modules\Finance\Contracts\JournalServiceContract;
 use App\Modules\Finance\Contracts\LedgerAndBankingServiceContract;
@@ -16,9 +17,11 @@ use App\Modules\Finance\Models\FixedAsset;
 use App\Modules\Finance\Models\InventoryCost;
 use App\Modules\Finance\Models\Journal;
 use App\Modules\Finance\Models\JournalLine;
+use App\Modules\Finance\Models\MonthEndClose;
 use App\Modules\Finance\Models\OperatingExpense;
 use App\Modules\Finance\Policies\FinancePolicy;
 use App\Modules\Finance\Services\AutoPostingService;
+use App\Modules\Finance\Services\FinancialReportingService;
 use App\Modules\Finance\Services\InventoryCostService;
 use App\Modules\Finance\Services\JournalService;
 use App\Modules\Finance\Services\LedgerAndBankingService;
@@ -40,6 +43,9 @@ class FinanceServiceProvider extends ServiceProvider
 
         $this->app->singleton(LedgerAndBankingService::class);
         $this->app->alias(LedgerAndBankingService::class, LedgerAndBankingServiceContract::class);
+
+        $this->app->singleton(FinancialReportingService::class);
+        $this->app->alias(FinancialReportingService::class, FinancialReportingServiceContract::class);
     }
 
     public function boot(): void
@@ -54,6 +60,7 @@ class FinanceServiceProvider extends ServiceProvider
         Gate::policy(InventoryCost::class, FinancePolicy::class);
         Gate::policy(Journal::class, FinancePolicy::class);
         Gate::policy(JournalLine::class, FinancePolicy::class);
+        Gate::policy(MonthEndClose::class, FinancePolicy::class);
         Gate::policy(OperatingExpense::class, FinancePolicy::class);
     }
 }

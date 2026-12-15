@@ -17,6 +17,7 @@ Owns double-entry accounting, chart of accounts, cost centres, fiscal years & pe
 | `bank_statement_lines` | Imported/entered bank statement lines for reconciliation against `journal_lines` |
 | `operating_expenses` | Operating & petty-cash expenses with receipt attachments, SoD approval, and automatic journal posting |
 | `fixed_assets` | Branch-scoped fixed assets register with straight-line monthly depreciation |
+| `month_end_closes` | Month-end close checklist sign-offs (`supplier_accounts`, `stock_value`, `empties_value`, `bank_balances`) linked to period lock |
 
 ## Services, Contracts & Seeders
 
@@ -24,11 +25,13 @@ Owns double-entry accounting, chart of accounts, cost centres, fiscal years & pe
 - `InventoryCostServiceContract` / `InventoryCostService` — weighted-average inventory cost updates on receipt/issue and separate depot empties valuation at deposit in force.
 - `AutoPostingServiceContract` / `AutoPostingService` — idempotent automatic journal posting for GRN, supplier invoice/payment, sales invoice/release (COGS), van settlement (with cash shortage routing), stock adjustments, empties, expenses, and payroll.
 - `LedgerAndBankingServiceContract` / `LedgerAndBankingService` — payables summary, branch/bank cashbook, bank statement import & reconciliation, Finance bank payment confirmation (SoD Rule 4), operating expenses & petty cash (SoD), 4-way supplier payment match check, and monthly fixed asset depreciation.
+- `FinancialReportingServiceContract` / `FinancialReportingService` — per-branch and consolidated trial balance, income statement, balance sheet, cash flow summary, Ethiopian tax reports (VAT output/input, withholding, excise cost — reports only), and month-end close with period lock.
 - `ChartOfAccountsSeeder` — seeds standard Ethiopian beverage trading-company chart (including per-bank-account children), branch cost centres, and FY 2026 monthly periods.
 
 ## Screens
 
 - `AccountMappingsPage` (`/admin/finance-account-mappings`) — edit event-to-account posting mappings.
+- `FinancialStatementsPage` (`/admin/finance-reports`) — per-branch & consolidated trial balance, income statement, balance sheet, and tax reports.
 
 ## Permissions
 

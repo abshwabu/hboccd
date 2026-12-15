@@ -674,3 +674,11 @@
    - `confirmCustomerBankPayment()` and `approveAndPostExpense()` enforce SoD Rule 4 (creator/receiver cannot confirm or approve).
    - `verifyFourWayMatchForSupplierPayment()` checks signed PO, posted GRN, delivery note reference, supplier invoice, and SoD before payment approval.
    - `postMonthlyDepreciation()` posts straight-line depreciation (`Dr 6050 / Cr 1590`) for active branch fixed assets.
+
+
+### 2026-12-15 — Module 13, Task 4: Financial Statements, Tax Reports & Month-End Close
+
+1. **Per-Branch & Consolidated Financial Statements (`FinancialReportingServiceContract`)**
+   - Implemented `trialBalance()`, `incomeStatement()`, `balanceSheet()`, `cashFlowSummary()`, and `taxReports()` (VAT output/input, withholding payable, excise cost — reports only, no filing) supporting both single-branch (`$branchId !== null`) and consolidated (`$branchId === null`) views.
+   - Added `month_end_closes` and `completeMonthEndClose()` requiring all 4 reconciliations (`supplier_accounts_reconciled`, `stock_value_reconciled`, `empties_value_reconciled`, `bank_balances_reconciled`) before signing off and locking the `FiscalPeriod`.
+   - Added `FinancialStatementsPage` (`/admin/finance-reports`) in Filament.

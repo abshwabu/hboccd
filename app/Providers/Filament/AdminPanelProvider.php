@@ -10,6 +10,7 @@ use App\Modules\Credit\Filament\Pages\CollectionsAndChequesPage;
 use App\Modules\Credit\Filament\Pages\CustomerReturnsPage;
 use App\Modules\Credit\Filament\Pages\PromotionsManagerPage;
 use App\Modules\Finance\Filament\Pages\AccountMappingsPage;
+use App\Modules\Finance\Filament\Pages\FinancialStatementsPage;
 use App\Modules\Van\Filament\Pages\VanSettlementPage;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -84,6 +85,7 @@ class AdminPanelProvider extends PanelProvider
                 CustomerReturnsPage::class,
                 PromotionsManagerPage::class,
                 AccountMappingsPage::class,
+                FinancialStatementsPage::class,
             ])
             ->widgets([
                 Widgets\AccountWidget::class,
