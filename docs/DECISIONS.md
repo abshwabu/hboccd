@@ -786,3 +786,9 @@
 1. **Report Registry, Runner, Exports & Queued Heavy Reports (`app/Modules/Reporting`)**
    - Implemented `ReportDefinition`, `ReportRegistryContract` / `ReportRegistry`, `ReportRunnerContract` / `ReportRunner`, `ReportArrayExport` (Maatwebsite Excel), `GenerateHeavyReportJob` (notifying the user via `NotificationServiceContract` when ready), `ReportViewerPage` (`/admin/reports`), and `resources/views/reports/pdf-layout.blade.php` (DomPDF landscape A4 layout).
    - Enforced `reporting.reports.view_cost` by stripping cost/margin columns from metadata, rows, and summaries for users without that permission, and restricted `consolidated` cross-branch mode to users with a global (`branch_id IS NULL`) role assignment.
+
+
+### 2026-12-15 — Module 16, Task 2: Owner Dashboard
+
+1. **Executive Owner Dashboard (`OwnerDashboardContract`, `OwnerDashboardService`, `OwnerDashboardPage`)**
+   - Aggregates all 8 owner widgets via read-optimised `DB::table(...)` queries: sales by branch and channel (current vs previous period), cash/bank position from posted GL accounts `1010`/`1020`, available stock value from `stock_balances` × `inventory_costs.weighted_avg_unit_cost`, open and overdue receivables, customer & bottler empties exposure (cases + ETB), open supplier claims, pending approvals & deviation logs, and KPI scorecards from the existing `kpi_snapshots` table with targets (`count_accuracy` 99%, `breakage_rate` 0.5%, `fefo_compliance` 100%, `grn_timeliness` 95%, `empties_variance` 1%).
