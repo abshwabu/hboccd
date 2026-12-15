@@ -1,17 +1,24 @@
-# Reporting Module
+# Reporting Module (Module 16 — Reports and Dashboards)
 
 ## Responsibility
 
-Owns the Reporting domain within Haji Buno OCCD ERP.
+Provides the reporting framework (`ReportDefinition`, `ReportRegistryContract`, `ReportRunnerContract`), generic Filament report viewer, Excel (`maatwebsite/excel`) and PDF (`barryvdh/laravel-dompdf`) exports, queued heavy-report execution with user notifications, and consolidated vs branch-scoped reporting with `view_cost` column protection.
 
-## Structure
+## Contracts & DTOs
 
-- `ReportingServiceProvider.php` — Module bindings and event listeners.
-- `routes.php` — Module HTTP routes (loaded by `App\Providers\ModuleServiceProvider`).
-- `Database/Migrations/` — Module database migrations.
-- `Database/Seeders/` — Module database seeders.
-- `Tests/` — Module Pest tests.
+- `Contracts\ReportDefinition`: standard interface for all reports (`key()`, `title()`, `permission()`, `columns()`, `query(ReportFilters)`, `summary(rows, filters)`, `isHeavy(filters)`).
+- `Contracts\ReportRegistryContract` / `Services\ReportRegistry`: registers and resolves report definitions filtered by user permissions.
+- `Contracts\ReportRunnerContract` / `Services\ReportRunner`: executes reports with branch/consolidated access checks, `reporting.reports.view_cost` column & summary stripping, deterministic sorting, Excel/PDF exports, and queued `GenerateHeavyReportJob` for heavy reports (> 93 days date span or report-defined heavy flag).
+- `DTOs\ReportFilters`, `DTOs\ReportColumn`, `DTOs\ReportResult`.
+
+## Screens
+
+- `Filament\Pages\ReportViewerPage` (`/admin/reports`, navigation group `Reports`): renders any registered report with date range, branch/consolidated scope, sorting, totals, drill-down links, and Excel/PDF export actions.
+
+## Permissions
+
+- `reporting.reports.{view,export,view_cost}`
 
 ## Cross-Module Communication
 
-Other modules may interact with `Reporting` only through classes under `Contracts/`, `DTOs/`, and `Events/`.
+Other modules register their `ReportDefinition` implementations via `ReportRegistryContract` or expose read models consumed by `Reporting` definitions.

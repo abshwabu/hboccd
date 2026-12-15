@@ -779,3 +779,10 @@
 
 1. **Module 15 Acceptance Verification (`app/Modules/Fleet/Tests/FleetAcceptanceTest.php`)**
    - Verified all 5 acceptance criteria end-to-end: 30/14/7-day insurance expiry alerts + dispatch block on expired insurance, failed pre-trip critical item blocking gate-out and auto-opening a corrective work order (with passing allowing release), odometer out/in distance + fuel economy outlier flagging, km-interval maintenance plan due alerts + maintenance status blocking assignment, and exact cost per case (`1,000.00` fuel + `500.00` maintenance over `300` cases = `5.00` per case, `depot` = `0.00`).
+
+
+### 2026-12-15 — Module 16, Task 1: Reporting Framework
+
+1. **Report Registry, Runner, Exports & Queued Heavy Reports (`app/Modules/Reporting`)**
+   - Implemented `ReportDefinition`, `ReportRegistryContract` / `ReportRegistry`, `ReportRunnerContract` / `ReportRunner`, `ReportArrayExport` (Maatwebsite Excel), `GenerateHeavyReportJob` (notifying the user via `NotificationServiceContract` when ready), `ReportViewerPage` (`/admin/reports`), and `resources/views/reports/pdf-layout.blade.php` (DomPDF landscape A4 layout).
+   - Enforced `reporting.reports.view_cost` by stripping cost/margin columns from metadata, rows, and summaries for users without that permission, and restricted `consolidated` cross-branch mode to users with a global (`branch_id IS NULL`) role assignment.

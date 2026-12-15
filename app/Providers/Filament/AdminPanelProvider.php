@@ -14,6 +14,7 @@ use App\Modules\Finance\Filament\Pages\FinancialStatementsPage;
 use App\Modules\Fleet\Filament\Pages\FleetCostDashboardPage;
 use App\Modules\Fleet\Filament\Pages\FleetOperationsPage;
 use App\Modules\Hr\Filament\Pages\HrDashboardPage;
+use App\Modules\Reporting\Filament\Pages\ReportViewerPage;
 use App\Modules\Van\Filament\Pages\VanSettlementPage;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -92,6 +93,7 @@ class AdminPanelProvider extends PanelProvider
                 HrDashboardPage::class,
                 FleetOperationsPage::class,
                 FleetCostDashboardPage::class,
+                ReportViewerPage::class,
             ])
             ->widgets([
                 Widgets\AccountWidget::class,
