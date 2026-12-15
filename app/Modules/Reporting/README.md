@@ -10,6 +10,7 @@ Provides the reporting framework (`ReportDefinition`, `ReportRegistryContract`, 
 - `Contracts\ReportRegistryContract` / `Services\ReportRegistry`: registers and resolves report definitions filtered by user permissions.
 - `Contracts\ReportRunnerContract` / `Services\ReportRunner`: executes reports with branch/consolidated access checks, `reporting.reports.view_cost` column & summary stripping, deterministic sorting, Excel/PDF exports, and queued `GenerateHeavyReportJob` for heavy reports (> 93 days date span or report-defined heavy flag).
 - `Contracts\OwnerDashboardContract` / `Services\OwnerDashboardService`: aggregates sales by branch & channel (period vs previous), cash/bank position, stock value, receivables & overdue, empties exposure (customer & bottler in cases and ETB), open claims, pending approvals/deviations, and KPI tiles from `kpi_snapshots` (count accuracy 99%, breakage 0.5%, FEFO 100%, GRN timeliness 95%, empties variance 1%).
+- `Contracts\ReportSubscriptionServiceContract` / `Services\ReportSubscriptionService` + `RunScheduledReportsCommand` (`reports:deliver-scheduled`): email subscriptions (`daily`, `weekly`, `monthly`) as PDF or Excel (`ScheduledReportMail`), with `seedDefaults()` pre-configuring the weekly near-expiry list (`ops.near_expiry`) to Sales and the monthly KPI pack (`ops.count_accuracy`, consolidated) to the Owner.
 - `DTOs\ReportFilters`, `DTOs\ReportColumn`, `DTOs\ReportResult`.
 
 ## Screens

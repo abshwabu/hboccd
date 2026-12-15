@@ -2,9 +2,11 @@
 
 namespace App\Modules\Reporting;
 
+use App\Modules\Reporting\Console\RunScheduledReportsCommand;
 use App\Modules\Reporting\Contracts\OwnerDashboardContract;
 use App\Modules\Reporting\Contracts\ReportRegistryContract;
 use App\Modules\Reporting\Contracts\ReportRunnerContract;
+use App\Modules\Reporting\Contracts\ReportSubscriptionServiceContract;
 use App\Modules\Reporting\Reports\ControlReportCatalogue;
 use App\Modules\Reporting\Reports\CreditReportCatalogue;
 use App\Modules\Reporting\Reports\EmptiesReportCatalogue;
@@ -15,6 +17,7 @@ use App\Modules\Reporting\Reports\SalesReportCatalogue;
 use App\Modules\Reporting\Services\OwnerDashboardService;
 use App\Modules\Reporting\Services\ReportRegistry;
 use App\Modules\Reporting\Services\ReportRunner;
+use App\Modules\Reporting\Services\ReportSubscriptionService;
 use Illuminate\Support\ServiceProvider;
 
 class ReportingServiceProvider extends ServiceProvider
@@ -29,6 +32,9 @@ class ReportingServiceProvider extends ServiceProvider
 
         $this->app->singleton(OwnerDashboardService::class);
         $this->app->alias(OwnerDashboardService::class, OwnerDashboardContract::class);
+
+        $this->app->singleton(ReportSubscriptionService::class);
+        $this->app->alias(ReportSubscriptionService::class, ReportSubscriptionServiceContract::class);
     }
 
     public function boot(): void
@@ -43,5 +49,9 @@ class ReportingServiceProvider extends ServiceProvider
         FinanceReportCatalogue::register($registry);
         HrAndFleetReportCatalogue::register($registry);
         ControlReportCatalogue::register($registry);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([RunScheduledReportsCommand::class]);
+        }
     }
 }

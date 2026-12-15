@@ -799,3 +799,10 @@
 1. **All 7 Report Categories Registered (`app/Modules/Reporting/Reports/`)**
    - Implemented `QueryReportDefinition` and registered all 57 reports across `OperationsReportCatalogue` (13), `SalesReportCatalogue` (11), `CreditReportCatalogue` (6), `EmptiesReportCatalogue` (5), `FinanceReportCatalogue` (12), `HrAndFleetReportCatalogue` (5, consuming `FleetCostReportContract` and `MaintenanceServiceContract`), and `ControlReportCatalogue` (5) during `ReportingServiceProvider::boot()`.
    - Verified all 57 reports execute cleanly against the migrated schema in `ReportCatalogueTest`.
+
+
+### 2026-12-15 — Module 16, Task 4: Scheduled Report Delivery
+
+1. **Email Subscriptions & Scheduler Command (`report_subscriptions`, `ReportSubscriptionService`, `reports:deliver-scheduled`)**
+   - Added `report_subscriptions` table and `ReportSubscription` (`Auditable`) supporting `daily`, `weekly`, and `monthly` schedules in `pdf` or `xlsx` format via `ScheduledReportMail`.
+   - Added `ReportSubscriptionService::seedDefaults()` pre-configuring the weekly near-expiry list (`ops.near_expiry`, `xlsx`) to Sales and the monthly KPI pack (`ops.count_accuracy`, `pdf`, consolidated) to the Owner, plus `php artisan reports:deliver-scheduled` for cron execution.
