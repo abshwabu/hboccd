@@ -36,6 +36,10 @@ Owns employee records, attendance and leave, payroll with configurable Ethiopian
 - `HrDashboardPage` (`/admin/hr-dashboard`) — headcount by branch, expiring licences, pending leave count, and recent payroll runs.
 - `MyPayslipsView.vue` (`/field/my-payslips`) + `GET /api/field/v1/hr/my-payslips` (`FieldPayslipController`) — read-only employee self-view of their own posted payslips.
 
+## Settings Keys
+
+- No statutory tax or pension rates are hard-coded; all bands and rates live in effective-dated `income_tax_bands`, `pension_rates`, `pay_components`, and `overtime_rules` tables.
+
 ## Cross-Module Communication
 
 Other modules interact with `Hr` only through `Contracts/`, `DTOs/`, and `Events/`.

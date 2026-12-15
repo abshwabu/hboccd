@@ -4,6 +4,7 @@ namespace App\Modules\Hr\Models;
 
 use App\Support\Concerns\Auditable;
 use App\Support\Concerns\BelongsToBranch;
+use App\Support\Exceptions\ImmutableDocumentException;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -66,6 +67,21 @@ class PayrollRun extends Model
             'exceptions' => 'array',
             'totals' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(static function (self $run): void {
+            if ($run->getOriginal('status') === self::STATUS_POSTED) {
+                throw new ImmutableDocumentException("Posted payroll run {$run->run_no} is immutable.");
+            }
+        });
+
+        static::deleting(static function (self $run): void {
+            if ($run->status === self::STATUS_POSTED) {
+                throw new ImmutableDocumentException("Posted payroll run {$run->run_no} cannot be deleted.");
+            }
+        });
     }
 
     /**

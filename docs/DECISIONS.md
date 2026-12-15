@@ -725,3 +725,9 @@
 1. **Back-Office HR Dashboard & Read-Only Field Payslip Self-View**
    - Added `HrDashboardPage` (`/admin/hr-dashboard`) displaying branch headcount, 30-day expiring licences, pending leave requests, and recent payroll runs.
    - Added `GET /api/field/v1/hr/my-payslips` (`FieldPayslipController`) and `MyPayslipsView.vue` (`/field/my-payslips`) returning strictly the authenticated user's own posted payslips.
+
+
+### 2026-12-15 — Module 14, Task 6: Acceptance Verification & Wrap-Up
+
+1. **Module 14 Acceptance Suite (`HrAcceptanceTest`)**
+   - Verified `PayrollCalculator` with test-only bands (`6,000` gross -> `450` tax, `420` employee pension, `660` employer pension, `5,130` net), Module 11 `ShortageRecoveryRequested` pending -> approved -> deducted gating, loan balance reduction on post, SoD on payroll approval, posted `PayrollRun` immutability (`ImmutableDocumentException`) + single `PayrollPosted` emission, expired forklift licence failing `OperatorLicenceCheck`, user deactivation on termination, branch isolation, and salary hiding from non-HR roles.
