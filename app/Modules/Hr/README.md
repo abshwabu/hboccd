@@ -12,11 +12,17 @@ Owns employee records, attendance and leave, payroll with configurable Ethiopian
 | `attendance_records` | Daily attendance (`present\|absent\|late\|leave\|holiday`, `hours`, `source`: `manual\|import`) |
 | `leave_types` / `leave_balances` / `leave_requests` | Paid/unpaid leave types, annual/carry-over balances, and SoD-enforced leave approval workflow |
 | `shifts` / `shift_assignments` | Branch shifts and effective-dated employee shift assignments |
+| `pay_components` / `income_tax_bands` / `pension_rates` / `overtime_rules` | Effective-dated payroll configuration tables (zero hard-coded tax rates) |
+| `salary_structures` / `loans_advances` / `hr_shortage_recoveries` | Employee pay structures, active loans/advances, and HR-approved Module 11 van shortage recoveries |
+| `payroll_runs` / `payslips` | Monthly payroll runs (`draft\|calculated\|approved\|posted`) and `Printable` payslips |
 
-## Services, Contracts & Importers
+## Services, Contracts, Events & Importers
 
 - `EmployeeServiceContract` / `EmployeeService` — create, bidirectional ERP user linking, termination (deactivates linked user), and sensitive-field redaction restricted to `HR Officer` and `Owner/General Manager`.
 - `AttendanceLeaveServiceContract` / `AttendanceLeaveService` — daily attendance entry & CSV import, leave requests with balance check, SoD-enforced leave approval (auto-deducts balance & marks attendance), and shift assignments.
+- `PayrollCalculator` — pure deterministic payroll calculator (progressive tax bands, pension, loans, approved shortages, half-up 2-decimal rounding).
+- `PayrollRunServiceContract` / `PayrollRunService` — calculates runs with exception flagging (`negative_net`, `missing_attendance`), enforces SoD on approval, marks loans/shortages deducted on post, and dispatches `PayrollPosted`.
+- `RecordHrShortageOnVanShortage` — listens to Module 11 `ShortageRecoveryRequested` and creates pending `hr_shortage_recoveries` requiring approval before deduction.
 - `EmployeesImportDefinition` (`hr.employees`) — registered in `ImportRegistryContract` for idempotent spreadsheet imports.
 
 ## Permissions

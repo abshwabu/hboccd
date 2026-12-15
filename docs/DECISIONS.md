@@ -703,3 +703,11 @@
 1. **Daily Attendance, CSV Import, Leave Approval SoD & Shifts**
    - Created `attendance_records`, `leave_types`, `leave_balances`, `leave_requests`, `shifts`, and `shift_assignments`.
    - `AttendanceLeaveService::approveLeave()` enforces SoD (requester/employee cannot approve their own leave), deducts `leave_balances.used_days`, and writes `status = 'leave'` rows into `attendance_records`.
+
+
+### 2026-12-15 — Module 14, Task 3: Configurable Payroll Engine & Module 11 Shortage Integration
+
+1. **Zero Hard-Coded Tax Rates & Pure `PayrollCalculator`**
+   - Created effective-dated `pay_components`, `income_tax_bands`, `pension_rates`, `overtime_rules`, `salary_structures`, `loans_advances`, `hr_shortage_recoveries`, `payroll_runs`, and `payslips` (`Printable`).
+   - `PayrollCalculator` uses `BigDecimal` + `Rounding::money()` exclusively with progressive bands supplied from DB tables.
+   - `RecordHrShortageOnVanShortage` subscribes to Module 11's `ShortageRecoveryRequested` and creates `pending` `hr_shortage_recoveries`; only `approved` recoveries are deducted in `PayrollRunService::calculateRun()`. Posting enforces SoD (`proposed_by !== approved_by`) and emits `PayrollPosted`.
