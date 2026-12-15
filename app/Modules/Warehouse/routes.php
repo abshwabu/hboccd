@@ -2,6 +2,7 @@
 
 use App\Field\Http\Middleware\EnsureIdempotentRequest;
 use App\Modules\Warehouse\Http\Controllers\BlindCountController;
+use App\Modules\Warehouse\Http\Controllers\FieldGateOutController;
 use App\Modules\Warehouse\Http\Controllers\QuarantinePhotoController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,4 +23,14 @@ Route::prefix('api/field/v1')
 
         Route::post('/quarantine-cases/{caseId}/photos', [QuarantinePhotoController::class, 'store'])
             ->name('quarantine-cases.photos');
+
+        Route::get('/gate-passes/{passOrQr}', [FieldGateOutController::class, 'show'])
+            ->name('gate-passes.show');
+
+        Route::post('/gate-passes/{passOrQr}/inspection', [FieldGateOutController::class, 'inspect'])
+            ->name('gate-passes.inspect');
+
+        Route::post('/gate-passes/{passOrQr}/gate-out', [FieldGateOutController::class, 'gateOut'])
+            ->middleware(EnsureIdempotentRequest::class.':warehouse.gate.out')
+            ->name('gate-passes.gate-out');
     });

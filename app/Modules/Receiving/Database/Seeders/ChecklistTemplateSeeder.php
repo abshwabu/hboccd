@@ -79,6 +79,20 @@ class ChecklistTemplateSeeder extends Seeder
                 ],
                 'is_active' => true,
             ],
+            [
+                'code' => 'pre_trip_inspection',
+                'name' => 'Pre-Trip Vehicle Inspection Gate',
+                'description' => 'Mandatory vehicle safety and cleanliness inspection prior to gate-out release.',
+                'items' => [
+                    ['key' => 'tyres', 'label' => 'Tyres inflated, good tread, and lug nuts secure', 'mandatory' => true],
+                    ['key' => 'lights', 'label' => 'Headlights, brake lights, and indicators working', 'mandatory' => true],
+                    ['key' => 'brakes', 'label' => 'Service and parking brakes tested and operational', 'mandatory' => true],
+                    ['key' => 'tarp', 'label' => 'Tarpaulin / side curtains intact and securely fastened', 'mandatory' => true],
+                    ['key' => 'fuel', 'label' => 'Fuel level sufficient for planned route', 'mandatory' => true],
+                    ['key' => 'cleanliness', 'label' => 'Cargo deck clean, dry, and free of contamination', 'mandatory' => true],
+                ],
+                'is_active' => true,
+            ],
         ];
 
         foreach ($templates as $template) {

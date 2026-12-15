@@ -530,3 +530,14 @@
    - Added `dispatch_sheets` (`BelongsToBranch`, `Auditable`, `Printable`) supporting `van_load`, `delivery`, `depot_pickup`, and `stock_transfer` with plate string `vehicle_id` (until Module 15), ordered `drops` JSON, `seal_no`, `opening_full_goods`, `empties_issued`, and `space_kept_for_returns`.
    - Seeded the 5-item `dispatch_loadout` checklist template in `ChecklistTemplateSeeder` and enforced joint sign-offs in `document_signoffs` (storekeeper + driver/salesman, or storekeeper + customer delivery-note signature on `depot_pickup`).
    - Dispatched `App\Modules\Warehouse\Events\VanLoadReleased` (`ShouldDispatchAfterCommit`) on van load dispatch so Module 11 initializes opening van stock and empties.
+
+
+### 2026-12-15 — Module 10, Task 3: Gate-Out, Pre-Trip Inspection Gate & `DispatchGateway`
+
+1. **Extended `gate_passes` & `VehicleInspectionGate`**
+   - Extended `gate_passes` (`2026_12_15_000072_extend_gate_passes_for_dispatch_and_gate_out.php`) with `dispatch_sheet_id`, `qr_token`, `driver`, `load_summary`, `released_at`, `odometer_out`, `odometer_in`, `security_user_id`, and `inspection_checklist_run_id`.
+   - Defined `VehicleInspectionGate` (default `DefaultVehicleInspectionGate` backed by the 6-item `pre_trip_inspection` checklist: `tyres`, `lights`, `brakes`, `tarp`, `fuel`, `cleanliness`; failed inspection blocks gate-out; Module 15 enriches with fleet data).
+2. **Real `DispatchGateway` & Field PWA Gate-Out Screen**
+   - Defined `Sales\Contracts\DispatchGateway` + `Sales\DTOs\GatePassDTO` and bound `Warehouse\Services\RealDispatchGateway` in `WarehouseServiceProvider`.
+   - `gateOut()` enforces `VehicleInspectionGate::assertPassed()`, matches vehicle/driver/load (raising a management alert and blocking release on any mismatch), issues reserved stock via `StockService`, marks depot orders `released`, and dispatches `SaleReleased` (depot) or `VanLoadReleased` (van).
+   - Added Field PWA `GateOutView.vue` (`/field/gate-out`) and `/api/field/v1/gate-passes/*` endpoints (`FieldGateOutController`).

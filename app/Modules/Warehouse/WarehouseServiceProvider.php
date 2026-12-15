@@ -3,6 +3,7 @@
 namespace App\Modules\Warehouse;
 
 use App\Modules\Migration\Contracts\ImportRegistryContract;
+use App\Modules\Sales\Contracts\DispatchGateway;
 use App\Modules\Sales\Contracts\PickListFactory;
 use App\Modules\Warehouse\Console\Commands\VerifyStockLedgerCommand;
 use App\Modules\Warehouse\Contracts\AdjustmentServiceContract;
@@ -18,6 +19,7 @@ use App\Modules\Warehouse\Contracts\QuarantineAndRecallServiceContract;
 use App\Modules\Warehouse\Contracts\StockQueryServiceContract;
 use App\Modules\Warehouse\Contracts\StockServiceContract;
 use App\Modules\Warehouse\Contracts\StockTransferServiceContract;
+use App\Modules\Warehouse\Contracts\VehicleInspectionGate;
 use App\Modules\Warehouse\Contracts\WarehouseAlertAndKpiServiceContract;
 use App\Modules\Warehouse\Imports\LocationsImportDefinition;
 use App\Modules\Warehouse\Imports\OpeningStockImportDefinition;
@@ -39,6 +41,7 @@ use App\Modules\Warehouse\Policies\WarehouseStructurePolicy;
 use App\Modules\Warehouse\Services\AdjustmentService;
 use App\Modules\Warehouse\Services\BlindCountService;
 use App\Modules\Warehouse\Services\CountPlanner;
+use App\Modules\Warehouse\Services\DefaultVehicleInspectionGate;
 use App\Modules\Warehouse\Services\DispatchSheetService;
 use App\Modules\Warehouse\Services\FefoAllocator;
 use App\Modules\Warehouse\Services\FefoGuard;
@@ -46,6 +49,7 @@ use App\Modules\Warehouse\Services\HousekeepingService;
 use App\Modules\Warehouse\Services\InvestigationService;
 use App\Modules\Warehouse\Services\PickListService;
 use App\Modules\Warehouse\Services\QuarantineAndRecallService;
+use App\Modules\Warehouse\Services\RealDispatchGateway;
 use App\Modules\Warehouse\Services\RealPickListFactory;
 use App\Modules\Warehouse\Services\StockLedgerVerifier;
 use App\Modules\Warehouse\Services\StockQueryService;
@@ -88,7 +92,10 @@ class WarehouseServiceProvider extends ServiceProvider
         $this->app->alias(PickListService::class, PickListServiceContract::class);
         $this->app->singleton(DispatchSheetService::class);
         $this->app->alias(DispatchSheetService::class, DispatchSheetServiceContract::class);
+        $this->app->singleton(DefaultVehicleInspectionGate::class);
+        $this->app->singletonIf(VehicleInspectionGate::class, DefaultVehicleInspectionGate::class);
         $this->app->singleton(PickListFactory::class, RealPickListFactory::class);
+        $this->app->singleton(DispatchGateway::class, RealDispatchGateway::class);
     }
 
     public function boot(): void

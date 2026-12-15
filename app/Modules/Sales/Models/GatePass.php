@@ -17,15 +17,24 @@ use InvalidArgumentException;
  * @property int $id
  * @property int $branch_id
  * @property string $pass_no
+ * @property string|null $qr_token
  * @property int|null $sales_order_id
  * @property int|null $sales_invoice_id
+ * @property int|null $dispatch_sheet_id
  * @property int|null $customer_id
  * @property string|null $walk_in_name
  * @property string|null $vehicle_plate
+ * @property string|null $driver
+ * @property array<string, mixed>|null $load_summary
  * @property string $status
  * @property int|null $issued_by
  * @property CarbonImmutable $issued_at
+ * @property CarbonImmutable|null $released_at
+ * @property int|null $odometer_out
+ * @property int|null $odometer_in
  * @property int|null $exited_by
+ * @property int|null $security_user_id
+ * @property int|null $inspection_checklist_run_id
  * @property CarbonImmutable|null $exited_at
  * @property string|null $notes
  * @property-read SalesOrder|null $order
@@ -58,15 +67,24 @@ class GatePass extends Model implements Printable
     protected $fillable = [
         'branch_id',
         'pass_no',
+        'qr_token',
         'sales_order_id',
         'sales_invoice_id',
+        'dispatch_sheet_id',
         'customer_id',
         'walk_in_name',
         'vehicle_plate',
+        'driver',
+        'load_summary',
         'status',
         'issued_by',
         'issued_at',
+        'released_at',
+        'odometer_out',
+        'odometer_in',
         'exited_by',
+        'security_user_id',
+        'inspection_checklist_run_id',
         'exited_at',
         'notes',
     ];
@@ -86,8 +104,12 @@ class GatePass extends Model implements Printable
     protected function casts(): array
     {
         return [
+            'load_summary' => 'array',
             'issued_at' => 'immutable_datetime',
+            'released_at' => 'immutable_datetime',
             'exited_at' => 'immutable_datetime',
+            'odometer_out' => 'integer',
+            'odometer_in' => 'integer',
         ];
     }
 

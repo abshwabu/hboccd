@@ -157,7 +157,8 @@ class DispatchSheetService implements DispatchSheetServiceContract
     {
         $canDispatch = $this->access->can($dispatcher, 'warehouse.stock.approve', $sheet->branch_id)
             || $this->access->can($dispatcher, 'van.loads.create', $sheet->branch_id)
-            || $this->access->can($dispatcher, 'sales.orders.view', $sheet->branch_id);
+            || $this->access->can($dispatcher, 'sales.orders.view', $sheet->branch_id)
+            || $this->access->can($dispatcher, 'receiving.gate_logs.create', $sheet->branch_id);
 
         if (! $canDispatch) {
             throw new AuthorizationException('You do not have permission to dispatch vehicles.');
