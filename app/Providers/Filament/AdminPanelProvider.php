@@ -11,6 +11,8 @@ use App\Modules\Credit\Filament\Pages\CustomerReturnsPage;
 use App\Modules\Credit\Filament\Pages\PromotionsManagerPage;
 use App\Modules\Finance\Filament\Pages\AccountMappingsPage;
 use App\Modules\Finance\Filament\Pages\FinancialStatementsPage;
+use App\Modules\Fleet\Filament\Pages\FleetCostDashboardPage;
+use App\Modules\Fleet\Filament\Pages\FleetOperationsPage;
 use App\Modules\Hr\Filament\Pages\HrDashboardPage;
 use App\Modules\Van\Filament\Pages\VanSettlementPage;
 use Filament\Http\Middleware\Authenticate;
@@ -88,6 +90,8 @@ class AdminPanelProvider extends PanelProvider
                 AccountMappingsPage::class,
                 FinancialStatementsPage::class,
                 HrDashboardPage::class,
+                FleetOperationsPage::class,
+                FleetCostDashboardPage::class,
             ])
             ->widgets([
                 Widgets\AccountWidget::class,

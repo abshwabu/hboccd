@@ -53,5 +53,7 @@ class FleetServiceProvider extends ServiceProvider
         Gate::policy(Incident::class, FleetPolicy::class);
         Gate::policy(MaintenancePlan::class, FleetPolicy::class);
         Gate::policy(WorkOrder::class, FleetPolicy::class);
+
+        $this->loadRoutesFrom(__DIR__.'/Routes/api.php');
     }
 }

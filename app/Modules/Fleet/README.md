@@ -21,6 +21,15 @@ Owns the vehicle register, driver eligibility (via HR `OperatorLicenceCheck`), d
 - `MaintenanceServiceContract` / `MaintenanceService` — work order lifecycle (SoD approval, puts vehicle into `maintenance` blocking dispatch, restores `active` on completion, advances plan `next_due_km`/`next_due_on`, dispatches `WorkOrderCompleted`) and due-soon alerts.
 - `FleetCostReportContract` / `FleetCostReportService` — monthly vehicle & channel cost read model (fuel + maintenance + allocated driver cost, litres/100km, cost/trip, cost/case; depot = 0 vehicle cost) exposed for Module 16.
 
+## Screens & Field PWA API
+
+- Back-office Filament pages (navigation group `Fleet`, gated by `fleet.vehicles.view`):
+  - `FleetOperationsPage` (`/admin/fleet-operations`): vehicle register, document expiry board (30/14/7 days), recent fuel logs, work orders, and incidents.
+  - `FleetCostDashboardPage` (`/admin/fleet-cost-dashboard`): monthly cost dashboard comparing depot, van, and delivery channels plus per-vehicle `litres_per_100km` and `cost_per_case`.
+- Field PWA API (`/api/field/v1/fleet`, Sanctum):
+  - `POST /api/field/v1/fleet/pre-trip-inspection`: driver pre-trip inspection with optional photo paths (auto-opens corrective work order on any failed item).
+  - `POST /api/field/v1/fleet/fuel-logs`: driver fuel receipt capture with `receipt_photo` and odometer/economy checks.
+
 ## Permissions
 
 - `fleet.vehicles.{view,create,edit}`

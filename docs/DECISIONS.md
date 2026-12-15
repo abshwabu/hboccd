@@ -766,3 +766,10 @@
 
 1. **Per-Vehicle & Channel Economics (`FleetCostReportContract`)**
    - Implemented `FleetCostReportService::monthlySummary()` aggregating fuel, completed maintenance work orders, and assigned driver salary per vehicle (`litres_per_100km`, `cost_per_trip`, `cost_per_case`), comparing depot (`0.00` vehicle cost) vs van and delivery channels for Module 16.
+
+
+### 2026-12-15 — Module 15, Task 6: Fleet Screens & Field PWA Endpoints
+
+1. **Back-Office Filament Pages & Field PWA API (`app/Modules/Fleet`)**
+   - Added `FleetOperationsPage` (`/admin/fleet-operations`) covering the vehicle register, 30/14/7-day document expiry board, fuel logs, work orders, and incidents, and `FleetCostDashboardPage` (`/admin/fleet-cost-dashboard`) surfacing monthly per-vehicle costs and depot vs van vs delivery channel economics from `FleetCostReportContract`.
+   - Added Sanctum-authenticated Field PWA endpoints in `FieldFleetController` (`/api/field/v1/fleet/pre-trip-inspection` with inspection photo paths and `/api/field/v1/fleet/fuel-logs` with receipt photo capture), routed via `app/Modules/Fleet/Routes/api.php`.
