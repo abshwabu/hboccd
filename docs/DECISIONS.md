@@ -614,3 +614,11 @@
    - `cheques` tracks `received -> deposited -> cleared | bounced`; `bounceCheque()` deletes `payment_allocations`, marks the payment `reversed` (recreating the invoice debt), and sets `customers.credit_blocked_at`.
    - `customer_prepaid_entries` is an append-only ledger guarded by `ImmutableDocumentException`; `PrepaidLedgerService::draw()` locks the latest row and refuses any negative balance.
    - `CollectionService::activeCollectors()` exposes the customer's named active collectors list alongside `Sales\Contracts\CollectorGuard` (which enforces the ID check tick at release).
+
+
+### 2026-12-15 — Module 12, Task 3: Aging, Customer Statements & Scheduled Reminders
+
+1. **Aging Buckets, Statements & SMS Interface**
+   - `AgingStatementService::aging()` classifies open posted invoices into `current`, `1-30`, `31-60`, `61-90`, and `over 90` days past due (`posted_at + terms_days`) by branch and customer with invoice-level drill-down.
+   - `AgingStatementService::statement()` combines invoices, receipts, cheques, and the customer's empties balance (in cases and ETB via `EmptiesServiceContract`).
+   - Added `credit:send-reminders` command notifying `Finance/Accountant` for overdue accounts and `SmsGatewayContract` with documented default `NullSmsGateway`.

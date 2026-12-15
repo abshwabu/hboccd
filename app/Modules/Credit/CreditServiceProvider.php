@@ -3,16 +3,21 @@
 namespace App\Modules\Credit;
 
 use App\Modules\Credit\Console\Commands\CreditEvaluateCommand;
+use App\Modules\Credit\Console\Commands\CreditRemindersCommand;
+use App\Modules\Credit\Contracts\AgingStatementServiceContract;
 use App\Modules\Credit\Contracts\CollectionServiceContract;
 use App\Modules\Credit\Contracts\CreditControlServiceContract;
 use App\Modules\Credit\Contracts\PrepaidLedgerServiceContract;
+use App\Modules\Credit\Contracts\SmsGatewayContract;
 use App\Modules\Credit\Models\Cheque;
 use App\Modules\Credit\Models\CreditException;
 use App\Modules\Credit\Models\CustomerPrepaidEntry;
 use App\Modules\Credit\Policies\CreditPolicy;
+use App\Modules\Credit\Services\AgingStatementService;
 use App\Modules\Credit\Services\CollectionService;
 use App\Modules\Credit\Services\CreditControlService;
 use App\Modules\Credit\Services\EnrichedCreditPolicy;
+use App\Modules\Credit\Services\NullSmsGateway;
 use App\Modules\Credit\Services\PrepaidLedgerService;
 use App\Modules\Sales\Contracts\CreditPolicyContract;
 use Illuminate\Support\Facades\Gate;
@@ -31,6 +36,12 @@ class CreditServiceProvider extends ServiceProvider
         $this->app->singleton(PrepaidLedgerService::class);
         $this->app->alias(PrepaidLedgerService::class, PrepaidLedgerServiceContract::class);
 
+        $this->app->singleton(NullSmsGateway::class);
+        $this->app->singletonIf(SmsGatewayContract::class, NullSmsGateway::class);
+
+        $this->app->singleton(AgingStatementService::class);
+        $this->app->alias(AgingStatementService::class, AgingStatementServiceContract::class);
+
         $this->app->singleton(EnrichedCreditPolicy::class);
         $this->app->singleton(CreditPolicyContract::class, EnrichedCreditPolicy::class);
     }
@@ -44,6 +55,7 @@ class CreditServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 CreditEvaluateCommand::class,
+                CreditRemindersCommand::class,
             ]);
         }
     }

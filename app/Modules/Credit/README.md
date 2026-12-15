@@ -19,8 +19,11 @@ Owns customer credit control, automatic blocking and single-use credit exception
 - `CreditControlServiceContract` / `CreditControlService` — credit exception request & SoD-enforced approval, `evaluateBranch()`, `unblockOnPayment()`, `accountsDueForReview()`, `completeAccountReview()`.
 - `CollectionServiceContract` / `CollectionService` — cash/bank/cheque receipts for old debts (oldest open invoices first; manual allocation requires `allocation_reason`), Finance bank receipt confirmation, cheque deposit/clear/bounce (reverses allocation, recreates debt, blocks customer), and active authorised collectors lookup.
 - `PrepaidLedgerServiceContract` / `PrepaidLedgerService` — row-locked transactional prepaid deposits and invoice draws (cannot go negative).
+- `AgingStatementServiceContract` / `AgingStatementService` — receivables aging (`current`, `1-30`, `31-60`, `61-90`, `over 90`) with invoice drill-down, customer statements (invoices, receipts, cheques, empties balance in cases & ETB), and overdue reminders.
+- `SmsGatewayContract` / `NullSmsGateway` — SMS interface for optional customer reminders (default no-op until a provider is configured).
 - `EnrichedCreditPolicy` (implements `Sales\Contracts\CreditPolicyContract`) — blocks walk-ins, evaluates open exposure + new invoice against `credit_limit`, instantly auto-blocks overdue accounts at invoice time, and consumes single-use approved exceptions.
 - `php artisan credit:evaluate {--branch=}` — nightly command to set or clear `customers.credit_blocked_at`.
+- `php artisan credit:send-reminders {--branch=} {--notify-customers}` — scheduled overdue reminders to credit officers and optionally customers.
 
 ## Screens
 
