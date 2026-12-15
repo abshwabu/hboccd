@@ -658,3 +658,10 @@
    - Created `accounts`, `cost_centres` (`depot|van|delivery|admin`), `fiscal_years`, `fiscal_periods` (`open|closed|locked`), `journals`, and `journal_lines`.
    - Enforced `debits = credits > 0` at both `JournalService` (`BigDecimal` + `Rounding::money()`) and MySQL/MariaDB `CHECK` constraint levels; `Journal` and `JournalLine` are append-only (`ImmutableDocumentException`) with corrections posted as reversing journals.
    - `ChartOfAccountsSeeder` seeds the standard trading-company chart (cash, per-bank-account children, AR, full goods inventory, empties inventory at deposit value, GRNI, input/output VAT, withholding payable, AP bottler, customer deposits for empties, prepaid customers, sales, COGS, excise in cost, expenses, payroll, fixed assets & depreciation, equity), branch cost centres, and FY 2026 open monthly periods.
+
+
+### 2026-12-15 — Module 13, Task 2: Automatic Posting & Weighted-Average Inventory Costing
+
+1. **Idempotent Event Posting (`AutoPostingServiceContract`) & `InventoryCostService`**
+   - Created `account_mappings` (editable in Filament at `/admin/finance-account-mappings`) and `inventory_costs` (row-locked weighted-average unit cost per product per branch including excise & service charge, excluding recoverable VAT; empties valued separately at current deposit).
+   - `AutoPostingService` guarantees one journal per `(branch_id, source_type, source_id)` so event re-delivery is harmless across GRN, supplier invoice/payment, sales invoice/release (COGS), van settlement (routing cash shortage to `1030`), stock adjustments, empties, expenses, and payroll.

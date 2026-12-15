@@ -22,6 +22,7 @@ class ChartOfAccountsSeeder extends Seeder
         ['code' => '1010', 'name' => 'Cash on Hand', 'type' => Account::TYPE_ASSET, 'is_postable' => true],
         ['code' => '1020', 'name' => 'Bank Accounts', 'type' => Account::TYPE_ASSET, 'is_postable' => false],
         ['code' => '1021', 'name' => 'Bank — General Collection Account', 'type' => Account::TYPE_ASSET, 'is_postable' => true, 'parent' => '1020'],
+        ['code' => '1030', 'name' => 'Van Cash Shortage Receivable', 'type' => Account::TYPE_ASSET, 'is_postable' => true],
         ['code' => '1100', 'name' => 'Accounts Receivable — Customers', 'type' => Account::TYPE_ASSET, 'is_postable' => true],
         ['code' => '1200', 'name' => 'Inventory — Full Goods', 'type' => Account::TYPE_ASSET, 'is_postable' => true],
         ['code' => '1210', 'name' => 'Inventory — Empties at Deposit Value', 'type' => Account::TYPE_ASSET, 'is_postable' => true],

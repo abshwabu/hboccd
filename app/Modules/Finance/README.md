@@ -12,11 +12,19 @@ Owns double-entry accounting, chart of accounts, cost centres, fiscal years & pe
 | `cost_centres` | Branch-scoped (`BelongsToBranch`) cost centres per channel (`depot\|van\|delivery\|admin`) |
 | `fiscal_years` / `fiscal_periods` | Configurable fiscal calendar with period status (`open\|closed\|locked`) |
 | `journals` / `journal_lines` | Append-only double-entry ledger with DB CHECK + service enforcement (`debits = credits > 0`) and reversing journals |
+| `account_mappings` | Editable event-to-account posting overrides (`event_key`, `branch_id`, `debit_account_id`, `credit_account_id`, `params`) |
+| `inventory_costs` | Weighted-average unit cost per product per branch (incl. excise & service charge, excl. recoverable VAT) |
 
 ## Services, Contracts & Seeders
 
 - `JournalServiceContract` / `JournalService` — balanced double-entry posting, fiscal period lock enforcement, reversing journals, `closePeriod()`, `lockPeriod()`, `accountIdByCode()`.
+- `InventoryCostServiceContract` / `InventoryCostService` — weighted-average inventory cost updates on receipt/issue and separate depot empties valuation at deposit in force.
+- `AutoPostingServiceContract` / `AutoPostingService` — idempotent automatic journal posting for GRN, supplier invoice/payment, sales invoice/release (COGS), van settlement (with cash shortage routing), stock adjustments, empties, expenses, and payroll.
 - `ChartOfAccountsSeeder` — seeds standard Ethiopian beverage trading-company chart (including per-bank-account children), branch cost centres, and FY 2026 monthly periods.
+
+## Screens
+
+- `AccountMappingsPage` (`/admin/finance-account-mappings`) — edit event-to-account posting mappings.
 
 ## Permissions
 
