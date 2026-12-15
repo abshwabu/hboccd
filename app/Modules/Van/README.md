@@ -1,17 +1,28 @@
-# Van Module
+# Van Module (Module 11 — Van and Delivery Sales)
 
 ## Responsibility
 
-Owns the Van domain within Haji Buno OCCD ERP.
+Owns van sales and delivery trips under the owner's derived-quantity model (Decision D13): salesmen do not record individual sales; the system derives sold quantity from `opening + topups - midday_returns - breakage - return_count`, then settles cash, bank, empties, expenses, and credit sale declarations (`VAN-01` to `VAN-14`).
 
-## Structure
+## Tables
 
-- `VanServiceProvider.php` — Module bindings and event listeners.
-- `routes.php` — Module HTTP routes (loaded by `App\Providers\ModuleServiceProvider`).
-- `Database/Migrations/` — Module database migrations.
-- `Database/Seeders/` — Module database seeders.
-- `Tests/` — Module Pest tests.
+| Table | Purpose |
+| --- | --- |
+| `trips` | Branch-scoped (`BelongsToBranch`, `Auditable`, `Printable`) van or delivery trips (`trip_type`: `van\|delivery`, `status`: `requested\|loaded\|released\|on_route\|returned\|counted\|settled\|signed`) |
+| `trip_load_lines` | Per-product load ledger (`opening_units`, `topup_units`, `midday_return_units`, `breakage_units`, `counted_on_return_units`) with `derivedSoldUnits()` |
+| `trip_empties_lines` | Per-returnable-item opening and return counts (`condition`: `good\|damaged\|foreign\|broken`) |
+| `trip_breakages` | Branch-scoped in-transit breakage records (`product_id`, `qty`, `reason`, `photo`) |
+| `trip_expenses` | Branch-scoped route expenses (`category`, `amount`, `receipt_photo`, `within_cap`, `approved_by`) |
+| `trip_incidents` | Branch-scoped route incidents (`breakdown\|accident\|theft`, `police_report_ref`, `supervisor_count`, `insurance_claim_status`) |
+| `trip_settlements` | Branch-scoped (`PostableDocument`, `Printable`) immutable settlement snapshots (`expected_values_snapshot`, `counted_cash`, `counted_bank`, `variances`, `signoffs`) |
+| `credit_sale_declarations` | Branch-scoped van credit sale declarations (`customer_id`, `lines`, `goods_value`, `deposit_value`, `empties_credit_value`, `net_amount`, `empties_returned_by_customer`, `supporting_invoice_no`) |
+| `delivery_orders` | Branch-scoped delivery trip orders linked to Module 09 invoices (`customer_id`, `lines`, `drop_sequence`, `status`) |
+
+## Permissions
+
+- `van.loads.{view,create,edit,approve,post,reverse,export}`
+- `van.settlements.{view,create,edit,approve,post,reverse,export}`
 
 ## Cross-Module Communication
 
-Other modules may interact with `Van` only through classes under `Contracts/`, `DTOs/`, and `Events/`.
+Other modules interact with `Van` only through `Contracts/`, `DTOs/`, and `Events/`.

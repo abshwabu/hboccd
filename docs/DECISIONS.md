@@ -555,3 +555,10 @@
 
 1. **Module 10 Acceptance Suite (`DispatchAcceptanceTest`)**
    - Verified end-to-end: FEFO allocation + `location_path` route sorting + 3-drop reverse loading order (`[3, 2, 1]`), SoD Rule 5 (picker cannot verify own pick; second user verifies; loading blocked before verification), short-pick reason `D` adjusting depot sales invoice via Module 09 contract + notifying Order Desk (missing reason rejected), incomplete `dispatch_loadout` checklist & failed/missing `pre_trip_inspection` blocking gate-out, security load mismatch blocking gate-out with alert, idempotent gate-out posting stock issue exactly once, and van load release emitting `VanLoadReleased` with exact opening full goods and empties counts.
+
+
+### 2026-12-15 — Module 11, Task 1: Van & Delivery Sales Tables and Models
+
+1. **Van & Delivery Schema (`2026_12_15_000080_create_van_and_delivery_tables.php`)**
+   - Created `trips`, `trip_load_lines` (with `derivedSoldUnits()` implementing Decision D13), `trip_empties_lines`, `trip_breakages`, `trip_expenses`, `trip_incidents`, `trip_settlements` (`PostableDocument`, `Printable`), `credit_sale_declarations`, and `delivery_orders`.
+   - Registered `VanPolicy` across all branch-scoped models in `VanServiceProvider`.
