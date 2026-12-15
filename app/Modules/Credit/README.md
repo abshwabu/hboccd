@@ -11,6 +11,8 @@ Owns customer credit control, automatic blocking and single-use credit exception
 | `credit_exceptions` | Branch-scoped (`BelongsToBranch`, `Auditable`) single-use (default) credit exceptions (`customer_id`, `invoice_id`, `requested_by`, `approved_by`, `reason`, `expires_at`, `consumed_at`, `status`) |
 | `cheques` | Branch-scoped (`BelongsToBranch`, `Auditable`) cheque register (`cheque_no`, `bank`, `amount`, `received_at`, `due_date`, `status`: `received\|deposited\|cleared\|bounced`) |
 | `customer_prepaid_entries` | Append-only prepaid balance ledger (`customer_id`, `amount`, `running_balance`, `document_type`, `document_id`, `document_no`) |
+| `customer_returns` | Branch-scoped (`BelongsToBranch`, `Auditable`) customer returns (`return_no`, `reason`: `delivery_error\|transit_damage\|quality_defect`, `evidence_attachments`, `status`: `requested\|approved\|received\|decided\|credited\|rejected`, `quarantine_case_ids`, `credit_note_no`) |
+| `promotions` | Promotional rules (`rule_type`: `percent_discount\|free_cases\|fixed_price`, `params` JSON, `product_scope`, `customer_scope`, `priority`, `stackable = false`, `status`) |
 | `customers` (additive columns) | `next_review_date`, `last_reviewed_at` for periodic account review workflow |
 | `payment_allocations` (additive column) | `allocation_reason` for manual allocations |
 

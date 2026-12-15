@@ -21,6 +21,7 @@ class DocumentSequenceSeeder extends Seeder
         'sales_order' => 'SO',
         'sales_invoice' => 'INV',
         'credit_note' => 'CN',
+        'customer_return' => 'RET',
         'receipt' => 'RCP',
         'van_load' => 'VL',
         'van_settlement' => 'VS',

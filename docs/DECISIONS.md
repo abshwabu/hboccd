@@ -622,3 +622,19 @@
    - `AgingStatementService::aging()` classifies open posted invoices into `current`, `1-30`, `31-60`, `61-90`, and `over 90` days past due (`posted_at + terms_days`) by branch and customer with invoice-level drill-down.
    - `AgingStatementService::statement()` combines invoices, receipts, cheques, and the customer's empties balance (in cases and ETB via `EmptiesServiceContract`).
    - Added `credit:send-reminders` command notifying `Finance/Accountant` for overdue accounts and `SmsGatewayContract` with documented default `NullSmsGateway`.
+
+
+### 2026-12-15 — Module 12, Task 4: Customer Returns Through Quarantine (CUS-07)
+
+1. **Returns Window, Supervisor SoD, Quarantine Intake & Post-Decision Credit Note**
+   - `CustomerReturnService` enforces `returns_window_hours` (default `48`), mandatory `evidence_attachments`, and SoD (`created_by !== supervisor_id`) on approval.
+   - `receiveIntoQuarantine()` receives returned stock into the branch's `returns` zone and opens a Module 07 `QuarantineCase` (`source = 'customer_return'`) via `QuarantineAndRecallServiceContract`.
+   - `issueCreditNote()` is blocked until the Quality & Safety Officer records a decision (`restock|claim|destroy`), then credits either the customer's invoice balance (via `payment_allocations`) or the `customer_prepaid_entries` ledger.
+
+
+### 2026-12-15 — Module 12, Task 5: Promotions Engine
+
+1. **Non-Stacking Best-for-Customer Promotion Engine (`PromotionEngineContract`)**
+   - Created `promotions` supporting `percent_discount`, `free_cases` (buy N get M), and `fixed_price` rules with `product_scope`, `customer_scope`, `priority`, and `stackable = false` default.
+   - `PromotionEngine::evaluateLines()` selects the single highest-benefit promotion per line (non-stacking) and emits zero-price `free_goods_lines` (`price_pre_vat = 0.0000`, `moves_stock = true`, `charges_deposit = true`) for `free_cases` promotions.
+   - `PromotionEngine::activePromotionsFor()` exposes read-only active promotions to van salesmen, cashiers, and sales reports.
