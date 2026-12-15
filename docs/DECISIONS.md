@@ -813,3 +813,11 @@
 1. **Module 16 Acceptance Verification (`app/Modules/Reporting/Tests/ReportingAcceptanceTest.php`)**
    - Verified deterministic multi-branch dataset tying across 10+ reports (sales by branch/channel/SKU/customer, credit aging, empties customer & bottler balances, VAT, trial balance = stock valuation `15,000.00`, KPI count accuracy `99.50%`, and consolidated = sum of branches).
    - Verified `view_cost` column stripping, Excel export row parity with on-screen results, queued heavy-report execution (`GenerateHeavyReportJob`), and 50,000-invoice-line monthly sales performance completing well under 10 seconds.
+
+
+### 2026-12-15 — Module 17, Task 1: Printable Documents Rendering Framework
+
+1. **DomPDF Rendering Engine, `print_logs`, Frozen Payloads & Reusable Components (`app/Modules/Documents`)**
+   - Added `print_logs` table (`document_type`, `document_id`, `user_id`, `printed_at`, `copy_number`, `frozen_payload`), `PrintLog`, `QrCodeGenerator` (offline-safe SVG data URI), and `DocumentPrinterContract` / `DocumentPrinterService`.
+   - First print freezes `toPrintData()` into `print_logs.frozen_payload` so posted-document reprints (`copy_number >= 2`) render identical data with a visible `COPY` watermark.
+   - Added shared A4 Blade layout (`documents::layouts.document`) with company/branch header, QR deep-link, `Page x of y` footer, and 6 reusable components (`signature-block`, `checklist-table`, `line-table`, `empties-table`, `variance-table`, `photo-thumbnails`).
