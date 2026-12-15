@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Modules\Core\Filament\Pages\Auth\Login;
 use App\Modules\Core\Http\Middleware\ApplyBranchAndSessionPolicy;
+use App\Modules\Van\Filament\Pages\VanSettlementPage;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -70,6 +71,7 @@ class AdminPanelProvider extends PanelProvider
             )
             ->pages([
                 Pages\Dashboard::class,
+                VanSettlementPage::class,
             ])
             ->widgets([
                 Widgets\AccountWidget::class,

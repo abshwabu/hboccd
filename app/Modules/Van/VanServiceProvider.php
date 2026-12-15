@@ -55,5 +55,7 @@ class VanServiceProvider extends ServiceProvider
         Gate::policy(TripFieldNote::class, VanPolicy::class);
 
         Event::listen(VanLoadReleased::class, SyncOpeningLoadOnVanLoadReleased::class);
+
+        $this->loadRoutesFrom(__DIR__.'/Routes/api.php');
     }
 }

@@ -14,6 +14,8 @@ import GateOutView from '../views/GateOutView.vue';
 import PickerView from '../views/PickerView.vue';
 import CheckerView from '../views/CheckerView.vue';
 import LoaderView from '../views/LoaderView.vue';
+import VanTripView from '../views/VanTripView.vue';
+import VanStorekeeperView from '../views/VanStorekeeperView.vue';
 
 const routes = [
     { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
@@ -29,6 +31,8 @@ const routes = [
     { path: '/pick', name: 'pick', component: PickerView, meta: { requiresAuth: true } },
     { path: '/verify', name: 'verify', component: CheckerView, meta: { requiresAuth: true } },
     { path: '/load', name: 'load', component: LoaderView, meta: { requiresAuth: true } },
+    { path: '/van-trip', name: 'van-trip', component: VanTripView, meta: { requiresAuth: true } },
+    { path: '/van-storekeeper', name: 'van-storekeeper', component: VanStorekeeperView, meta: { requiresAuth: true } },
     { path: '/capture', name: 'capture', component: CaptureView, meta: { requiresAuth: true } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
 ];

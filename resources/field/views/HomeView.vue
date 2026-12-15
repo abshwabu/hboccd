@@ -59,6 +59,20 @@ async function enqueuePing() {
                 <span class="text-xs font-bold text-red-600">Open →</span>
             </RouterLink>
             <RouterLink
+                to="/van-trip"
+                class="flex min-h-[56px] items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-900 shadow-sm active:bg-slate-50"
+            >
+                <span>Van Salesman Trip</span>
+                <span class="text-xs font-bold text-red-600">Open →</span>
+            </RouterLink>
+            <RouterLink
+                to="/van-storekeeper"
+                class="flex min-h-[56px] items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-900 shadow-sm active:bg-slate-50"
+            >
+                <span>Van Loading &amp; Return Count</span>
+                <span class="text-xs font-bold text-red-600">Open →</span>
+            </RouterLink>
+            <RouterLink
                 to="/count"
                 class="flex min-h-[56px] items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-900 shadow-sm active:bg-slate-50"
             >

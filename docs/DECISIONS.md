@@ -580,3 +580,12 @@
    - `settleAndSign()` enforces SoD Rule 8 (salesman cannot sign as storekeeper, cashier, or supervisor), requires supervisor co-sign when cash or bank variance exceeds `tolerance_van_cash`, records `shortage_recoveries` + dispatches `ShortageRecoveryRequested` (governed by `van_shortage_policy`) on shortages, opens a Module 07 `Investigation` on surpluses, posts the immutable `TripSettlement`, marks `trips.status = 'signed'`, and dispatches `TripSettled`.
 2. **Open Owner Confirmation Required — Informational Empties Variance Rule**
    - The informational empties variance calculation (`expected_empties = sold_returnable_cases × empties_expected_ratio [default 1.0] - cases owed by declared credit customers`, compared against counted good empties) is implemented as a non-blocking informational check in `trip_settlements.variances.informational_empties`. **Action required: the owner must confirm this informational empties variance rule and default `empties_expected_ratio` (`1.0`) before go-live.**
+
+
+### 2026-12-15 — Module 11, Task 4: Van Field PWA & Cashier Settlement Screens
+
+1. **Idempotent Field Van API & Server-Wins Conflict Resolution**
+   - Added `/api/field/v1/van/trips*` (`FieldVanController`) backed by `IdempotencyService` (`client_uuid`) so offline-queued and retried salesman/storekeeper commands never double-post.
+   - Whenever client-submitted opening counts or expected totals differ from authoritative server calculations, server totals win and differences are returned in `conflicts[]` (`resolution = 'server_wins'`) for display in `VanTripView.vue` (`/field/van-trip`) and `VanStorekeeperView.vue` (`/field/van-storekeeper`).
+2. **Back-Office Cashier Settlement Page**
+   - Added `VanSettlementPage` (`/admin/van-settlement`) showing the line-by-line Decision D13 derived-quantity and expected-cash formulas, credit sale declaration form, variance review, and supervisor co-sign / SoD Rule 8 posting.

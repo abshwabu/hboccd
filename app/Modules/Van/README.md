@@ -30,6 +30,13 @@ Owns van sales and delivery trips under the owner's derived-quantity model (Deci
 - `SyncOpeningLoadOnVanLoadReleased` — listens to Module 10's `Warehouse\Events\VanLoadReleased` to initialize opening full goods & empties and move the trip to `on_route`.
 - Domain events (`ShouldDispatchAfterCommit`): `TripSettled`, `CreditSaleDeclared`, `ShortageRecoveryRequested`.
 
+## Screens & Field API
+
+- **Field PWA (Salesman)**: `resources/field/views/VanTripView.vue` (`/field/van-trip`) — trip view, opening count confirmation, breakage with photo, expenses, return count entry, sign-off, offline queue fallback, and server-wins conflict diff display.
+- **Field PWA (Storekeeper)**: `resources/field/views/VanStorekeeperView.vue` (`/field/van-storekeeper`) — van loading confirmation and return count (full goods + empties by condition).
+- **Field API**: `/api/field/v1/van/trips*` (`FieldVanController`), idempotent by `client_uuid` via `IdempotencyService`, returning `conflicts` with `resolution = 'server_wins'` whenever client totals differ from server totals.
+- **Back-Office (Cashier)**: `VanSettlementPage` (`/admin/van-settlement`) — line-by-line Decision D13 formula breakdown, credit sale declaration form, variance review, and SoD Rule 8 / supervisor co-sign workflow.
+
 ## Permissions
 
 - `van.loads.{view,create,edit,approve,post,reverse,export}`
