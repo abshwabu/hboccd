@@ -30,6 +30,10 @@ Owns customer credit control, automatic blocking and single-use credit exception
 ## Screens
 
 - `AccountReviewPage` (`/admin/credit-account-reviews`) — task list of accounts due for periodic review and pending credit exceptions with SoD-enforced manager approval.
+- `CollectionsAndChequesPage` (`/admin/credit-collections`) — blocked customers list, receipts & allocation form, and cheque register (`clear`/`bounce` actions).
+- `AgingAndStatementsPage` (`/admin/credit-aging-statements`) — branch receivables aging buckets (`current`, `1-30`, `31-60`, `61-90`, `over 90`) and customer statement viewer (with empties balance).
+- `CustomerReturnsPage` (`/admin/credit-returns`) — customer returns approval and post-decision credit note issuance.
+- `PromotionsManagerPage` (`/admin/credit-promotions`) — create, activate, and pause non-stacking promotions.
 
 ## Permissions
 

@@ -638,3 +638,9 @@
    - Created `promotions` supporting `percent_discount`, `free_cases` (buy N get M), and `fixed_price` rules with `product_scope`, `customer_scope`, `priority`, and `stackable = false` default.
    - `PromotionEngine::evaluateLines()` selects the single highest-benefit promotion per line (non-stacking) and emits zero-price `free_goods_lines` (`price_pre_vat = 0.0000`, `moves_stock = true`, `charges_deposit = true`) for `free_cases` promotions.
    - `PromotionEngine::activePromotionsFor()` exposes read-only active promotions to van salesmen, cashiers, and sales reports.
+
+
+### 2026-12-15 — Module 12, Task 6: Back-Office Credit, Collections, Aging, Returns & Promotions Screens
+
+1. **Filament Pages Registered Under `Credit` Navigation Group**
+   - Added `CollectionsAndChequesPage` (`/admin/credit-collections`), `AgingAndStatementsPage` (`/admin/credit-aging-statements`), `CustomerReturnsPage` (`/admin/credit-returns`), and `PromotionsManagerPage` (`/admin/credit-promotions`) alongside `AccountReviewPage` (`/admin/credit-account-reviews`).

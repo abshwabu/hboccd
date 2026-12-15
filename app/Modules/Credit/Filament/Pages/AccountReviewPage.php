@@ -37,7 +37,8 @@ class AccountReviewPage extends Page
 
         $branchId = app(BranchContextContract::class)->currentBranchId();
 
-        return app(AccessServiceContract::class)->can($user, 'credit.accounts.view', $branchId);
+        return app(AccessServiceContract::class)->can($user, 'credit.accounts.view', $branchId)
+            || app(AccessServiceContract::class)->can($user, 'parties.customers.view', $branchId);
     }
 
     public function mount(): void
