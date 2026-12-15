@@ -25,7 +25,6 @@ use App\Modules\Warehouse\Events\VanLoadReleased;
 use App\Modules\Warehouse\Models\Batch;
 use App\Modules\Warehouse\Models\Location;
 use App\Modules\Warehouse\Models\PickList;
-use App\Modules\Warehouse\Services\DefaultVehicleInspectionGate;
 use App\Modules\Warehouse\Services\RealDispatchGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

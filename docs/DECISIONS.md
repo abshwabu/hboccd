@@ -760,3 +760,9 @@
 1. **Enriched `VehicleInspectionGate` & Fleet `incidents`**
    - Bound `Fleet\Services\FleetVehicleInspectionGate` to `Warehouse\Contracts\VehicleInspectionGate`: any failed critical item blocks gate-out and automatically opens a corrective `WorkOrder` for the linked vehicle.
    - Created `incidents` (linking to `vehicle_id`, `trip_id`, and Module 11 `trip_incident_id`) requiring `police_report_ref` for `accident` and `theft`.
+
+
+### 2026-12-15 — Module 15, Task 5: Fleet Cost Reporting Read Model
+
+1. **Per-Vehicle & Channel Economics (`FleetCostReportContract`)**
+   - Implemented `FleetCostReportService::monthlySummary()` aggregating fuel, completed maintenance work orders, and assigned driver salary per vehicle (`litres_per_100km`, `cost_per_trip`, `cost_per_case`), comparing depot (`0.00` vehicle cost) vs van and delivery channels for Module 16.

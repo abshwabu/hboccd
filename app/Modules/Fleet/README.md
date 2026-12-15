@@ -19,6 +19,7 @@ Owns the vehicle register, driver eligibility (via HR `OperatorLicenceCheck`), d
 - `FleetVehicleServiceContract` / `FleetVehicleService` — plate-to-`vehicle_id` backfill, dispatch eligibility (valid HR driving licence + insurance/roadworthiness expiry check), and 30/14/7-day expiry alerts.
 - `FuelAndOdometerServiceContract` / `FuelAndOdometerService` — fuel log entry with exact `BigDecimal` totals, inconsistent odometer & rolling-average fuel economy anomaly flags, and trip odometer out/in distance tracking.
 - `MaintenanceServiceContract` / `MaintenanceService` — work order lifecycle (SoD approval, puts vehicle into `maintenance` blocking dispatch, restores `active` on completion, advances plan `next_due_km`/`next_due_on`, dispatches `WorkOrderCompleted`) and due-soon alerts.
+- `FleetCostReportContract` / `FleetCostReportService` — monthly vehicle & channel cost read model (fuel + maintenance + allocated driver cost, litres/100km, cost/trip, cost/case; depot = 0 vehicle cost) exposed for Module 16.
 
 ## Permissions
 
