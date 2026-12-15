@@ -696,3 +696,10 @@
    - `Employee` cannot be deleted (`ImmutableDocumentException`); `EmployeeService::terminate()` sets `status = 'terminated'` and deactivates the linked `users.is_active = false`.
    - Sensitive fields (`id_number`, `bank_account_ref`, `pension_no`, `base_salary`) are restricted strictly to `HR Officer` and `Owner/General Manager` via `EmployeeService::canViewSensitive()` / `serializeForViewer()`.
    - Registered `EmployeesImportDefinition` (`hr.employees`) with `ImportRegistryContract` in `HrServiceProvider::boot()`.
+
+
+### 2026-12-15 — Module 14, Task 2: Attendance, Leave & Shifts
+
+1. **Daily Attendance, CSV Import, Leave Approval SoD & Shifts**
+   - Created `attendance_records`, `leave_types`, `leave_balances`, `leave_requests`, `shifts`, and `shift_assignments`.
+   - `AttendanceLeaveService::approveLeave()` enforces SoD (requester/employee cannot approve their own leave), deducts `leave_balances.used_days`, and writes `status = 'leave'` rows into `attendance_records`.
