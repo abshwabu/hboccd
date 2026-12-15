@@ -821,3 +821,10 @@
    - Added `print_logs` table (`document_type`, `document_id`, `user_id`, `printed_at`, `copy_number`, `frozen_payload`), `PrintLog`, `QrCodeGenerator` (offline-safe SVG data URI), and `DocumentPrinterContract` / `DocumentPrinterService`.
    - First print freezes `toPrintData()` into `print_logs.frozen_payload` so posted-document reprints (`copy_number >= 2`) render identical data with a visible `COPY` watermark.
    - Added shared A4 Blade layout (`documents::layouts.document`) with company/branch header, QR deep-link, `Page x of y` footer, and 6 reusable components (`signature-block`, `checklist-table`, `line-table`, `empties-table`, `variance-table`, `photo-thumbnails`).
+
+
+### 2026-12-15 — Module 17, Task 2: All 26 Procedures Document Templates
+
+1. **Complete Form Template Library (`DocumentTemplateCatalog`, `DocumentViewModel`, `templates/*.blade.php`)**
+   - Implemented all 26 dedicated Blade templates across all 12 document groups (PO, GRN, gate log/pass, supplier claim/credit note register, empties receipt, blind stock count sheet, count variance, adjustment request, destruction certificate with 2 witnesses, quarantine decision, pick list, dispatch sheet with seal & joint-count, delivery note, customer invoice/statement/return slip, stock transfer, van settlement with 4 sign-offs, depot day closing, payment voucher, cheque register, payslip, payroll register, and vehicle inspection).
+   - Verified all 26 templates render valid A4 PDFs with required fields and signature blocks in `DocumentTemplatesTest`.
