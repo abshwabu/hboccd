@@ -739,3 +739,10 @@
    - Created `vehicles` and additive `vehicle_id` foreign keys on `dispatch_sheets` and `trips` (preserving existing `vehicle` plate columns for backward-compatible lookups).
    - `FleetVehicleService::checkDispatchEligibility()` verifies driver driving licences via Module 14's `OperatorLicenceCheck` and enforces insurance/roadworthiness expiry (`fleet_expiry_enforcement`: `block` default | `warn`).
    - `expiringDocumentAlerts()` raises alerts at 30, 14, and 7 days before insurance or roadworthiness expiry.
+
+
+### 2026-12-15 — Module 15, Task 2: Fuel Logs & Odometer Anomaly Tracking
+
+1. **Fuel Economy Rolling Average & Trip Distance**
+   - Created `fuel_logs` and additive `odometer_out`, `odometer_in`, `distance_km` on `trips`.
+   - `FuelAndOdometerService::recordFuelLog()` computes `total = litres × unit_price` with `BigDecimal`, flags decreasing odometer readings (`odometer_flag`), and flags fuel economy deviating >30% from the vehicle's last-5-fill rolling average (`abnormal_economy_flag`).

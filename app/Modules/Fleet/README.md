@@ -9,11 +9,13 @@ Owns the vehicle register, driver eligibility (via HR `OperatorLicenceCheck`), d
 | Table | Purpose |
 | --- | --- |
 | `vehicles` | Branch-scoped (`BelongsToBranch`, `Auditable`) vehicle register (`plate`, `type`, `make_model`, `capacity_units`, `capacity_kg`, `weight_limit_kg`, `status`, `assigned_driver_id`, `insurance_expires_on`, `roadworthiness_expires_on`, `odometer_km`) |
-| `dispatch_sheets` / `trips` (additive `vehicle_id`) | Links dispatch sheets and van trips to `vehicles.id` while preserving plate lookups |
+| `dispatch_sheets` / `trips` (additive `vehicle_id`) | Links dispatch sheets and van trips to `vehicles.id` while preserving plate lookups; `trips` also stores `odometer_out`, `odometer_in`, `distance_km` |
+| `fuel_logs` | Branch-scoped fuel fills (`litres`, `unit_price`, `total`, `odometer_km`, `km_per_litre`, `odometer_flag`, `abnormal_economy_flag`) |
 
 ## Services & Contracts
 
 - `FleetVehicleServiceContract` / `FleetVehicleService` — plate-to-`vehicle_id` backfill, dispatch eligibility (valid HR driving licence + insurance/roadworthiness expiry check), and 30/14/7-day expiry alerts.
+- `FuelAndOdometerServiceContract` / `FuelAndOdometerService` — fuel log entry with exact `BigDecimal` totals, inconsistent odometer & rolling-average fuel economy anomaly flags, and trip odometer out/in distance tracking.
 
 ## Permissions
 
