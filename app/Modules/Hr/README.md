@@ -31,6 +31,11 @@ Owns employee records, attendance and leave, payroll with configurable Ethiopian
 - `hr.employees.{view,create,edit}`
 - Sensitive fields (`id_number`, `bank_account_ref`, `pension_no`, `base_salary`) restricted to `HR Officer` and `Owner/General Manager`.
 
+## Screens & Field API
+
+- `HrDashboardPage` (`/admin/hr-dashboard`) — headcount by branch, expiring licences, pending leave count, and recent payroll runs.
+- `MyPayslipsView.vue` (`/field/my-payslips`) + `GET /api/field/v1/hr/my-payslips` (`FieldPayslipController`) — read-only employee self-view of their own posted payslips.
+
 ## Cross-Module Communication
 
 Other modules interact with `Hr` only through `Contracts/`, `DTOs/`, and `Events/`.

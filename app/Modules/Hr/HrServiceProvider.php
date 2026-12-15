@@ -66,6 +66,8 @@ class HrServiceProvider extends ServiceProvider
 
         Event::listen(ShortageRecoveryRequested::class, RecordHrShortageOnVanShortage::class);
 
+        $this->loadRoutesFrom(__DIR__.'/Routes/api.php');
+
         if ($this->app->bound(ImportRegistryContract::class)) {
             $this->app->make(ImportRegistryContract::class)->register(new EmployeesImportDefinition);
         }

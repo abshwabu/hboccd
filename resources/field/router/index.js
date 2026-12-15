@@ -16,6 +16,7 @@ import CheckerView from '../views/CheckerView.vue';
 import LoaderView from '../views/LoaderView.vue';
 import VanTripView from '../views/VanTripView.vue';
 import VanStorekeeperView from '../views/VanStorekeeperView.vue';
+import MyPayslipsView from '../views/MyPayslipsView.vue';
 
 const routes = [
     { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
@@ -33,6 +34,7 @@ const routes = [
     { path: '/load', name: 'load', component: LoaderView, meta: { requiresAuth: true } },
     { path: '/van-trip', name: 'van-trip', component: VanTripView, meta: { requiresAuth: true } },
     { path: '/van-storekeeper', name: 'van-storekeeper', component: VanStorekeeperView, meta: { requiresAuth: true } },
+    { path: '/my-payslips', name: 'my-payslips', component: MyPayslipsView, meta: { requiresAuth: true } },
     { path: '/capture', name: 'capture', component: CaptureView, meta: { requiresAuth: true } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
 ];

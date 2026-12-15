@@ -718,3 +718,10 @@
 1. **`OperatorLicenceCheck`, Fire Drills & Module 11 Incentive Calculation**
    - Created `licences`, `ppe_issues`, `training_records`, `fire_drills`, and `sales_targets`.
    - Implemented `Hr\Contracts\OperatorLicenceCheck` (`RealOperatorLicenceCheck`) for forklift (Module 06) and driver (Module 15) licence expiry verification, twice-a-year fire drill compliance checks, and `SafetyAndTargetsService::calculateSalesmanIncentive()` computing incentives from Module 11 signed/settled trips.
+
+
+### 2026-12-15 — Module 14, Task 5: HR Dashboard & Employee Self-View Payslips
+
+1. **Back-Office HR Dashboard & Read-Only Field Payslip Self-View**
+   - Added `HrDashboardPage` (`/admin/hr-dashboard`) displaying branch headcount, 30-day expiring licences, pending leave requests, and recent payroll runs.
+   - Added `GET /api/field/v1/hr/my-payslips` (`FieldPayslipController`) and `MyPayslipsView.vue` (`/field/my-payslips`) returning strictly the authenticated user's own posted payslips.
