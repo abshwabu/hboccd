@@ -541,3 +541,11 @@
    - Defined `Sales\Contracts\DispatchGateway` + `Sales\DTOs\GatePassDTO` and bound `Warehouse\Services\RealDispatchGateway` in `WarehouseServiceProvider`.
    - `gateOut()` enforces `VehicleInspectionGate::assertPassed()`, matches vehicle/driver/load (raising a management alert and blocking release on any mismatch), issues reserved stock via `StockService`, marks depot orders `released`, and dispatches `SaleReleased` (depot) or `VanLoadReleased` (van).
    - Added Field PWA `GateOutView.vue` (`/field/gate-out`) and `/api/field/v1/gate-passes/*` endpoints (`FieldGateOutController`).
+
+
+### 2026-12-15 — Module 10, Task 4: Picking, Loading & Dispatch Screens (Field PWA & Filament)
+
+1. **Field PWA Picking, Checking, Loading & Gate-Out Screens**
+   - Added `FieldPickListController` (`/api/field/v1/pick-lists`, idempotent `.../pick`, `.../verify`, `.../load`) and mobile Vue screens `PickerView.vue` (`/field/pick` with offline queue fallback & short-pick reason sheet), `CheckerView.vue` (`/field/verify`), and `LoaderView.vue` (`/field/load` displaying last-drop-first sequence), alongside `GateOutView.vue` (`/field/gate-out`).
+2. **Back-Office Filament Screens**
+   - Added `PickListResource` (filterable board by status), `DispatchSheetResource` (list + detail infolist), and `GatePassHistoryPage` (outbound gate pass & odometer history).

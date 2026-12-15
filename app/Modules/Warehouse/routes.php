@@ -3,6 +3,7 @@
 use App\Field\Http\Middleware\EnsureIdempotentRequest;
 use App\Modules\Warehouse\Http\Controllers\BlindCountController;
 use App\Modules\Warehouse\Http\Controllers\FieldGateOutController;
+use App\Modules\Warehouse\Http\Controllers\FieldPickListController;
 use App\Modules\Warehouse\Http\Controllers\QuarantinePhotoController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,4 +34,19 @@ Route::prefix('api/field/v1')
         Route::post('/gate-passes/{passOrQr}/gate-out', [FieldGateOutController::class, 'gateOut'])
             ->middleware(EnsureIdempotentRequest::class.':warehouse.gate.out')
             ->name('gate-passes.gate-out');
+
+        Route::get('/pick-lists', [FieldPickListController::class, 'index'])
+            ->name('pick-lists.index');
+
+        Route::post('/pick-lists/{pickListId}/pick', [FieldPickListController::class, 'submitPick'])
+            ->middleware(EnsureIdempotentRequest::class.':warehouse.pick.submit')
+            ->name('pick-lists.pick');
+
+        Route::post('/pick-lists/{pickListId}/verify', [FieldPickListController::class, 'verifyPick'])
+            ->middleware(EnsureIdempotentRequest::class.':warehouse.pick.verify')
+            ->name('pick-lists.verify');
+
+        Route::post('/pick-lists/{pickListId}/load', [FieldPickListController::class, 'markLoaded'])
+            ->middleware(EnsureIdempotentRequest::class.':warehouse.pick.load')
+            ->name('pick-lists.load');
     });

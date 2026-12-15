@@ -11,6 +11,9 @@ import StockCountView from '../views/StockCountView.vue';
 import QuarantineCaptureView from '../views/QuarantineCaptureView.vue';
 import EmptiesSortView from '../views/EmptiesSortView.vue';
 import GateOutView from '../views/GateOutView.vue';
+import PickerView from '../views/PickerView.vue';
+import CheckerView from '../views/CheckerView.vue';
+import LoaderView from '../views/LoaderView.vue';
 
 const routes = [
     { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
@@ -23,6 +26,9 @@ const routes = [
     { path: '/quarantine', name: 'quarantine', component: QuarantineCaptureView, meta: { requiresAuth: true } },
     { path: '/empties', name: 'empties', component: EmptiesSortView, meta: { requiresAuth: true } },
     { path: '/gate-out', name: 'gate-out', component: GateOutView, meta: { requiresAuth: true } },
+    { path: '/pick', name: 'pick', component: PickerView, meta: { requiresAuth: true } },
+    { path: '/verify', name: 'verify', component: CheckerView, meta: { requiresAuth: true } },
+    { path: '/load', name: 'load', component: LoaderView, meta: { requiresAuth: true } },
     { path: '/capture', name: 'capture', component: CaptureView, meta: { requiresAuth: true } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
 ];

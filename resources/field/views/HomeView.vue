@@ -86,6 +86,27 @@ async function enqueuePing() {
                 <span>Security Gate-Out &amp; Inspection</span>
                 <span class="text-xs font-bold text-red-600">Open →</span>
             </RouterLink>
+            <RouterLink
+                to="/pick"
+                class="flex min-h-[56px] items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-900 shadow-sm active:bg-slate-50"
+            >
+                <span>Warehouse Picker Route</span>
+                <span class="text-xs font-bold text-red-600">Open →</span>
+            </RouterLink>
+            <RouterLink
+                to="/verify"
+                class="flex min-h-[56px] items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-900 shadow-sm active:bg-slate-50"
+            >
+                <span>Checker Pick Verification</span>
+                <span class="text-xs font-bold text-red-600">Open →</span>
+            </RouterLink>
+            <RouterLink
+                to="/load"
+                class="flex min-h-[56px] items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-900 shadow-sm active:bg-slate-50"
+            >
+                <span>Loader Sequence (Last Drop First)</span>
+                <span class="text-xs font-bold text-red-600">Open →</span>
+            </RouterLink>
         </section>
 
         <button
