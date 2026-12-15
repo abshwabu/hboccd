@@ -30,9 +30,17 @@ Owns the vehicle register, driver eligibility (via HR `OperatorLicenceCheck`), d
   - `POST /api/field/v1/fleet/pre-trip-inspection`: driver pre-trip inspection with optional photo paths (auto-opens corrective work order on any failed item).
   - `POST /api/field/v1/fleet/fuel-logs`: driver fuel receipt capture with `receipt_photo` and odometer/economy checks.
 
+## Events
+
+- `App\Modules\Fleet\Events\WorkOrderCompleted` (`ShouldDispatchAfterCommit`) — dispatched when a work order is completed so Finance can post maintenance expense.
+
 ## Permissions
 
 - `fleet.vehicles.{view,create,edit}`
+
+## Settings Keys
+
+- `fleet_expired_doc_mode` — governs expired insurance/roadworthiness handling (`block` default vs `warn`).
 
 ## Cross-Module Communication
 
