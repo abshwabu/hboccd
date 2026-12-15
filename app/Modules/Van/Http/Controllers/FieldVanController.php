@@ -57,6 +57,12 @@ class FieldVanController extends Controller
         /** @var Trip $trip */
         $trip = Trip::withoutGlobalScopes()->with(['loadLines', 'emptiesLines'])->findOrFail($tripId);
 
+        if (in_array($trip->status, [Trip::STATUS_REQUESTED, Trip::STATUS_SIGNED], true)) {
+            return response()->json([
+                'message' => "Out-of-order command: cannot record return count while trip {$trip->trip_no} is in status [{$trip->status}].",
+            ], 422);
+        }
+
         $validated = $request->validate([
             'client_uuid' => ['nullable', 'uuid'],
             'confirmed_units' => ['nullable', 'array'],
@@ -196,6 +202,12 @@ class FieldVanController extends Controller
         /** @var Trip $trip */
         $trip = Trip::withoutGlobalScopes()->with(['loadLines', 'emptiesLines'])->findOrFail($tripId);
 
+        if (in_array($trip->status, [Trip::STATUS_REQUESTED, Trip::STATUS_SIGNED], true)) {
+            return response()->json([
+                'message' => "Out-of-order command: cannot record return count while trip {$trip->trip_no} is in status [{$trip->status}].",
+            ], 422);
+        }
+
         $validated = $request->validate([
             'client_uuid' => ['nullable', 'uuid'],
             'full_goods' => ['required', 'array'],
@@ -257,6 +269,12 @@ class FieldVanController extends Controller
         $user = $request->user();
         /** @var Trip $trip */
         $trip = Trip::withoutGlobalScopes()->with(['settlement'])->findOrFail($tripId);
+
+        if (! in_array($trip->status, [Trip::STATUS_COUNTED, Trip::STATUS_SETTLED, Trip::STATUS_SIGNED], true)) {
+            return response()->json([
+                'message' => "Out-of-order command: cannot sign trip {$trip->trip_no} before return count is completed (current status: [{$trip->status}]).",
+            ], 422);
+        }
 
         $validated = $request->validate([
             'client_uuid' => ['nullable', 'uuid'],

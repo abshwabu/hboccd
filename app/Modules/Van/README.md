@@ -42,6 +42,17 @@ Owns van sales and delivery trips under the owner's derived-quantity model (Deci
 - `van.loads.{view,create,edit,approve,post,reverse,export}`
 - `van.settlements.{view,create,edit,approve,post,reverse,export}`
 
+## Settings Keys
+
+- `van_daily_expense_cap` — daily route expense cap (ETB); expenses above cap are flagged `within_cap = false` and excluded until approved.
+- `van_cash_limit` — maximum cash a salesman may hold on route before an alert requires same-day banking.
+- `tolerance_van_cash` — cash/bank variance tolerance (ETB) above which supervisor co-sign is required.
+- `tolerance_van_stock` — stock variance tolerance.
+- `tolerance_empties` — empties variance tolerance.
+- `empties_expected_ratio` — default `1.0`; used for informational empties variance (owner confirmation pending).
+- `van_shortage_policy` — `recover_from_salesman` (default) | `write_off_manager_approval` | `split`.
+- `damaged_empties_credit_mode` — `none` | `partial` | `full`.
+
 ## Cross-Module Communication
 
 Other modules interact with `Van` only through `Contracts/`, `DTOs/`, and `Events/`.

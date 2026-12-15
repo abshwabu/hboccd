@@ -589,3 +589,10 @@
    - Whenever client-submitted opening counts or expected totals differ from authoritative server calculations, server totals win and differences are returned in `conflicts[]` (`resolution = 'server_wins'`) for display in `VanTripView.vue` (`/field/van-trip`) and `VanStorekeeperView.vue` (`/field/van-storekeeper`).
 2. **Back-Office Cashier Settlement Page**
    - Added `VanSettlementPage` (`/admin/van-settlement`) showing the line-by-line Decision D13 derived-quantity and expected-cash formulas, credit sale declaration form, variance review, and supervisor co-sign / SoD Rule 8 posting.
+
+
+### 2026-12-15 — Module 11, Task 5: Acceptance Verification & Wrap-Up
+
+1. **Module 11 Acceptance Suite (`VanAcceptanceTest`)**
+   - Verified the exact worked Coke 300ml settlement (`100 + 20 - 0 - 2 - 15 = 103` sold cases; `sales_value 72,615.00`, `deposit_on_sold 77,250.00`, `empties_credit 67,500.00`, `declared_credit_net 14,550.00`, `approved_expenses 500.00`, `collections 2,000.00` => `expected_cash 69,315.00`, `counted_cash 69,215.00` => `variance -100.00`), customer empties balance rising by `+10` cases, and `ShortageRecoveryRequested` dispatch.
+   - Verified unsigned previous trip blocking, SoD Rule 8 (salesman cannot sign as cashier), expense-above-cap flagging, cash-above-limit alerting, idempotent offline `return-count` replay, and HTTP 422 rejection of out-of-order `return-count` / `sign` commands with explicit reasons.
