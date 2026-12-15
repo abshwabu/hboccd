@@ -806,3 +806,10 @@
 1. **Email Subscriptions & Scheduler Command (`report_subscriptions`, `ReportSubscriptionService`, `reports:deliver-scheduled`)**
    - Added `report_subscriptions` table and `ReportSubscription` (`Auditable`) supporting `daily`, `weekly`, and `monthly` schedules in `pdf` or `xlsx` format via `ScheduledReportMail`.
    - Added `ReportSubscriptionService::seedDefaults()` pre-configuring the weekly near-expiry list (`ops.near_expiry`, `xlsx`) to Sales and the monthly KPI pack (`ops.count_accuracy`, `pdf`, consolidated) to the Owner, plus `php artisan reports:deliver-scheduled` for cron execution.
+
+
+### 2026-12-15 — Module 16, Task 5: Reporting Acceptance & Wrap-Up
+
+1. **Module 16 Acceptance Verification (`app/Modules/Reporting/Tests/ReportingAcceptanceTest.php`)**
+   - Verified deterministic multi-branch dataset tying across 10+ reports (sales by branch/channel/SKU/customer, credit aging, empties customer & bottler balances, VAT, trial balance = stock valuation `15,000.00`, KPI count accuracy `99.50%`, and consolidated = sum of branches).
+   - Verified `view_cost` column stripping, Excel export row parity with on-screen results, queued heavy-report execution (`GenerateHeavyReportJob`), and 50,000-invoice-line monthly sales performance completing well under 10 seconds.
