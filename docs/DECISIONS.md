@@ -688,3 +688,11 @@
 
 1. **Module 13 Acceptance Suite (`FinanceAcceptanceTest`)**
    - Verified idempotent balanced posting for all business events, exact bottler invoice (`G 1,480,500.10 = GRNI 1,287,391.39 + Input VAT 193,108.71`) and payment (`AP 1,480,500.10 = Bank 1,448,720.71 + WHT 31,779.39`), sales invoice (`net_due 10,650.00` with deposit + empties credit), weighted-average COGS matching `Inventory (1200)` GL balance, consolidated reports equaling sum of branches, bank payment confirmation & reconciliation unmatched listing, and locked fiscal period blocking new postings.
+
+
+### 2026-12-15 — Module 14, Task 1: Employee Master, Termination Deactivation & Sensitive Field Isolation
+
+1. **Employees (`employees`) & Sensitive Field Gating**
+   - `Employee` cannot be deleted (`ImmutableDocumentException`); `EmployeeService::terminate()` sets `status = 'terminated'` and deactivates the linked `users.is_active = false`.
+   - Sensitive fields (`id_number`, `bank_account_ref`, `pension_no`, `base_salary`) are restricted strictly to `HR Officer` and `Owner/General Manager` via `EmployeeService::canViewSensitive()` / `serializeForViewer()`.
+   - Registered `EmployeesImportDefinition` (`hr.employees`) with `ImportRegistryContract` in `HrServiceProvider::boot()`.

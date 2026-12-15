@@ -1,17 +1,25 @@
-# Hr Module
+# HR Module (Module 14 — HR and Payroll)
 
 ## Responsibility
 
-Owns the Hr domain within Haji Buno OCCD ERP.
+Owns employee records, attendance and leave, payroll with configurable Ethiopian tax and pension tables (no hard-coded tax rates), payslips, van shortage deductions, driver licences and safety records (`HRM-01` to `HRM-06`).
 
-## Structure
+## Tables
 
-- `HrServiceProvider.php` — Module bindings and event listeners.
-- `routes.php` — Module HTTP routes (loaded by `App\Providers\ModuleServiceProvider`).
-- `Database/Migrations/` — Module database migrations.
-- `Database/Seeders/` — Module database seeders.
-- `Tests/` — Module Pest tests.
+| Table | Purpose |
+| --- | --- |
+| `employees` | Branch-scoped (`BelongsToBranch`, `Auditable`) employee master (`employee_no`, `position`, `department`, `hire_date`, `status`: `active\|on_leave\|terminated`, `user_id`, sensitive ID/bank/pension/salary fields); never deleted |
+
+## Services, Contracts & Importers
+
+- `EmployeeServiceContract` / `EmployeeService` — create, bidirectional ERP user linking, termination (deactivates linked user), and sensitive-field redaction restricted to `HR Officer` and `Owner/General Manager`.
+- `EmployeesImportDefinition` (`hr.employees`) — registered in `ImportRegistryContract` for idempotent spreadsheet imports.
+
+## Permissions
+
+- `hr.employees.{view,create,edit}`
+- Sensitive fields (`id_number`, `bank_account_ref`, `pension_no`, `base_salary`) restricted to `HR Officer` and `Owner/General Manager`.
 
 ## Cross-Module Communication
 
-Other modules may interact with `Hr` only through classes under `Contracts/`, `DTOs/`, and `Events/`.
+Other modules interact with `Hr` only through `Contracts/`, `DTOs/`, and `Events/`.
