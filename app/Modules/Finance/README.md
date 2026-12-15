@@ -14,12 +14,16 @@ Owns double-entry accounting, chart of accounts, cost centres, fiscal years & pe
 | `journals` / `journal_lines` | Append-only double-entry ledger with DB CHECK + service enforcement (`debits = credits > 0`) and reversing journals |
 | `account_mappings` | Editable event-to-account posting overrides (`event_key`, `branch_id`, `debit_account_id`, `credit_account_id`, `params`) |
 | `inventory_costs` | Weighted-average unit cost per product per branch (incl. excise & service charge, excl. recoverable VAT) |
+| `bank_statement_lines` | Imported/entered bank statement lines for reconciliation against `journal_lines` |
+| `operating_expenses` | Operating & petty-cash expenses with receipt attachments, SoD approval, and automatic journal posting |
+| `fixed_assets` | Branch-scoped fixed assets register with straight-line monthly depreciation |
 
 ## Services, Contracts & Seeders
 
 - `JournalServiceContract` / `JournalService` — balanced double-entry posting, fiscal period lock enforcement, reversing journals, `closePeriod()`, `lockPeriod()`, `accountIdByCode()`.
 - `InventoryCostServiceContract` / `InventoryCostService` — weighted-average inventory cost updates on receipt/issue and separate depot empties valuation at deposit in force.
 - `AutoPostingServiceContract` / `AutoPostingService` — idempotent automatic journal posting for GRN, supplier invoice/payment, sales invoice/release (COGS), van settlement (with cash shortage routing), stock adjustments, empties, expenses, and payroll.
+- `LedgerAndBankingServiceContract` / `LedgerAndBankingService` — payables summary, branch/bank cashbook, bank statement import & reconciliation, Finance bank payment confirmation (SoD Rule 4), operating expenses & petty cash (SoD), 4-way supplier payment match check, and monthly fixed asset depreciation.
 - `ChartOfAccountsSeeder` — seeds standard Ethiopian beverage trading-company chart (including per-bank-account children), branch cost centres, and FY 2026 monthly periods.
 
 ## Screens

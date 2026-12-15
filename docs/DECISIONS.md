@@ -665,3 +665,12 @@
 1. **Idempotent Event Posting (`AutoPostingServiceContract`) & `InventoryCostService`**
    - Created `account_mappings` (editable in Filament at `/admin/finance-account-mappings`) and `inventory_costs` (row-locked weighted-average unit cost per product per branch including excise & service charge, excluding recoverable VAT; empties valued separately at current deposit).
    - `AutoPostingService` guarantees one journal per `(branch_id, source_type, source_id)` so event re-delivery is harmless across GRN, supplier invoice/payment, sales invoice/release (COGS), van settlement (routing cash shortage to `1030`), stock adjustments, empties, expenses, and payroll.
+
+
+### 2026-12-15 — Module 13, Task 3: Ledgers, Banking, Expenses, Fixed Assets & SoD
+
+1. **Cashbook, Bank Reconciliation, Operating Expenses & Fixed Assets**
+   - Added `bank_statement_lines`, `operating_expenses`, and `fixed_assets` with `LedgerAndBankingServiceContract`.
+   - `confirmCustomerBankPayment()` and `approveAndPostExpense()` enforce SoD Rule 4 (creator/receiver cannot confirm or approve).
+   - `verifyFourWayMatchForSupplierPayment()` checks signed PO, posted GRN, delivery note reference, supplier invoice, and SoD before payment approval.
+   - `postMonthlyDepreciation()` posts straight-line depreciation (`Dr 6050 / Cr 1590`) for active branch fixed assets.
