@@ -731,3 +731,11 @@
 
 1. **Module 14 Acceptance Suite (`HrAcceptanceTest`)**
    - Verified `PayrollCalculator` with test-only bands (`6,000` gross -> `450` tax, `420` employee pension, `660` employer pension, `5,130` net), Module 11 `ShortageRecoveryRequested` pending -> approved -> deducted gating, loan balance reduction on post, SoD on payroll approval, posted `PayrollRun` immutability (`ImmutableDocumentException`) + single `PayrollPosted` emission, expired forklift licence failing `OperatorLicenceCheck`, user deactivation on termination, branch isolation, and salary hiding from non-HR roles.
+
+
+### 2026-12-15 — Module 15, Task 1: Vehicles, Driver Eligibility & Expiry Alerts
+
+1. **Vehicle Register, Plate Backfill & HR Licence Integration**
+   - Created `vehicles` and additive `vehicle_id` foreign keys on `dispatch_sheets` and `trips` (preserving existing `vehicle` plate columns for backward-compatible lookups).
+   - `FleetVehicleService::checkDispatchEligibility()` verifies driver driving licences via Module 14's `OperatorLicenceCheck` and enforces insurance/roadworthiness expiry (`fleet_expiry_enforcement`: `block` default | `warn`).
+   - `expiringDocumentAlerts()` raises alerts at 30, 14, and 7 days before insurance or roadworthiness expiry.

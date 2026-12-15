@@ -289,6 +289,15 @@ class SettingsSeeder extends Seeder
                 'validation_rules' => ['nullable', 'numeric', 'min:0'],
                 'is_branch_scoped' => true,
             ],
+            [
+                'key' => 'fleet_expiry_enforcement',
+                'group' => 'operations',
+                'label' => 'Fleet Insurance/Inspection Expiry Enforcement',
+                'type' => 'string',
+                'default' => 'block',
+                'validation_rules' => ['required', 'string', 'in:block,warn'],
+                'is_branch_scoped' => true,
+            ],
         ]);
     }
 
