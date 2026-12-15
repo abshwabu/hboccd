@@ -65,11 +65,17 @@ class EnrichedCreditPolicy implements CreditPolicyContract
 
         $openExposure = BigDecimal::of('0.00');
         foreach ($invoices as $inv) {
-            $paid = DB::table('payments')
+            $directPaid = DB::table('payments')
                 ->where('invoice_id', $inv->id)
                 ->whereIn('status', ['confirmed', 'posted'])
                 ->sum('amount');
-            $outstanding = BigDecimal::of((string) $inv->net_due)->minus(BigDecimal::of((string) ($paid ?: '0')));
+
+            $allocPaid = DB::table('payment_allocations')
+                ->where('invoice_id', $inv->id)
+                ->sum('amount');
+
+            $paid = BigDecimal::of((string) ($directPaid ?: '0'))->plus(BigDecimal::of((string) ($allocPaid ?: '0')));
+            $outstanding = BigDecimal::of((string) $inv->net_due)->minus($paid);
             if ($outstanding->compareTo(BigDecimal::zero()) > 0) {
                 $openExposure = $openExposure->plus($outstanding);
             }

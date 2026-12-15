@@ -9,11 +9,16 @@ Owns customer credit control, automatic blocking and single-use credit exception
 | Table | Purpose |
 | --- | --- |
 | `credit_exceptions` | Branch-scoped (`BelongsToBranch`, `Auditable`) single-use (default) credit exceptions (`customer_id`, `invoice_id`, `requested_by`, `approved_by`, `reason`, `expires_at`, `consumed_at`, `status`) |
+| `cheques` | Branch-scoped (`BelongsToBranch`, `Auditable`) cheque register (`cheque_no`, `bank`, `amount`, `received_at`, `due_date`, `status`: `received\|deposited\|cleared\|bounced`) |
+| `customer_prepaid_entries` | Append-only prepaid balance ledger (`customer_id`, `amount`, `running_balance`, `document_type`, `document_id`, `document_no`) |
 | `customers` (additive columns) | `next_review_date`, `last_reviewed_at` for periodic account review workflow |
+| `payment_allocations` (additive column) | `allocation_reason` for manual allocations |
 
 ## Services, Contracts & Commands
 
 - `CreditControlServiceContract` / `CreditControlService` — credit exception request & SoD-enforced approval, `evaluateBranch()`, `unblockOnPayment()`, `accountsDueForReview()`, `completeAccountReview()`.
+- `CollectionServiceContract` / `CollectionService` — cash/bank/cheque receipts for old debts (oldest open invoices first; manual allocation requires `allocation_reason`), Finance bank receipt confirmation, cheque deposit/clear/bounce (reverses allocation, recreates debt, blocks customer), and active authorised collectors lookup.
+- `PrepaidLedgerServiceContract` / `PrepaidLedgerService` — row-locked transactional prepaid deposits and invoice draws (cannot go negative).
 - `EnrichedCreditPolicy` (implements `Sales\Contracts\CreditPolicyContract`) — blocks walk-ins, evaluates open exposure + new invoice against `credit_limit`, instantly auto-blocks overdue accounts at invoice time, and consumes single-use approved exceptions.
 - `php artisan credit:evaluate {--branch=}` — nightly command to set or clear `customers.credit_blocked_at`.
 

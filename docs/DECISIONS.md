@@ -605,3 +605,12 @@
    - `EnrichedCreditPolicy::check()` blocks walk-ins with a clear cashier message, computes `openExposure + newAmount` against `customers.credit_limit`, instantly sets `customers.credit_blocked_at` whenever an unpaid posted invoice is past `terms_days`, and honours/consumes single-use approved `credit_exceptions`.
    - `CreditControlService::approveException()` enforces SoD (requester cannot approve) and clears `credit_blocked_at`; `credit:evaluate` nightly command and `unblockOnPayment()` keep `credit_blocked_at` synchronized.
    - Added `customers.next_review_date` / `last_reviewed_at` and `AccountReviewPage` (`/admin/credit-account-reviews`) for periodic account review tracking.
+
+
+### 2026-12-15 — Module 12, Task 2: Collections, Cheque Register, Prepaid Ledger & Collector Verification
+
+1. **Old-Debt Receipts, Cheque Register & Prepaid Ledger**
+   - `CollectionService` records cash, bank (`unconfirmed -> confirmed` by Finance), and cheque receipts, allocating to oldest open invoices (`posted_at ASC, id ASC`) by default and requiring `allocation_reason` for manual allocations.
+   - `cheques` tracks `received -> deposited -> cleared | bounced`; `bounceCheque()` deletes `payment_allocations`, marks the payment `reversed` (recreating the invoice debt), and sets `customers.credit_blocked_at`.
+   - `customer_prepaid_entries` is an append-only ledger guarded by `ImmutableDocumentException`; `PrepaidLedgerService::draw()` locks the latest row and refuses any negative balance.
+   - `CollectionService::activeCollectors()` exposes the customer's named active collectors list alongside `Sales\Contracts\CollectorGuard` (which enforces the ID check tick at release).
