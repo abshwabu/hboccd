@@ -58,7 +58,7 @@ beforeEach(function (): void {
 });
 
 test('aging classifies open invoices into current, 1-30, 31-60, 61-90, and over 90 buckets with drill-down', function (): void {
-    $asOf = CarbonImmutable::parse('2026-12-15', 'Africa/Addis_Ababa');
+    $asOf = CarbonImmutable::now('Africa/Addis_Ababa');
 
     // Terms = 10 days:
     // posted 5 days ago -> current (1,000)
@@ -114,7 +114,7 @@ test('aging classifies open invoices into current, 1-30, 31-60, 61-90, and over 
 });
 
 test('customer statement includes invoices, receipts, cheques, and empties balance in cases and ETB', function (): void {
-    $asOf = CarbonImmutable::parse('2026-12-15', 'Africa/Addis_Ababa');
+    $asOf = CarbonImmutable::now('Africa/Addis_Ababa');
 
     DB::table('sales_invoices')->insert([
         'invoice_no' => 'INV-STMT-1',

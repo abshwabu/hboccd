@@ -828,3 +828,10 @@
 1. **Complete Form Template Library (`DocumentTemplateCatalog`, `DocumentViewModel`, `templates/*.blade.php`)**
    - Implemented all 26 dedicated Blade templates across all 12 document groups (PO, GRN, gate log/pass, supplier claim/credit note register, empties receipt, blind stock count sheet, count variance, adjustment request, destruction certificate with 2 witnesses, quarantine decision, pick list, dispatch sheet with seal & joint-count, delivery note, customer invoice/statement/return slip, stock transfer, van settlement with 4 sign-offs, depot day closing, payment voucher, cheque register, payslip, payroll register, and vehicle inspection).
    - Verified all 26 templates render valid A4 PDFs with required fields and signature blocks in `DocumentTemplatesTest`.
+
+
+### 2026-12-16 — Module 17, Task 3: PDF Quality, Multi-Page Pagination & Snapshot Verification
+
+1. **Multi-Page Pagination & Snapshot Quality (`layouts/document.blade.php`, `DocumentQualitySnapshotTest.php`)**
+   - Added `thead { display: table-header-group; }`, `tfoot { display: table-row-group; }`, `tr { page-break-inside: avoid; }`, and `.sig-grid { page-break-inside: avoid; }` to `documents::layouts.document` so large tables repeat headers on every page and render totals cleanly on the last page.
+   - Verified 80-line multi-page PDF pagination, exact source-number parity, and signature block presence in `DocumentQualitySnapshotTest`.

@@ -17,7 +17,7 @@ Produces A4 PDF versions of every business form implementing `App\Support\Contra
 
 ## Templates & Reusable Components (`Resources/views`, namespace `documents::`)
 
-- `layouts/document.blade.php` — shared A4 layout (header, QR, watermark, footer with printed-by/printed-at/print count and `Page x of y`).
+- `layouts/document.blade.php` — shared A4 layout (header, QR, watermark, footer with printed-by/printed-at/print count and `Page x of y`, plus multi-page table pagination with `thead { display: table-header-group }`, `tfoot { display: table-row-group }`, and `page-break-inside: avoid` on rows and signature blocks).
 - `components/signature-block.blade.php`, `components/checklist-table.blade.php`, `components/line-table.blade.php`, `components/empties-table.blade.php`, `components/variance-table.blade.php`, `components/photo-thumbnails.blade.php`.
 - `generic.blade.php` — default fallback template for any `Printable` document.
 - **26 Dedicated Form Templates (`templates/*.blade.php`, indexed by `DocumentTemplateCatalog`)**:
