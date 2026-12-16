@@ -19,5 +19,6 @@ class DocumentsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadViewsFrom(__DIR__.'/Resources/views', 'documents');
+        $this->loadRoutesFrom(__DIR__.'/Routes/web.php');
     }
 }

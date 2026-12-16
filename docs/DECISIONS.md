@@ -835,3 +835,10 @@
 1. **Multi-Page Pagination & Snapshot Quality (`layouts/document.blade.php`, `DocumentQualitySnapshotTest.php`)**
    - Added `thead { display: table-header-group; }`, `tfoot { display: table-row-group; }`, `tr { page-break-inside: avoid; }`, and `.sig-grid { page-break-inside: avoid; }` to `documents::layouts.document` so large tables repeat headers on every page and render totals cleanly on the last page.
    - Verified 80-line multi-page PDF pagination, exact source-number parity, and signature block presence in `DocumentQualitySnapshotTest`.
+
+
+### 2026-12-16 — Module 17, Task 4: Printable Documents Acceptance & Wrap-Up
+
+1. **QR Deep-Link Route & Acceptance Verification (`DocumentResolveController`, `DocumentsAcceptanceTest.php`)**
+   - Added permission-checked QR deep-link route `GET /admin/documents/{type}/{id}` (`documents.resolve`) returning `401` for guests, `403` for unprivileged users, and `200` with `print_count` for authorized users.
+   - Verified all 12 document groups (5+ required fields including document number and branch), frozen-payload reprint parity with `COPY` watermark, blind count sheet omission of system quantities, and print log incrementing in `DocumentsAcceptanceTest`.

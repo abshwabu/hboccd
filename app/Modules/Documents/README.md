@@ -33,3 +33,12 @@ Produces A4 PDF versions of every business form implementing `App\Support\Contra
   10. `van-settlement` (stock, empties, cash/bank, variance, 4 sign-offs)
   11. `depot-day-closing` (checklist & signatures)
   12. `payment-voucher`, `cheque-register`, `payslip`, `payroll-register`, `vehicle-inspection`
+
+## Routes & QR Deep-Link Resolution
+
+- `GET /admin/documents/{type}/{id}` (`documents.resolve`, middleware `web`, `auth`): permission-checked deep-link encoded in every printable document's QR code.
+
+## Permissions & Settings
+
+- Uses `reporting.reports.view` (and owner-module document permissions) for QR deep-link resolution and printing.
+- No module-specific settings keys; currency (`ETB`) and branding (`Haji Buno OCCD`) are standardized across all forms.
