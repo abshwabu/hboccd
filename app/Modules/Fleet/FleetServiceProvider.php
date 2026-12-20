@@ -7,6 +7,7 @@ use App\Modules\Fleet\Contracts\FleetIncidentServiceContract;
 use App\Modules\Fleet\Contracts\FleetVehicleServiceContract;
 use App\Modules\Fleet\Contracts\FuelAndOdometerServiceContract;
 use App\Modules\Fleet\Contracts\MaintenanceServiceContract;
+use App\Modules\Fleet\Imports\VehiclesImportDefinition;
 use App\Modules\Fleet\Models\FuelLog;
 use App\Modules\Fleet\Models\Incident;
 use App\Modules\Fleet\Models\MaintenancePlan;
@@ -19,6 +20,7 @@ use App\Modules\Fleet\Services\FleetVehicleInspectionGate;
 use App\Modules\Fleet\Services\FleetVehicleService;
 use App\Modules\Fleet\Services\FuelAndOdometerService;
 use App\Modules\Fleet\Services\MaintenanceService;
+use App\Modules\Migration\Contracts\ImportRegistryContract;
 use App\Modules\Warehouse\Contracts\VehicleInspectionGate;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -55,5 +57,9 @@ class FleetServiceProvider extends ServiceProvider
         Gate::policy(WorkOrder::class, FleetPolicy::class);
 
         $this->loadRoutesFrom(__DIR__.'/Routes/api.php');
+
+        if ($this->app->bound(ImportRegistryContract::class)) {
+            $this->app->make(ImportRegistryContract::class)->register(new VehiclesImportDefinition);
+        }
     }
 }

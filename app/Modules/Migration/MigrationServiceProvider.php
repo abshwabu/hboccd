@@ -4,6 +4,15 @@ namespace App\Modules\Migration;
 
 use App\Modules\Migration\Contracts\ImportRegistryContract;
 use App\Modules\Migration\Contracts\ImportRunnerContract;
+use App\Modules\Migration\Imports\OpeningBankCashBalancesImportDefinition;
+use App\Modules\Migration\Imports\OpeningCustomerInvoicesImportDefinition;
+use App\Modules\Migration\Imports\OpeningCustomerPrepaidImportDefinition;
+use App\Modules\Migration\Imports\OpeningEmployeeLoansImportDefinition;
+use App\Modules\Migration\Imports\OpeningEmptiesBalancesImportDefinition;
+use App\Modules\Migration\Imports\OpeningFixedAssetsImportDefinition;
+use App\Modules\Migration\Imports\OpeningSupplierBalancesImportDefinition;
+use App\Modules\Migration\Imports\OpeningSupplierClaimsImportDefinition;
+use App\Modules\Migration\Imports\OpeningTrialBalanceImportDefinition;
 use App\Modules\Migration\Services\ImportRegistry;
 use App\Modules\Migration\Services\ImportRunnerService;
 use App\Modules\Migration\Services\SpreadsheetReader;
@@ -23,5 +32,17 @@ class MigrationServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadViewsFrom(__DIR__.'/Resources/views', 'migration');
+
+        /** @var ImportRegistryContract $registry */
+        $registry = $this->app->make(ImportRegistryContract::class);
+        $registry->register(new OpeningCustomerInvoicesImportDefinition);
+        $registry->register(new OpeningCustomerPrepaidImportDefinition);
+        $registry->register(new OpeningEmptiesBalancesImportDefinition);
+        $registry->register(new OpeningSupplierBalancesImportDefinition);
+        $registry->register(new OpeningSupplierClaimsImportDefinition);
+        $registry->register(new OpeningBankCashBalancesImportDefinition);
+        $registry->register(new OpeningEmployeeLoansImportDefinition);
+        $registry->register(new OpeningFixedAssetsImportDefinition);
+        $registry->register(new OpeningTrialBalanceImportDefinition);
     }
 }

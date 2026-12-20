@@ -7,6 +7,7 @@ use App\Modules\Finance\Contracts\FinancialReportingServiceContract;
 use App\Modules\Finance\Contracts\InventoryCostServiceContract;
 use App\Modules\Finance\Contracts\JournalServiceContract;
 use App\Modules\Finance\Contracts\LedgerAndBankingServiceContract;
+use App\Modules\Finance\Imports\ChartOfAccountsImportDefinition;
 use App\Modules\Finance\Models\Account;
 use App\Modules\Finance\Models\AccountMapping;
 use App\Modules\Finance\Models\BankStatementLine;
@@ -25,6 +26,7 @@ use App\Modules\Finance\Services\FinancialReportingService;
 use App\Modules\Finance\Services\InventoryCostService;
 use App\Modules\Finance\Services\JournalService;
 use App\Modules\Finance\Services\LedgerAndBankingService;
+use App\Modules\Migration\Contracts\ImportRegistryContract;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -62,5 +64,9 @@ class FinanceServiceProvider extends ServiceProvider
         Gate::policy(JournalLine::class, FinancePolicy::class);
         Gate::policy(MonthEndClose::class, FinancePolicy::class);
         Gate::policy(OperatingExpense::class, FinancePolicy::class);
+
+        if ($this->app->bound(ImportRegistryContract::class)) {
+            $this->app->make(ImportRegistryContract::class)->register(new ChartOfAccountsImportDefinition);
+        }
     }
 }

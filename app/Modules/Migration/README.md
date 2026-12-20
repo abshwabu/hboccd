@@ -10,6 +10,7 @@ Owns the reusable Excel (`.xlsx`) and CSV import framework used across the ERP f
 | --- | --- |
 | `import_runs` | Audit trail of every `dry_run` and `commit` run (`type`, `file_path`, `mode`, `status`, row counts, `started_by`, `finished_at`, `summary` JSON) |
 | `import_errors` | Per-row validation errors and data-quality warnings (`run_id`, `row_number`, `column`, `severity`, `message`, `raw` JSON) |
+| `opening_balances` | Immutable `OpeningBalance` documents dated the cut-over date (`document_no`, `category`, `cutover_date`, `natural_key`, `amount_etb`, `qty`, `status`, `payload`) |
 
 ## Contracts, DTOs & Services
 
@@ -18,10 +19,13 @@ Owns the reusable Excel (`.xlsx`) and CSV import framework used across the ERP f
 - `App\Modules\Migration\Contracts\ImportRunnerContract` / `ImportRunnerService` — `dryRun()`, `commit()`, `exportTemplateCsv()`, `exportTemplateXlsx()`, `exportErrorsCsv()`.
 - `ProcessImportChunkJob` — executes each chunk inside a `DB::transaction()` so a failing chunk rolls back cleanly without corrupting other chunks.
 
-## Registered Importers (Module 03)
+## Registered Importers (Modules 03–18)
 
-- **Catalog**: `catalog.products` (with blank status/weight, Coke Zero master-vs-computed price tolerance, and missing empty-case SKU checks), `catalog.price_components`, `catalog.price_lists`, `catalog.returnables`.
-- **Parties**: `parties.customers` (with credit limits, tiers & credit-limit total reconciliation), `parties.suppliers`, `parties.banks_accounts`, `parties.routes`, `parties.reason_codes`.
+- **Catalog**: `catalog.products`, `catalog.price_components`, `catalog.price_lists`, `catalog.returnables`.
+- **Parties**: `parties.customers` (with limits & tiers), `parties.suppliers`, `parties.banks_accounts`, `parties.routes`, `parties.reason_codes`.
+- **Warehouse**: `warehouse.locations`, `warehouse.opening_stock` (via `StockService`).
+- **HR, Fleet & Finance Master Data**: `hr.employees`, `fleet.vehicles`, `finance.accounts`.
+- **Opening Balances (Immutable `OpeningBalance` documents dated cut-over date)**: `opening.customer_invoices`, `opening.customer_prepaid`, `opening.empties_balances`, `opening.supplier_balances`, `opening.supplier_claims`, `opening.bank_cash_balances`, `opening.employee_loans`, `opening.fixed_assets`, `opening.trial_balance` (enforces debits = credits).
 
 ## Filament Screen & Routes
 

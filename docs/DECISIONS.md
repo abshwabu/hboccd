@@ -842,3 +842,11 @@
 1. **QR Deep-Link Route & Acceptance Verification (`DocumentResolveController`, `DocumentsAcceptanceTest.php`)**
    - Added permission-checked QR deep-link route `GET /admin/documents/{type}/{id}` (`documents.resolve`) returning `401` for guests, `403` for unprivileged users, and `200` with `print_count` for authorized users.
    - Verified all 12 document groups (5+ required fields including document number and branch), frozen-payload reprint parity with `COPY` watermark, blind count sheet omission of system quantities, and print log incrementing in `DocumentsAcceptanceTest`.
+
+
+### 2026-12-20 — Module 18, Task 1: Master Data & Opening Balance Importers
+
+1. **Immutable `OpeningBalance` Document & Complete Go-Live Importer Suite (`app/Modules/Migration`)**
+   - Added `opening_balances` table, `OpeningBalance` model (`BelongsToBranch`, `Auditable`, immutable once posted), and `opening_balance` (`OPB`) sequence in `DocumentSequenceSeeder`.
+   - Added missing master-data importers `fleet.vehicles` (`VehiclesImportDefinition`) and `finance.accounts` (`ChartOfAccountsImportDefinition`), plus 9 idempotent opening-balance importers (`opening.customer_invoices`, `opening.customer_prepaid`, `opening.empties_balances`, `opening.supplier_balances`, `opening.supplier_claims`, `opening.bank_cash_balances`, `opening.employee_loans`, `opening.fixed_assets`, `opening.trial_balance`) alongside `warehouse.opening_stock`.
+   - Every importer supports template download, validation, dry run, chunked commit, idempotent re-run, and a reconciliation summary (`rows_in_file`, `rows_imported`, `file_total`, `system_total`).

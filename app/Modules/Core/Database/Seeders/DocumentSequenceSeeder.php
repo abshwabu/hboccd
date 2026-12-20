@@ -29,6 +29,7 @@ class DocumentSequenceSeeder extends Seeder
         'stock_transfer' => 'TRF',
         'stock_count' => 'CNT',
         'journal_entry' => 'JE',
+        'opening_balance' => 'OPB',
     ];
 
     public function run(): void
