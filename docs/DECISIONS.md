@@ -872,3 +872,9 @@
 1. **Training Seeder, Role Guides & Go-Live Runbook**
    - Added `TrainingDemoBranchSeeder` seeding an isolated `TRN` training branch with sample role users, customers, and vehicles.
    - Added `docs/GO_LIVE.md` (pilot-branch-first runbook, freeze/snapshot/import/check/sign-off/open/rollback steps, and pilot checklist) and 8 role-based guides in `docs/guides/*.md`.
+
+
+### 2026-12-20 — Module 18, Task 5: Data Migration & Go-Live Acceptance & Wrap-Up
+
+1. **Module 18 Acceptance Verification (`app/Modules/Migration/Tests/MigrationAcceptanceTest.php`)**
+   - Verified all 5 acceptance scenarios end-to-end: stock import missing expiry rejected with row error & clean file matching `stock_ledger` totals (`qty_delta_units`), opening trial balance requiring debits = credits (rejecting even `0.01` imbalance), `erp:cutover:check` failing on `0.01` stock-vs-GL variance and passing when fixed, idempotent re-runs & immutable `OpeningBalance` enforcement, and late downtime entry preserving manual document number, date, and `within_24h = false`.
