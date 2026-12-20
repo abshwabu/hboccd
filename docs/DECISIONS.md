@@ -901,3 +901,10 @@
 1. **Encrypted Backups, Quarterly Restore Drill & `/api/health` Endpoint**
    - Added `scripts/backup-nightly.sh` (AES-256-CBC encrypted MySQL dump + `rclone` off-server sync of DB and private files, 30 daily / 12 monthly retention) and `scripts/restore-drill.sh` (decrypt/restore + `ledger:verify` + Trial Balance verification).
    - Added `GET /api/health` (`HealthCheckController`) reporting DB status, free disk MB, and `failed_jobs_count`, and documented the 4-hour RTO, scheduler inventory, and uptime/alerting setup in `docs/OPERATIONS.md`.
+
+
+### 2026-12-20 — Module 19, Task 4: Automated SRS Section 10 Acceptance Suite
+
+1. **`tests/Acceptance/SrsAcceptanceSuiteTest.php` (13 Exact-Number Acceptance Tests)**
+   - Added `Acceptance` test suite to `phpunit.xml` and `tests/Pest.php`.
+   - Implemented all 13 SRS section 10 rows with exact numbers (Purchase invoice `A 912,313.11` -> `payable 1,448,720.71`; Coke 300ml `705.00` incl. VAT; GRN 1,650/1,644/6 & 450/446/4; blind count sheet; FEFO ordering; empties +300 cases; sales `10,650.00` & 4 cases owed; credit block; van variance `-100.00`; 4-way SoD rejection; 26 printable templates; pilot import zero-variance reconciliation; backup/restore & `/api/health`).

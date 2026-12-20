@@ -17,6 +17,9 @@
         <testsuite name="Modules">
             <directory>app/Modules/*/Tests</directory>
         </testsuite>
+        <testsuite name="Acceptance">
+            <directory>tests/Acceptance</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
