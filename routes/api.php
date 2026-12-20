@@ -4,7 +4,10 @@ use App\Field\Http\Controllers\FieldAttachmentController;
 use App\Field\Http\Controllers\FieldAuthController;
 use App\Field\Http\Controllers\FieldNotificationController;
 use App\Field\Http\Controllers\FieldSyncController;
+use App\Http\Controllers\HealthCheckController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/health', HealthCheckController::class)->name('api.health');
 
 Route::prefix('field/v1')->name('api.field.v1.')->group(function (): void {
     Route::post('/auth/login', [FieldAuthController::class, 'login'])->name('auth.login');

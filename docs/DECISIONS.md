@@ -894,3 +894,10 @@
 1. **k6 Peak Depot Script, Supervisor Workers, Failed-Job Alerting & Idempotent Replay Verification**
    - Added `scripts/k6/peak-depot.js` (50 concurrent VUs, `p(95)<2000ms` threshold) and `deploy/supervisor/hboccd-worker.conf` (4 supervised queue workers).
    - Added `Queue::failing(...)` critical alerting hook in `AppServiceProvider`, scheduled `reports:deliver-scheduled` (hourly) and `ledger:verify` (daily 02:00) in `routes/console.php`, and verified shuffled duplicate PWA batch replay in `tests/Feature/PerformanceAndReliabilityTest.php`.
+
+
+### 2026-12-20 — Module 19, Task 3: Backup, Recovery & Monitoring
+
+1. **Encrypted Backups, Quarterly Restore Drill & `/api/health` Endpoint**
+   - Added `scripts/backup-nightly.sh` (AES-256-CBC encrypted MySQL dump + `rclone` off-server sync of DB and private files, 30 daily / 12 monthly retention) and `scripts/restore-drill.sh` (decrypt/restore + `ledger:verify` + Trial Balance verification).
+   - Added `GET /api/health` (`HealthCheckController`) reporting DB status, free disk MB, and `failed_jobs_count`, and documented the 4-hour RTO, scheduler inventory, and uptime/alerting setup in `docs/OPERATIONS.md`.
