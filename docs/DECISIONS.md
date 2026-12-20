@@ -887,3 +887,10 @@
    - Configured named `login` (5/min) and `api` (60/min) rate limiters in `AppServiceProvider`.
    - Added `FileScannerContract`, `DefaultFileScanner` (rejecting PHP tags and ELF/MZ/shebang executables), and `UploadValidator` (extension, MIME, 10 MB size cap, scan hook).
    - Added `tests/Feature/SecurityHardeningTest.php` dynamically sweeping all `auth:sanctum` API routes, verifying security headers, upload scanning, and `audit_logs` append-only immutability.
+
+
+### 2026-12-20 — Module 19, Task 2: Performance & Reliability
+
+1. **k6 Peak Depot Script, Supervisor Workers, Failed-Job Alerting & Idempotent Replay Verification**
+   - Added `scripts/k6/peak-depot.js` (50 concurrent VUs, `p(95)<2000ms` threshold) and `deploy/supervisor/hboccd-worker.conf` (4 supervised queue workers).
+   - Added `Queue::failing(...)` critical alerting hook in `AppServiceProvider`, scheduled `reports:deliver-scheduled` (hourly) and `ledger:verify` (daily 02:00) in `routes/console.php`, and verified shuffled duplicate PWA batch replay in `tests/Feature/PerformanceAndReliabilityTest.php`.

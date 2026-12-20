@@ -8,6 +8,9 @@ use App\Support\Contracts\FileScannerContract;
 use App\Support\Security\DefaultFileScanner;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -46,6 +49,15 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('api', static function (Request $request): Limit {
             return Limit::perMinute(60)->by((string) ($request->user()?->id ?: $request->ip()));
+        });
+
+        Queue::failing(static function (JobFailed $event): void {
+            Log::critical('Queued job failed', [
+                'connection' => $event->connectionName,
+                'queue' => $event->job->getQueue(),
+                'job' => $event->job->resolveName(),
+                'exception' => $event->exception->getMessage(),
+            ]);
         });
     }
 }

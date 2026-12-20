@@ -33,6 +33,8 @@ Schedule::job(new RunWarehouseAlertsAndKpisJob('monthly_kpis'))->monthlyOn(1, '0
 Schedule::job(new CheckMissingHousekeepingJob)->dailyAt('18:00');
 Schedule::job(new RunWeeklyEmptiesReconciliationJob)->weeklyOn(1, '06:30');
 Schedule::job(new NotifyUncollectedOrdersJob)->hourly();
+Schedule::command('reports:deliver-scheduled')->hourly();
+Schedule::command('ledger:verify')->dailyAt('02:00');
 
 if (app()->environment('local') && class_exists(TelescopeServiceProvider::class)) {
     Schedule::command('telescope:prune --hours=48')->daily();
