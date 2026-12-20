@@ -38,6 +38,12 @@ Owns the reusable Excel (`.xlsx`) and CSV import framework used across the ERP f
 - `GET /admin/imports/templates/{type}?format=csv|xlsx`
 - `GET /admin/imports/runs/{run}/errors.csv`
 
+## Training & Go-Live Documentation
+
+- `Database\Seeders\TrainingDemoBranchSeeder`: idempotently seeds the `TRN` (`Training Demo Branch`) with role users, customers, vehicles, and demo catalog.
+- `docs/GO_LIVE.md`: complete go-live runbook (pilot branch Shashemene first, then Kofele), import order, verification gates, 4-way sign-off, parallel run, rollback, and pilot branch checklist.
+- `docs/guides/*.md`: role-based quick guides (`owner-gm`, `branch-manager`, `storekeeper-warehouse`, `cashier-depot-sales`, `van-salesman-driver`, `finance-accountant`, `gate-officer`, `admin-guide`).
+
 ## Permissions & Settings Keys
 
 - Permissions: `migration.imports.{view,create,post}`

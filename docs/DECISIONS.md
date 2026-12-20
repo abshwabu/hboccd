@@ -865,3 +865,10 @@
    - Added `cutover_signoffs`, `parallel_run_reconciliations`, and `downtime_entries` tables plus `CutoverServiceContract` / `CutoverService`.
    - Added Artisan commands `erp:cutover:check {branch}`, `erp:cutover:freeze {branch}`, and `erp:cutover:open {branch}` enforcing 4 distinct sign-off users (GM, Finance, Warehouse lead, Sales lead) before unfreezing.
    - Added `scripts/cutover-rollback.sh` for pre-opening-balance `mysqldump` snapshots and scripted restores.
+
+
+### 2026-12-20 — Module 18, Task 4: Training Demo Branch & Go-Live Documentation
+
+1. **Training Seeder, Role Guides & Go-Live Runbook**
+   - Added `TrainingDemoBranchSeeder` seeding an isolated `TRN` training branch with sample role users, customers, and vehicles.
+   - Added `docs/GO_LIVE.md` (pilot-branch-first runbook, freeze/snapshot/import/check/sign-off/open/rollback steps, and pilot checklist) and 8 role-based guides in `docs/guides/*.md`.
