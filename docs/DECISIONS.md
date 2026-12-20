@@ -908,3 +908,10 @@
 1. **`tests/Acceptance/SrsAcceptanceSuiteTest.php` (13 Exact-Number Acceptance Tests)**
    - Added `Acceptance` test suite to `phpunit.xml` and `tests/Pest.php`.
    - Implemented all 13 SRS section 10 rows with exact numbers (Purchase invoice `A 912,313.11` -> `payable 1,448,720.71`; Coke 300ml `705.00` incl. VAT; GRN 1,650/1,644/6 & 450/446/4; blind count sheet; FEFO ordering; empties +300 cases; sales `10,650.00` & 4 cases owed; credit block; van variance `-100.00`; 4-way SoD rejection; 26 printable templates; pilot import zero-variance reconciliation; backup/restore & `/api/health`).
+
+
+### 2026-12-20 — Module 19, Task 5: UAT Scripts & Release Packaging
+
+1. **Role-Based UAT Scripts, Defects Log, Changelog & Release Checklist**
+   - Added scripted UAT test cases with sign-off tables for all 7 roles (`docs/uat/{storekeeper,cashier,salesman,supervisor,finance,hr,owner}.md`) and `docs/uat/defects-log.md`.
+   - Added `CHANGELOG.md` (`v1.0.0`) and `docs/RELEASE_CHECKLIST.md` (pre-release checks, production env review, DB dry-run & seed, rollback instructions, and post-release smoke tests).
