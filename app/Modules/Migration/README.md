@@ -17,6 +17,7 @@ Owns the reusable Excel (`.xlsx`) and CSV import framework used across the ERP f
 - `App\Modules\Migration\Contracts\ImportDefinition` — abstract base class (`type`, `label`, `headers`, `sampleRow`, `rules`, `naturalKey`, `rowToModel`, `dataQualityChecks`, `reconcile`).
 - `App\Modules\Migration\Contracts\ImportRegistryContract` / `ImportRegistry` — modules register their own `ImportDefinition` instances during `boot()`.
 - `App\Modules\Migration\Contracts\ImportRunnerContract` / `ImportRunnerService` — `dryRun()`, `commit()`, `exportTemplateCsv()`, `exportTemplateXlsx()`, `exportErrorsCsv()`.
+- `App\Modules\Migration\Contracts\DataQualityGateContract` / `DataQualityGateService` + `RunDataQualityGatesCommand` (`php artisan migration:quality-gates {branch_code}`) — master-data quality checks (blank status/weight, shelf vs base price mismatch, missing empty-case returnable link, duplicate customer ID/phone, negative/missing credit limits, batches without expiry, locations over capacity) and 5 opening-balance subledger-to-GL cross-checks (stock vs `1200`, empties vs `1250`, customer AR vs `1100`, supplier AP vs `2010`, trial balance debits = credits).
 - `ProcessImportChunkJob` — executes each chunk inside a `DB::transaction()` so a failing chunk rolls back cleanly without corrupting other chunks.
 
 ## Registered Importers (Modules 03–18)

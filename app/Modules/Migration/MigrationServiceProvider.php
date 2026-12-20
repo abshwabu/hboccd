@@ -2,6 +2,8 @@
 
 namespace App\Modules\Migration;
 
+use App\Modules\Migration\Console\RunDataQualityGatesCommand;
+use App\Modules\Migration\Contracts\DataQualityGateContract;
 use App\Modules\Migration\Contracts\ImportRegistryContract;
 use App\Modules\Migration\Contracts\ImportRunnerContract;
 use App\Modules\Migration\Imports\OpeningBankCashBalancesImportDefinition;
@@ -13,6 +15,7 @@ use App\Modules\Migration\Imports\OpeningFixedAssetsImportDefinition;
 use App\Modules\Migration\Imports\OpeningSupplierBalancesImportDefinition;
 use App\Modules\Migration\Imports\OpeningSupplierClaimsImportDefinition;
 use App\Modules\Migration\Imports\OpeningTrialBalanceImportDefinition;
+use App\Modules\Migration\Services\DataQualityGateService;
 use App\Modules\Migration\Services\ImportRegistry;
 use App\Modules\Migration\Services\ImportRunnerService;
 use App\Modules\Migration\Services\SpreadsheetReader;
@@ -27,6 +30,8 @@ class MigrationServiceProvider extends ServiceProvider
         $this->app->singleton(SpreadsheetReader::class);
         $this->app->singleton(ImportRunnerService::class);
         $this->app->alias(ImportRunnerService::class, ImportRunnerContract::class);
+        $this->app->singleton(DataQualityGateService::class);
+        $this->app->alias(DataQualityGateService::class, DataQualityGateContract::class);
     }
 
     public function boot(): void
@@ -44,5 +49,9 @@ class MigrationServiceProvider extends ServiceProvider
         $registry->register(new OpeningEmployeeLoansImportDefinition);
         $registry->register(new OpeningFixedAssetsImportDefinition);
         $registry->register(new OpeningTrialBalanceImportDefinition);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([RunDataQualityGatesCommand::class]);
+        }
     }
 }

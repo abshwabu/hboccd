@@ -850,3 +850,10 @@
    - Added `opening_balances` table, `OpeningBalance` model (`BelongsToBranch`, `Auditable`, immutable once posted), and `opening_balance` (`OPB`) sequence in `DocumentSequenceSeeder`.
    - Added missing master-data importers `fleet.vehicles` (`VehiclesImportDefinition`) and `finance.accounts` (`ChartOfAccountsImportDefinition`), plus 9 idempotent opening-balance importers (`opening.customer_invoices`, `opening.customer_prepaid`, `opening.empties_balances`, `opening.supplier_balances`, `opening.supplier_claims`, `opening.bank_cash_balances`, `opening.employee_loans`, `opening.fixed_assets`, `opening.trial_balance`) alongside `warehouse.opening_stock`.
    - Every importer supports template download, validation, dry run, chunked commit, idempotent re-run, and a reconciliation summary (`rows_in_file`, `rows_imported`, `file_total`, `system_total`).
+
+
+### 2026-12-20 — Module 18, Task 2: Data Quality & Opening-Balance Cross-Check Gates
+
+1. **`DataQualityGateContract` / `DataQualityGateService` & `migration:quality-gates` Command**
+   - Implemented 7 pre-go-live master-data quality checks (blank status/weight, shelf vs bottler base price mismatch, returnable products missing `returnable_links`, duplicate customer ID/phone, negative/missing customer credit limits, batches without expiry, locations over capacity).
+   - Implemented 5 opening-balance subledger-to-GL cross-checks (`stock_vs_gl_inventory` `1200`, `empties_vs_gl_empties` `1250`, `customer_debts_vs_gl_receivables` `1100`, `supplier_balances_vs_gl_payables` `2010`, and `trial_balance_balanced`) using exact `BigDecimal` arithmetic.
