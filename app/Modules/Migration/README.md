@@ -11,6 +11,9 @@ Owns the reusable Excel (`.xlsx`) and CSV import framework used across the ERP f
 | `import_runs` | Audit trail of every `dry_run` and `commit` run (`type`, `file_path`, `mode`, `status`, row counts, `started_by`, `finished_at`, `summary` JSON) |
 | `import_errors` | Per-row validation errors and data-quality warnings (`run_id`, `row_number`, `column`, `severity`, `message`, `raw` JSON) |
 | `opening_balances` | Immutable `OpeningBalance` documents dated the cut-over date (`document_no`, `category`, `cutover_date`, `natural_key`, `amount_etb`, `qty`, `status`, `payload`) |
+| `cutover_signoffs` | Branch cut-over freeze/open state and 4-way SoD sign-offs (GM, Finance, Warehouse lead, Sales lead) |
+| `parallel_run_reconciliations` | Daily paper-vs-system comparison (stock cases, cash ETB, empties cases) during the parallel run |
+| `downtime_entries` | Paper/downtime manual document entries preserving original number, date, reason, and 24-hour SLA flag |
 
 ## Contracts, DTOs & Services
 
@@ -18,6 +21,7 @@ Owns the reusable Excel (`.xlsx`) and CSV import framework used across the ERP f
 - `App\Modules\Migration\Contracts\ImportRegistryContract` / `ImportRegistry` — modules register their own `ImportDefinition` instances during `boot()`.
 - `App\Modules\Migration\Contracts\ImportRunnerContract` / `ImportRunnerService` — `dryRun()`, `commit()`, `exportTemplateCsv()`, `exportTemplateXlsx()`, `exportErrorsCsv()`.
 - `App\Modules\Migration\Contracts\DataQualityGateContract` / `DataQualityGateService` + `RunDataQualityGatesCommand` (`php artisan migration:quality-gates {branch_code}`) — master-data quality checks (blank status/weight, shelf vs base price mismatch, missing empty-case returnable link, duplicate customer ID/phone, negative/missing credit limits, batches without expiry, locations over capacity) and 5 opening-balance subledger-to-GL cross-checks (stock vs `1200`, empties vs `1250`, customer AR vs `1100`, supplier AP vs `2010`, trial balance debits = credits).
+- `App\Modules\Migration\Contracts\CutoverServiceContract` / `CutoverService` + Artisan commands (`erp:cutover:check {branch}`, `erp:cutover:freeze {branch}`, `erp:cutover:open {branch}`) — branch freeze/open control, 4-way SoD sign-off (GM, Finance, Warehouse, Sales), downtime/late-entry logging (24h SLA), daily parallel-run paper-vs-system reconciliation, and scripted DB snapshot/restore (`scripts/cutover-rollback.sh`).
 - `ProcessImportChunkJob` — executes each chunk inside a `DB::transaction()` so a failing chunk rolls back cleanly without corrupting other chunks.
 
 ## Registered Importers (Modules 03–18)

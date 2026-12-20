@@ -857,3 +857,11 @@
 1. **`DataQualityGateContract` / `DataQualityGateService` & `migration:quality-gates` Command**
    - Implemented 7 pre-go-live master-data quality checks (blank status/weight, shelf vs bottler base price mismatch, returnable products missing `returnable_links`, duplicate customer ID/phone, negative/missing customer credit limits, batches without expiry, locations over capacity).
    - Implemented 5 opening-balance subledger-to-GL cross-checks (`stock_vs_gl_inventory` `1200`, `empties_vs_gl_empties` `1250`, `customer_debts_vs_gl_receivables` `1100`, `supplier_balances_vs_gl_payables` `2010`, and `trial_balance_balanced`) using exact `BigDecimal` arithmetic.
+
+
+### 2026-12-20 — Module 18, Task 3: Cut-Over Tooling, Parallel Run & Rollback
+
+1. **Cut-Over Freeze/Open, 4-Way SoD Sign-Off, Parallel Run & Rollback (`app/Modules/Migration`)**
+   - Added `cutover_signoffs`, `parallel_run_reconciliations`, and `downtime_entries` tables plus `CutoverServiceContract` / `CutoverService`.
+   - Added Artisan commands `erp:cutover:check {branch}`, `erp:cutover:freeze {branch}`, and `erp:cutover:open {branch}` enforcing 4 distinct sign-off users (GM, Finance, Warehouse lead, Sales lead) before unfreezing.
+   - Added `scripts/cutover-rollback.sh` for pre-opening-balance `mysqldump` snapshots and scripted restores.

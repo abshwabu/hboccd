@@ -2,7 +2,11 @@
 
 namespace App\Modules\Migration;
 
+use App\Modules\Migration\Console\CutoverCheckCommand;
+use App\Modules\Migration\Console\CutoverFreezeCommand;
+use App\Modules\Migration\Console\CutoverOpenCommand;
 use App\Modules\Migration\Console\RunDataQualityGatesCommand;
+use App\Modules\Migration\Contracts\CutoverServiceContract;
 use App\Modules\Migration\Contracts\DataQualityGateContract;
 use App\Modules\Migration\Contracts\ImportRegistryContract;
 use App\Modules\Migration\Contracts\ImportRunnerContract;
@@ -15,6 +19,7 @@ use App\Modules\Migration\Imports\OpeningFixedAssetsImportDefinition;
 use App\Modules\Migration\Imports\OpeningSupplierBalancesImportDefinition;
 use App\Modules\Migration\Imports\OpeningSupplierClaimsImportDefinition;
 use App\Modules\Migration\Imports\OpeningTrialBalanceImportDefinition;
+use App\Modules\Migration\Services\CutoverService;
 use App\Modules\Migration\Services\DataQualityGateService;
 use App\Modules\Migration\Services\ImportRegistry;
 use App\Modules\Migration\Services\ImportRunnerService;
@@ -32,6 +37,8 @@ class MigrationServiceProvider extends ServiceProvider
         $this->app->alias(ImportRunnerService::class, ImportRunnerContract::class);
         $this->app->singleton(DataQualityGateService::class);
         $this->app->alias(DataQualityGateService::class, DataQualityGateContract::class);
+        $this->app->singleton(CutoverService::class);
+        $this->app->alias(CutoverService::class, CutoverServiceContract::class);
     }
 
     public function boot(): void
@@ -51,7 +58,12 @@ class MigrationServiceProvider extends ServiceProvider
         $registry->register(new OpeningTrialBalanceImportDefinition);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([RunDataQualityGatesCommand::class]);
+            $this->commands([
+                RunDataQualityGatesCommand::class,
+                CutoverCheckCommand::class,
+                CutoverFreezeCommand::class,
+                CutoverOpenCommand::class,
+            ]);
         }
     }
 }
