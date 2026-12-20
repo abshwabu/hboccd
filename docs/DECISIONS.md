@@ -878,3 +878,12 @@
 
 1. **Module 18 Acceptance Verification (`app/Modules/Migration/Tests/MigrationAcceptanceTest.php`)**
    - Verified all 5 acceptance scenarios end-to-end: stock import missing expiry rejected with row error & clean file matching `stock_ledger` totals (`qty_delta_units`), opening trial balance requiring debits = credits (rejecting even `0.01` imbalance), `erp:cutover:check` failing on `0.01` stock-vs-GL variance and passing when fixed, idempotent re-runs & immutable `OpeningBalance` enforcement, and late downtime entry preserving manual document number, date, and `within_24h = false`.
+
+
+### 2026-12-20 — Module 19, Task 1: Security Hardening
+
+1. **Security Headers, Rate Limiting, Upload Scanner & Dynamic Route Sweep**
+   - Added global `SecurityHeaders` middleware (`X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, Filament/PWA-compatible `Content-Security-Policy`, and `Strict-Transport-Security` on HTTPS/production).
+   - Configured named `login` (5/min) and `api` (60/min) rate limiters in `AppServiceProvider`.
+   - Added `FileScannerContract`, `DefaultFileScanner` (rejecting PHP tags and ELF/MZ/shebang executables), and `UploadValidator` (extension, MIME, 10 MB size cap, scan hook).
+   - Added `tests/Feature/SecurityHardeningTest.php` dynamically sweeping all `auth:sanctum` API routes, verifying security headers, upload scanning, and `audit_logs` append-only immutability.
