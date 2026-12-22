@@ -6,10 +6,13 @@ use App\Modules\Warehouse\Filament\Resources\ZoneResource\Pages;
 use App\Modules\Warehouse\Models\Zone;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
 
 class ZoneResource extends Resource
 {
@@ -24,12 +27,30 @@ class ZoneResource extends Resource
     public static function form(Form $form): Form
     {
         return $form->schema([
-            Forms\Components\TextInput::make('code')
-                ->required()
-                ->maxLength(40),
             Forms\Components\TextInput::make('name')
                 ->required()
-                ->maxLength(160),
+                ->maxLength(160)
+                ->live(onBlur: true)
+                ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
+                    if (blank($state) || filled($get('code'))) {
+                        return;
+                    }
+
+                    $base = Str::upper(Str::limit(Str::slug($state, '-'), 34, ''));
+                    $code = $base;
+                    $suffix = 2;
+
+                    while (Zone::query()->where('code', $code)->exists()) {
+                        $code = "{$base}-{$suffix}";
+                        $suffix++;
+                    }
+
+                    $set('code', $code);
+                }),
+            Forms\Components\TextInput::make('code')
+                ->required()
+                ->maxLength(40)
+                ->helperText('Auto-generated from zone name. You can still edit it.'),
             Forms\Components\Select::make('type')
                 ->options([
                     Zone::TYPE_MAIN => 'Main Store',
