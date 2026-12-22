@@ -1,34 +1,143 @@
 <x-filament-panels::page>
-    @php($report = $this->report)
+    @php
+        $report = $this->report;
+        $totalFleetCost = collect($report['vehicles'])
+            ->sum(static fn (array $v): float => (float) str_replace(',', '', (string) $v['total_cost']));
+        $totalKm = collect($report['vehicles'])
+            ->sum(static fn (array $v): float => (float) str_replace(',', '', (string) $v['distance_km']));
+        $totalLitres = collect($report['vehicles'])
+            ->sum(static fn (array $v): float => (float) str_replace(',', '', (string) $v['litres']));
+    @endphp
 
-    <div class="space-y-6">
-        <x-filament::section heading="Channel Economics ({{ $report['period'] }})">
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-3 text-sm">
-                @forelse ($report['channels'] as $channel => $metrics)
-                    <div class="rounded border p-3">
-                        <div class="font-bold uppercase">{{ $channel }}</div>
-                        <div>Total Vehicle Cost: ETB {{ $metrics['vehicle_cost'] }}</div>
-                        <div>Cases Delivered: {{ $metrics['cases_delivered'] }}</div>
-                        <div>Cost / Case: ETB {{ $metrics['cost_per_case'] }}</div>
-                    </div>
-                @empty
-                    <div class="text-gray-500">Select a branch to view channel cost economics.</div>
-                @endforelse
+    <div class="hb-page">
+        {{-- Interactive Month Filter Bar --}}
+        <div class="hb-toolbar">
+            <div class="hb-toolbar-meta">
+                <h2 class="hb-toolbar-title">Fleet Cost &amp; Channel Economics</h2>
+                <p class="hb-toolbar-sub hb-num">
+                    Depot vs Van vs Delivery cost per case &amp; fuel efficiency for {{ $report['period'] }}
+                </p>
             </div>
-        </x-filament::section>
 
-        <x-filament::section heading="Monthly Vehicle Cost & Fuel Efficiency">
-            <div class="space-y-2 text-sm">
-                @forelse ($report['vehicles'] as $row)
-                    <div class="flex flex-wrap justify-between border-b py-2">
-                        <span class="font-semibold">{{ $row['plate'] }}</span>
-                        <span>{{ $row['distance_km'] }} km · {{ $row['litres'] }} L ({{ $row['litres_per_100km'] }} L/100km)</span>
-                        <span>Total: ETB {{ $row['total_cost'] }} · Cost/Case: ETB {{ $row['cost_per_case'] }}</span>
-                    </div>
-                @empty
-                    <div class="text-gray-500">No vehicle cost rows for {{ $report['period'] }}.</div>
-                @endforelse
+            <div class="hb-toolbar-controls">
+                <div class="hb-field">
+                    <label for="fleet-period">Reporting Month</label>
+                    <input id="fleet-period" type="month" wire:model.live="period" class="hb-input hb-num" />
+                </div>
+                <span class="hb-pill hb-tone-blue hb-num">
+                    {{ count($report['vehicles']) }} vehicles · {{ number_format($totalKm, 0) }} km · {{ number_format($totalLitres, 1) }} L
+                </span>
             </div>
-        </x-filament::section>
+        </div>
+
+        {{-- Channel Economics (Depot vs Van vs Delivery) --}}
+        <section>
+            <div class="hb-section-head">
+                <h3 class="hb-section-title">
+                    <span class="hb-section-dot" aria-hidden="true"></span>
+                    <span>Channel Economics ({{ $report['period'] }})</span>
+                </h3>
+                @if ($totalFleetCost > 0)
+                    <span class="hb-pill hb-tone-slate hb-num">Total Fleet: ETB {{ number_format($totalFleetCost, 2) }}</span>
+                @endif
+            </div>
+
+            @if (count($report['channels']) > 0)
+                <div class="hb-grid-3">
+                    @foreach ($report['channels'] as $channel => $metrics)
+                        @php
+                            $channelTone = match (strtolower((string) $channel)) {
+                                'depot' => 'crimson',
+                                'van' => 'blue',
+                                'delivery' => 'amber',
+                                default => 'slate',
+                            };
+                            $channelIcon = match (strtolower((string) $channel)) {
+                                'depot' => 'heroicon-o-building-storefront',
+                                'van' => 'heroicon-o-truck',
+                                'delivery' => 'heroicon-o-paper-airplane',
+                                default => 'heroicon-o-chart-bar',
+                            };
+                        @endphp
+                        <div class="hb-kpi">
+                            <div class="hb-kpi-head">
+                                <span class="hb-pill hb-tone-{{ $channelTone }}">{{ strtoupper((string) $channel) }}</span>
+                                <span class="hb-icon-box hb-tone-{{ $channelTone }}">
+                                    <x-filament::icon :icon="$channelIcon" />
+                                </span>
+                            </div>
+                            <div>
+                                <div class="hb-kpi-label" style="margin-bottom: 4px;">Cost per Case</div>
+                                <div class="hb-kpi-value hb-num">ETB {{ $metrics['cost_per_case'] }}</div>
+                            </div>
+                            <div class="hb-kpi-foot">
+                                <span>Vehicle Cost: <strong class="hb-num">ETB {{ $metrics['vehicle_cost'] }}</strong></span>
+                                <span>Cases: <strong class="hb-num">{{ number_format((int) $metrics['cases_delivered']) }}</strong></span>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <div class="hb-panel">
+                    <div class="hb-empty">
+                        Select a branch in the top bar to view channel cost economics for {{ $report['period'] }}.
+                    </div>
+                </div>
+            @endif
+        </section>
+
+        {{-- Monthly Vehicle Cost & Fuel Efficiency Table --}}
+        <div class="hb-panel">
+            <div class="hb-panel-header">
+                <div>
+                    <h3 class="hb-panel-title">Monthly Vehicle Cost &amp; Fuel Efficiency</h3>
+                    <p class="hb-panel-sub">Per-vehicle distance, fuel consumption (L/100km), total operating cost, and cost per delivered case</p>
+                </div>
+                <span class="hb-pill hb-tone-slate hb-num">{{ $report['period'] }}</span>
+            </div>
+
+            <div class="hb-table-wrap">
+                <table class="hb-table">
+                    <thead>
+                        <tr>
+                            <th>Vehicle Plate</th>
+                            <th class="hb-text-right">Distance</th>
+                            <th class="hb-text-right">Fuel Used</th>
+                            <th class="hb-text-right">Efficiency</th>
+                            <th class="hb-text-right">Total Cost</th>
+                            <th class="hb-text-right">Cost / Case</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($report['vehicles'] as $row)
+                            @php
+                                $lPer100 = (float) $row['litres_per_100km'];
+                                $effTone = $lPer100 <= 0 ? 'slate' : ($lPer100 <= 18 ? 'emerald' : ($lPer100 <= 28 ? 'amber' : 'crimson'));
+                            @endphp
+                            <tr>
+                                <td>
+                                    <span class="hb-mono" style="font-weight: 700;">{{ $row['plate'] }}</span>
+                                </td>
+                                <td class="hb-text-right hb-num">{{ $row['distance_km'] }} km</td>
+                                <td class="hb-text-right hb-num">{{ $row['litres'] }} L</td>
+                                <td class="hb-text-right">
+                                    <span class="hb-pill hb-tone-{{ $effTone }} hb-num">
+                                        {{ $row['litres_per_100km'] }} L/100km
+                                    </span>
+                                </td>
+                                <td class="hb-text-right hb-num" style="font-weight: 600;">ETB {{ $row['total_cost'] }}</td>
+                                <td class="hb-text-right hb-num" style="font-weight: 700; color: var(--hb-crimson-text);">
+                                    ETB {{ $row['cost_per_case'] }}
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="hb-empty">No vehicle cost rows for {{ $report['period'] }}.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 </x-filament-panels::page>

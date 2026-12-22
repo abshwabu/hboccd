@@ -68,6 +68,8 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login(Login::class)
             ->brandName('Haji Buno OCCD ERP')
+            ->brandLogo(static fn (): View => view('filament.brand-logo'))
+            ->brandLogoHeight('2.25rem')
             ->colors([
                 'primary' => Color::Red,
                 'gray' => Color::Slate,
@@ -79,6 +81,10 @@ class AdminPanelProvider extends PanelProvider
                 static fn (string $label): NavigationGroup => NavigationGroup::make($label),
                 self::NAVIGATION_GROUPS,
             ))
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                static fn (): View => view('filament.partials.dashboard-styles'),
+            )
             ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,
                 static fn (): View => view('filament.topbar-branch-switcher-slot'),

@@ -1,51 +1,132 @@
 <x-filament-panels::page>
-    @php($s = $this->summary)
-    <div class="space-y-6">
-        <div class="grid gap-4 sm:grid-cols-3">
-            <div class="rounded-xl border bg-white p-4">
-                <p class="text-xs text-gray-500">Headcount by Branch</p>
-                <ul class="mt-2 space-y-1 text-sm font-semibold">
+    @php
+        $s = $this->summary;
+        $totalHeadcount = collect($s['headcount_by_branch'])->sum('headcount');
+        $expiringCount = count($s['expiring_licences']);
+        $pendingLeave = (int) $s['pending_leave_count'];
+    @endphp
+
+    <div class="hb-page">
+        {{-- Top KPI Cards --}}
+        <div class="hb-grid-3">
+            {{-- Headcount by Branch --}}
+            <div class="hb-kpi">
+                <div class="hb-kpi-head">
+                    <span class="hb-kpi-label">Active Workforce</span>
+                    <span class="hb-icon-box hb-tone-blue">
+                        <x-filament::icon icon="heroicon-o-users" />
+                    </span>
+                </div>
+                <div class="hb-kpi-value hb-num">
+                    {{ number_format($totalHeadcount) }}
+                    <span style="font-size: 0.75rem; font-weight: 500; color: var(--hb-ink-muted);">employees</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--hb-border);">
                     @forelse ($s['headcount_by_branch'] as $b)
-                        <li>{{ $b['name'] }} ({{ $b['code'] }}): {{ $b['headcount'] }}</li>
+                        @php
+                            $share = $totalHeadcount > 0 ? round(($b['headcount'] / $totalHeadcount) * 100) : 0;
+                        @endphp
+                        <div style="display: flex; flex-direction: column; gap: 4px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.75rem;">
+                                <span style="color: var(--hb-ink-secondary); font-weight: 600;">
+                                    {{ $b['name'] }} <span class="hb-mono" style="color: var(--hb-ink-muted);">({{ $b['code'] }})</span>
+                                </span>
+                                <strong class="hb-num" style="color: var(--hb-ink);">{{ $b['headcount'] }}</strong>
+                            </div>
+                            <div class="hb-progress-track">
+                                <div class="hb-progress-fill hb-fill-blue" style="width: {{ $share }}%;"></div>
+                            </div>
+                        </div>
                     @empty
-                        <li class="text-gray-400">No active employees</li>
+                        <span style="font-size: 0.75rem; color: var(--hb-ink-muted);">No active employees</span>
                     @endforelse
-                </ul>
+                </div>
             </div>
-            <div class="rounded-xl border bg-white p-4">
-                <p class="text-xs text-gray-500">Expiring Licences (30 days)</p>
-                <p class="mt-2 text-2xl font-bold text-amber-700">{{ count($s['expiring_licences']) }}</p>
+
+            {{-- Expiring Operator Licences --}}
+            <div class="hb-kpi">
+                <div class="hb-kpi-head">
+                    <span class="hb-kpi-label">Expiring Licences (30 Days)</span>
+                    <span class="hb-icon-box {{ $expiringCount > 0 ? 'hb-tone-amber' : 'hb-tone-emerald' }}">
+                        <x-filament::icon icon="heroicon-o-identification" />
+                    </span>
+                </div>
+                <div class="hb-kpi-value hb-num">{{ number_format($expiringCount) }}</div>
+                <div class="hb-kpi-foot">
+                    <span>Driver &amp; operator compliance</span>
+                    <span class="hb-pill {{ $expiringCount > 0 ? 'hb-tone-amber' : 'hb-tone-emerald' }}">
+                        {{ $expiringCount > 0 ? 'Renewal Due' : 'All Clear' }}
+                    </span>
+                </div>
             </div>
-            <div class="rounded-xl border bg-white p-4">
-                <p class="text-xs text-gray-500">Pending Leave Requests</p>
-                <p class="mt-2 text-2xl font-bold text-red-700">{{ $s['pending_leave_count'] }}</p>
+
+            {{-- Pending Leave Requests --}}
+            <div class="hb-kpi">
+                <div class="hb-kpi-head">
+                    <span class="hb-kpi-label">Pending Leave Requests</span>
+                    <span class="hb-icon-box {{ $pendingLeave > 0 ? 'hb-tone-crimson' : 'hb-tone-emerald' }}">
+                        <x-filament::icon icon="heroicon-o-calendar-days" />
+                    </span>
+                </div>
+                <div class="hb-kpi-value hb-num">{{ number_format($pendingLeave) }}</div>
+                <div class="hb-kpi-foot">
+                    <span>Awaiting supervisor action</span>
+                    <span class="hb-pill {{ $pendingLeave > 0 ? 'hb-tone-crimson' : 'hb-tone-emerald' }}">
+                        {{ $pendingLeave > 0 ? 'Action Needed' : 'Up to Date' }}
+                    </span>
+                </div>
             </div>
         </div>
 
-        <div class="rounded-xl border bg-white p-4 space-y-2">
-            <h2 class="text-sm font-bold text-gray-900">Recent Payroll Runs</h2>
-            <table class="min-w-full text-left text-xs">
-                <thead class="border-b bg-gray-50 font-semibold text-gray-600">
-                    <tr>
-                        <th class="px-3 py-2">Run No</th>
-                        <th class="px-3 py-2">Period</th>
-                        <th class="px-3 py-2">Pay Date</th>
-                        <th class="px-3 py-2">Status</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y">
-                    @forelse ($s['recent_runs'] as $run)
+        {{-- Recent Payroll Runs --}}
+        <div class="hb-panel">
+            <div class="hb-panel-header">
+                <div>
+                    <h2 class="hb-panel-title">Recent Payroll Runs</h2>
+                    <p class="hb-panel-sub">Latest monthly payroll cycles across branches</p>
+                </div>
+                <span class="hb-pill hb-tone-slate">{{ count($s['recent_runs']) }} runs</span>
+            </div>
+
+            <div class="hb-table-wrap">
+                <table class="hb-table">
+                    <thead>
                         <tr>
-                            <td class="px-3 py-2 font-mono">{{ $run->run_no }}</td>
-                            <td class="px-3 py-2">{{ $run->period }}</td>
-                            <td class="px-3 py-2">{{ $run->pay_date->toDateString() }}</td>
-                            <td class="px-3 py-2 font-semibold">{{ $run->status }}</td>
+                            <th>Run No</th>
+                            <th>Period</th>
+                            <th>Pay Date</th>
+                            <th>Status</th>
                         </tr>
-                    @empty
-                        <tr><td colspan="4" class="px-3 py-4 text-center text-gray-500">No payroll runs yet.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @forelse ($s['recent_runs'] as $run)
+                            @php
+                                $runTone = match (strtolower((string) $run->status)) {
+                                    'paid', 'posted', 'approved', 'completed' => 'emerald',
+                                    'draft', 'pending' => 'amber',
+                                    'cancelled', 'rejected' => 'crimson',
+                                    default => 'slate',
+                                };
+                            @endphp
+                            <tr>
+                                <td class="hb-mono" style="font-weight: 600;">{{ $run->run_no }}</td>
+                                <td class="hb-num">{{ $run->period }}</td>
+                                <td class="hb-num" style="color: var(--hb-ink-secondary);">{{ $run->pay_date->toDateString() }}</td>
+                                <td>
+                                    <span class="hb-pill hb-tone-{{ $runTone }}">
+                                        <span class="hb-pill-dot" aria-hidden="true"></span>
+                                        {{ ucfirst((string) $run->status) }}
+                                    </span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="hb-empty">No payroll runs yet.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </x-filament-panels::page>

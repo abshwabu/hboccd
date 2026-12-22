@@ -1,60 +1,303 @@
 <x-filament-panels::page>
-    @php($d = $this->dashboard)
+    @php
+        $d = $this->dashboard;
 
-    <div class="space-y-6">
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-4 text-sm">
-            <x-filament::section heading="Cash Position">
-                <div>Cashbooks: ETB {{ $d['cash_position']['cash_etb'] }}</div>
-                <div>Banks: ETB {{ $d['cash_position']['bank_etb'] }}</div>
-                <div class="font-bold">Total: ETB {{ $d['cash_position']['total_etb'] }}</div>
-            </x-filament::section>
+        $cashVal = (float) str_replace(',', '', (string) $d['cash_position']['cash_etb']);
+        $bankVal = (float) str_replace(',', '', (string) $d['cash_position']['bank_etb']);
+        $cashTotalAbs = abs($cashVal) + abs($bankVal);
+        $bankSharePct = $cashTotalAbs > 0 ? min(100, max(0, round((abs($bankVal) / $cashTotalAbs) * 100))) : 50;
 
-            <x-filament::section heading="Stock Value">
-                <div class="text-lg font-bold">ETB {{ $d['stock_value_etb'] }}</div>
-            </x-filament::section>
+        $recTotal = (float) str_replace(',', '', (string) $d['receivables']['total_etb']);
+        $recOverdue = (float) str_replace(',', '', (string) $d['receivables']['overdue_etb']);
+        $overduePct = $recTotal > 0 ? min(100, max(0, round(($recOverdue / $recTotal) * 100, 1))) : 0;
 
-            <x-filament::section heading="Receivables">
-                <div>Total: ETB {{ $d['receivables']['total_etb'] }}</div>
-                <div class="text-red-600 font-semibold">Overdue: ETB {{ $d['receivables']['overdue_etb'] }}</div>
-            </x-filament::section>
+        $exceptionsTotal = (int) $d['open_claims']['count']
+            + (int) $d['pending_approvals_and_exceptions']['pending_approvals']
+            + (int) $d['pending_approvals_and_exceptions']['open_deviations'];
 
-            <x-filament::section heading="Approvals, Claims & Exceptions">
-                <div>Open Claims: {{ $d['open_claims']['count'] }} (ETB {{ $d['open_claims']['total_etb'] }})</div>
-                <div>Pending Approvals: {{ $d['pending_approvals_and_exceptions']['pending_approvals'] }}</div>
-                <div>Open Deviations: {{ $d['pending_approvals_and_exceptions']['open_deviations'] }}</div>
-            </x-filament::section>
+        $salesTotalCurrent = collect($d['sales_by_branch_and_channel'])
+            ->sum(static fn (array $r): float => (float) str_replace(',', '', (string) $r['current_etb']));
+        $salesTotalPrev = collect($d['sales_by_branch_and_channel'])
+            ->sum(static fn (array $r): float => (float) str_replace(',', '', (string) $r['previous_etb']));
+        $salesTotalDelta = $salesTotalCurrent - $salesTotalPrev;
+    @endphp
+
+    <div class="hb-page">
+        {{-- Interactive Executive Filter Bar --}}
+        <div class="hb-toolbar">
+            <div class="hb-toolbar-meta">
+                <h2 class="hb-toolbar-title">
+                    {{ $this->consolidated ? 'Consolidated Enterprise Overview' : 'Active Branch Executive Overview' }}
+                </h2>
+                <p class="hb-toolbar-sub hb-num">
+                    Period {{ $d['date_from'] }} to {{ $d['date_to'] }} · Compared against {{ $d['previous_from'] }} to {{ $d['previous_to'] }}
+                </p>
+            </div>
+
+            <div class="hb-toolbar-controls">
+                <div class="hb-field">
+                    <label for="owner-date-from">From</label>
+                    <input id="owner-date-from" type="date" wire:model.live="dateFrom" class="hb-input hb-num" />
+                </div>
+                <div class="hb-field">
+                    <label for="owner-date-to">To</label>
+                    <input id="owner-date-to" type="date" wire:model.live="dateTo" class="hb-input hb-num" />
+                </div>
+                <div class="hb-segmented" role="group" aria-label="Scope">
+                    <button
+                        type="button"
+                        wire:click="$set('consolidated', true)"
+                        class="hb-segmented-btn {{ $this->consolidated ? 'is-active' : '' }}"
+                    >
+                        Consolidated
+                    </button>
+                    <button
+                        type="button"
+                        wire:click="$set('consolidated', false)"
+                        class="hb-segmented-btn {{ ! $this->consolidated ? 'is-active' : '' }}"
+                    >
+                        Current Branch
+                    </button>
+                </div>
+            </div>
         </div>
 
-        <x-filament::section heading="Sales by Branch & Channel ({{ $d['date_from'] }} to {{ $d['date_to'] }} vs Previous)">
-            <div class="space-y-1 text-sm">
-                @forelse ($d['sales_by_branch_and_channel'] as $row)
-                    <div class="flex justify-between border-b py-1">
-                        <span>{{ $row['branch_code'] }} · {{ strtoupper($row['channel']) }}</span>
-                        <span>Current: ETB {{ $row['current_etb'] }} | Prev: ETB {{ $row['previous_etb'] }} | Δ ETB {{ $row['delta_etb'] }}</span>
+        {{-- 4 Executive Financial Hero Cards --}}
+        <div class="hb-grid-4">
+            {{-- Cash Position --}}
+            <div class="hb-kpi">
+                <div class="hb-kpi-head">
+                    <span class="hb-kpi-label">Cash Position</span>
+                    <span class="hb-icon-box hb-tone-emerald">
+                        <x-filament::icon icon="heroicon-o-banknotes" />
+                    </span>
+                </div>
+                <div class="hb-kpi-value hb-num">ETB {{ $d['cash_position']['total_etb'] }}</div>
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <div class="hb-progress-track">
+                        <div class="hb-progress-fill hb-fill-emerald" style="width: {{ $bankSharePct }}%;"></div>
                     </div>
-                @empty
-                    <p class="text-gray-500">No posted sales in the selected periods.</p>
-                @endforelse
-            </div>
-        </x-filament::section>
-
-        <x-filament::section heading="Empties Exposure">
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 text-sm">
-                <div>Customers: {{ $d['empties_exposure']['customer_cases'] }} cases (ETB {{ $d['empties_exposure']['customer_etb'] }})</div>
-                <div>Bottler: {{ $d['empties_exposure']['bottler_cases'] }} cases (ETB {{ $d['empties_exposure']['bottler_etb'] }})</div>
-            </div>
-        </x-filament::section>
-
-        <x-filament::section heading="KPI Scorecards (from kpi_snapshots)">
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-5 text-sm">
-                @foreach ($d['kpi_tiles'] as $tile)
-                    <div class="rounded border p-3">
-                        <div class="font-semibold">{{ $tile['label'] }}</div>
-                        <div class="text-lg font-bold">{{ $tile['actual'] }}{{ $tile['unit'] }}</div>
-                        <div class="text-xs text-gray-500">Target: {{ $tile['target'] }}{{ $tile['unit'] }} ({{ strtoupper($tile['status']) }})</div>
+                    <div class="hb-kpi-foot" style="padding-top: 8px;">
+                        <span>Cash: <strong class="hb-num">ETB {{ $d['cash_position']['cash_etb'] }}</strong></span>
+                        <span>Bank: <strong class="hb-num">ETB {{ $d['cash_position']['bank_etb'] }}</strong></span>
                     </div>
-                @endforeach
+                </div>
             </div>
-        </x-filament::section>
+
+            {{-- Stock Value --}}
+            <div class="hb-kpi">
+                <div class="hb-kpi-head">
+                    <span class="hb-kpi-label">Inventory Valuation</span>
+                    <span class="hb-icon-box hb-tone-amber">
+                        <x-filament::icon icon="heroicon-o-cube" />
+                    </span>
+                </div>
+                <div class="hb-kpi-value hb-num">ETB {{ $d['stock_value_etb'] }}</div>
+                <div class="hb-kpi-foot">
+                    <span>Available stock (weighted avg)</span>
+                    <span class="hb-pill hb-tone-slate">FEFO</span>
+                </div>
+            </div>
+
+            {{-- Receivables --}}
+            <div class="hb-kpi">
+                <div class="hb-kpi-head">
+                    <span class="hb-kpi-label">Accounts Receivable</span>
+                    <span class="hb-icon-box {{ $recOverdue > 0 ? 'hb-tone-crimson' : 'hb-tone-blue' }}">
+                        <x-filament::icon icon="heroicon-o-credit-card" />
+                    </span>
+                </div>
+                <div class="hb-kpi-value hb-num">ETB {{ $d['receivables']['total_etb'] }}</div>
+                <div class="hb-kpi-foot">
+                    <span>Overdue ({{ $overduePct }}%)</span>
+                    <span class="hb-pill {{ $recOverdue > 0 ? 'hb-tone-crimson' : 'hb-tone-emerald' }} hb-num">
+                        ETB {{ $d['receivables']['overdue_etb'] }}
+                    </span>
+                </div>
+            </div>
+
+            {{-- Governance & Exceptions --}}
+            <div class="hb-kpi">
+                <div class="hb-kpi-head">
+                    <span class="hb-kpi-label">Controls &amp; Exceptions</span>
+                    <span class="hb-icon-box {{ $exceptionsTotal > 0 ? 'hb-tone-amber' : 'hb-tone-emerald' }}">
+                        <x-filament::icon icon="heroicon-o-shield-exclamation" />
+                    </span>
+                </div>
+                <div class="hb-kpi-value hb-num">{{ number_format($exceptionsTotal) }} <span style="font-size: 0.75rem; font-weight: 500; color: var(--hb-ink-muted);">open items</span></div>
+                <div class="hb-kpi-foot">
+                    <span>Claims: <strong class="hb-num">{{ $d['open_claims']['count'] }}</strong> (ETB {{ $d['open_claims']['total_etb'] }})</span>
+                    <span>Appr: <strong class="hb-num">{{ $d['pending_approvals_and_exceptions']['pending_approvals'] }}</strong> · Dev: <strong class="hb-num">{{ $d['pending_approvals_and_exceptions']['open_deviations'] }}</strong></span>
+                </div>
+            </div>
+        </div>
+
+        {{-- Sales by Branch & Channel --}}
+        <div class="hb-panel">
+            <div class="hb-panel-header">
+                <div>
+                    <h3 class="hb-panel-title">Sales Performance by Branch &amp; Channel</h3>
+                    <p class="hb-panel-sub hb-num">Posted net sales ({{ $d['date_from'] }} to {{ $d['date_to'] }}) vs prior period</p>
+                </div>
+                @if (count($d['sales_by_branch_and_channel']) > 0)
+                    <span class="hb-pill {{ $salesTotalDelta >= 0 ? 'hb-tone-emerald' : 'hb-tone-crimson' }} hb-num">
+                        {{ $salesTotalDelta >= 0 ? '+' : '' }}ETB {{ number_format($salesTotalDelta, 2) }} net &Delta;
+                    </span>
+                @endif
+            </div>
+
+            <div class="hb-table-wrap">
+                <table class="hb-table">
+                    <thead>
+                        <tr>
+                            <th>Branch</th>
+                            <th>Channel</th>
+                            <th class="hb-text-right">Current Period</th>
+                            <th class="hb-text-right">Previous Period</th>
+                            <th class="hb-text-right">Variance (&Delta;)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($d['sales_by_branch_and_channel'] as $row)
+                            @php
+                                $deltaNum = (float) str_replace(',', '', (string) $row['delta_etb']);
+                                $channelTone = match (strtolower((string) $row['channel'])) {
+                                    'depot' => 'crimson',
+                                    'van' => 'blue',
+                                    'delivery' => 'amber',
+                                    default => 'slate',
+                                };
+                            @endphp
+                            <tr>
+                                <td><strong class="hb-mono">{{ $row['branch_code'] }}</strong></td>
+                                <td>
+                                    <span class="hb-pill hb-tone-{{ $channelTone }}">
+                                        {{ strtoupper($row['channel']) }}
+                                    </span>
+                                </td>
+                                <td class="hb-text-right hb-num" style="font-weight: 600;">ETB {{ $row['current_etb'] }}</td>
+                                <td class="hb-text-right hb-num" style="color: var(--hb-ink-muted);">ETB {{ $row['previous_etb'] }}</td>
+                                <td class="hb-text-right">
+                                    <span class="hb-pill {{ $deltaNum > 0 ? 'hb-tone-emerald' : ($deltaNum < 0 ? 'hb-tone-crimson' : 'hb-tone-slate') }} hb-num">
+                                        {{ $deltaNum > 0 ? '+' : '' }}ETB {{ $row['delta_etb'] }}
+                                    </span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="hb-empty">No posted sales in the selected periods.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {{-- Empties Exposure (Returnable Bottles & Crates) --}}
+        <div class="hb-panel">
+            <div class="hb-panel-header">
+                <div>
+                    <h3 class="hb-panel-title">Returnables &amp; Empties Exposure</h3>
+                    <p class="hb-panel-sub">Outstanding returnable glass bottles and plastic crates with customers and bottler</p>
+                </div>
+                <span class="hb-pill hb-tone-crimson">RGB &amp; Crates</span>
+            </div>
+            <div class="hb-panel-body">
+                <div class="hb-grid-2">
+                    <div class="hb-subcard">
+                        <div class="hb-kpi-head">
+                            <span class="hb-kpi-label">Held by Customers</span>
+                            <span class="hb-icon-box hb-tone-blue">
+                                <x-filament::icon icon="heroicon-o-users" />
+                            </span>
+                        </div>
+                        <div class="hb-kpi-value hb-num">
+                            {{ number_format((int) $d['empties_exposure']['customer_cases']) }}
+                            <span style="font-size: 0.8125rem; font-weight: 500; color: var(--hb-ink-muted);">cases</span>
+                        </div>
+                        <div class="hb-kpi-foot">
+                            <span>Deposit Valuation</span>
+                            <strong class="hb-num">ETB {{ $d['empties_exposure']['customer_etb'] }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="hb-subcard">
+                        <div class="hb-kpi-head">
+                            <span class="hb-kpi-label">Bottler Account (Coca-Cola)</span>
+                            <span class="hb-icon-box hb-tone-crimson">
+                                <x-filament::icon icon="heroicon-o-building-office-2" />
+                            </span>
+                        </div>
+                        <div class="hb-kpi-value hb-num">
+                            {{ number_format((int) $d['empties_exposure']['bottler_cases']) }}
+                            <span style="font-size: 0.8125rem; font-weight: 500; color: var(--hb-ink-muted);">cases</span>
+                        </div>
+                        <div class="hb-kpi-foot">
+                            <span>Deposit Valuation</span>
+                            <strong class="hb-num">ETB {{ $d['empties_exposure']['bottler_etb'] }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- KPI Scorecards --}}
+        <div class="hb-panel">
+            <div class="hb-panel-header">
+                <div>
+                    <h3 class="hb-panel-title">Operational KPI Scorecards</h3>
+                    <p class="hb-panel-sub">Warehouse, inventory accuracy, FEFO compliance, and returnables variance benchmarks</p>
+                </div>
+                <span class="hb-pill hb-tone-slate">{{ count($d['kpi_tiles']) }} metrics</span>
+            </div>
+            <div class="hb-panel-body">
+                <div class="hb-grid-5">
+                    @foreach ($d['kpi_tiles'] as $tile)
+                        @php
+                            $statusTone = match ($tile['status']) {
+                                'on_target' => 'emerald',
+                                'breach' => 'crimson',
+                                default => 'amber',
+                            };
+                            $statusLabel = match ($tile['status']) {
+                                'on_target' => 'On Target',
+                                'breach' => 'Breach',
+                                default => 'No Data',
+                            };
+                            $fillClass = match ($tile['status']) {
+                                'on_target' => 'hb-fill-emerald',
+                                'breach' => 'hb-fill-crimson',
+                                default => 'hb-fill-amber',
+                            };
+                            $actualFloat = (float) $tile['actual'];
+                            $targetFloat = max(0.01, (float) $tile['target']);
+                            $barPct = $tile['status'] === 'warning'
+                                ? 0
+                                : min(100, max(8, round(($actualFloat / $targetFloat) * 100)));
+                        @endphp
+                        <div class="hb-subcard">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                                <span style="font-size: 0.75rem; font-weight: 700; color: var(--hb-ink-secondary);">{{ $tile['label'] }}</span>
+                            </div>
+                            <div class="hb-kpi-value hb-num" style="font-size: 1.375rem;">
+                                {{ $tile['actual'] }}{{ $tile['unit'] }}
+                            </div>
+                            <div class="hb-progress-track">
+                                <div class="hb-progress-fill {{ $fillClass }}" style="width: {{ $barPct }}%;"></div>
+                            </div>
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 2px;">
+                                <span class="hb-num" style="font-size: 0.7rem; color: var(--hb-ink-muted);">
+                                    Target {{ $tile['target'] }}{{ $tile['unit'] }}
+                                </span>
+                                <span class="hb-pill hb-tone-{{ $statusTone }}">
+                                    <span class="hb-pill-dot" aria-hidden="true"></span>
+                                    {{ $statusLabel }}
+                                </span>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
     </div>
 </x-filament-panels::page>
