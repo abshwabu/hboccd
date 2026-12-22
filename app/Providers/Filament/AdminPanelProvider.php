@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\ErpDashboard;
 use App\Modules\Core\Filament\Pages\Auth\Login;
 use App\Modules\Core\Http\Middleware\ApplyBranchAndSessionPolicy;
 use App\Modules\Credit\Filament\Pages\AccountReviewPage;
@@ -10,7 +11,9 @@ use App\Modules\Credit\Filament\Pages\CollectionsAndChequesPage;
 use App\Modules\Credit\Filament\Pages\CustomerReturnsPage;
 use App\Modules\Credit\Filament\Pages\PromotionsManagerPage;
 use App\Modules\Finance\Filament\Pages\AccountMappingsPage;
+use App\Modules\Finance\Filament\Pages\BankStatementPage;
 use App\Modules\Finance\Filament\Pages\FinancialStatementsPage;
+use App\Modules\Finance\Filament\Pages\OperatingExpensesPage;
 use App\Modules\Fleet\Filament\Pages\FleetCostDashboardPage;
 use App\Modules\Fleet\Filament\Pages\FleetOperationsPage;
 use App\Modules\Hr\Filament\Pages\HrDashboardPage;
@@ -22,7 +25,6 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
-use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -82,7 +84,7 @@ class AdminPanelProvider extends PanelProvider
                 static fn (): View => view('filament.topbar-branch-switcher-slot'),
             )
             ->pages([
-                Pages\Dashboard::class,
+                ErpDashboard::class,
                 VanSettlementPage::class,
                 AccountReviewPage::class,
                 CollectionsAndChequesPage::class,
@@ -90,7 +92,9 @@ class AdminPanelProvider extends PanelProvider
                 CustomerReturnsPage::class,
                 PromotionsManagerPage::class,
                 AccountMappingsPage::class,
+                BankStatementPage::class,
                 FinancialStatementsPage::class,
+                OperatingExpensesPage::class,
                 HrDashboardPage::class,
                 FleetOperationsPage::class,
                 FleetCostDashboardPage::class,

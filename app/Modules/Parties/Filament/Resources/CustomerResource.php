@@ -93,7 +93,8 @@ class CustomerResource extends Resource
                                 ->maxLength(80)
                                 ->visible(fn (): bool => self::canViewPii()),
                             Forms\Components\TextInput::make('license_no')
-                                ->label('Trade License No')
+                                ->label('TIN Number')
+                                ->placeholder('e.g. 0012345678')
                                 ->maxLength(100),
                             Forms\Components\Select::make('route_id')
                                 ->label('Delivery Route')

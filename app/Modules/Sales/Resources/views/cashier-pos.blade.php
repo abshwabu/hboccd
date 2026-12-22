@@ -15,6 +15,42 @@
         </div>
 
         <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900">
+            <h2 class="mb-3 text-base font-semibold">Products Available</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="border-b text-xs uppercase text-gray-500">
+                        <tr>
+                            <th class="py-2 pr-4">SKU</th>
+                            <th class="py-2 pr-4">Product</th>
+                            <th class="py-2 pr-4">Pack</th>
+                            <th class="py-2 pr-4">Units / Case</th>
+                            <th class="py-2 pr-4">Returnable</th>
+                            <th class="py-2 pr-4">Available Stock</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                        @forelse ($products as $product)
+                            <tr>
+                                <td class="py-2 pr-4 font-semibold">{{ $product['code'] }}</td>
+                                <td class="py-2 pr-4">{{ $product['name'] }}</td>
+                                <td class="py-2 pr-4">{{ $product['pack_size'] }}</td>
+                                <td class="py-2 pr-4">{{ $product['units_per_case'] }}</td>
+                                <td class="py-2 pr-4">{{ $product['is_returnable'] ? 'Yes' : 'No' }}</td>
+                                <td class="py-2 pr-4 font-semibold">
+                                    {{ $product['available_cases'] }} cs @if ($product['available_loose'] > 0) + {{ $product['available_loose'] }} u @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="py-4 text-center text-gray-500">No products found.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900">
             <h2 class="mb-3 text-base font-semibold">Recent Depot Invoices</h2>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">

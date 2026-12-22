@@ -62,7 +62,10 @@ class SalesOrderResource extends Resource
                     ->icon('heroicon-o-document-text')
                     ->visible(fn (SalesOrder $record): bool => $record->status === SalesOrder::STATUS_RESERVED)
                     ->form([
-                        TextInput::make('fs_number')->label('FS Number')->maxLength(60),
+                        TextInput::make('fs_number')
+                            ->label('FS Number')
+                            ->helperText('Optional — not required for van sales.')
+                            ->maxLength(60),
                         TextInput::make('empties_credit_etb')->label('Empties Credit (ETB)')->numeric()->default('0.00')->required(),
                     ])
                     ->action(function (SalesOrder $record, array $data): void {

@@ -143,9 +143,53 @@ class CashierPosPage extends Page
             ? app(DepotSalesServiceContract::class)->uncollectedPaidOrders($branchId)
             : [];
 
+        $term = trim($this->barcodeQuery);
+        $products = DB::table('products')
+            ->where('status', 'active')
+            ->when($term !== '', static function ($q) use ($term): void {
+                $like = '%'.$term.'%';
+                $q->where(static function ($sub) use ($like): void {
+                    $sub->where('code', 'like', $like)
+                        ->orWhere('name', 'like', $like)
+                        ->orWhere('brand', 'like', $like);
+                });
+            })
+            ->orderBy('code')
+            ->limit(100)
+            ->get(['id', 'code', 'name', 'brand', 'pack_size', 'units_per_case', 'is_returnable']);
+
+        $stockByProduct = $branchId > 0 && $products->isNotEmpty()
+            ? DB::table('stock_balances')
+                ->where('branch_id', $branchId)
+                ->where('status', 'available')
+                ->whereIn('product_id', $products->pluck('id')->all())
+                ->groupBy('product_id')
+                ->selectRaw('product_id, SUM(quantity_units) as available_units')
+                ->pluck('available_units', 'product_id')
+                ->all()
+            : [];
+
+        $productList = $products->map(static function (object $p) use ($stockByProduct): array {
+            $units = (int) ($stockByProduct[$p->id] ?? 0);
+            $upc = max(1, (int) $p->units_per_case);
+
+            return [
+                'id' => (int) $p->id,
+                'code' => (string) $p->code,
+                'name' => (string) $p->name,
+                'brand' => (string) $p->brand,
+                'pack_size' => (string) $p->pack_size,
+                'units_per_case' => $upc,
+                'is_returnable' => (bool) $p->is_returnable,
+                'available_cases' => intdiv($units, $upc),
+                'available_loose' => $units % $upc,
+            ];
+        })->all();
+
         return [
             'invoices' => $invoices,
             'uncollected' => $uncollected,
+            'products' => $productList,
         ];
     }
 }

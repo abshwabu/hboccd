@@ -68,6 +68,15 @@ class SupplierPaymentResource extends Resource
             Forms\Components\TextInput::make('transaction_ref')
                 ->label('Bank Tx / Cheque Ref')
                 ->maxLength(120),
+            Forms\Components\FileUpload::make('receipt_photo')
+                ->label('Receipt Picture')
+                ->disk('local')
+                ->directory('supplier-payments/receipts')
+                ->visibility('private')
+                ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+                ->maxSize(5120)
+                ->imagePreviewHeight('150')
+                ->columnSpanFull(),
             Forms\Components\TextInput::make('amount_paid')->label('Payable (G - H)')->disabled()->dehydrated(false),
             Forms\Components\TextInput::make('withholding_amount')->label('WHT (H)')->disabled()->dehydrated(false),
             Forms\Components\Textarea::make('notes')->rows(2)->columnSpanFull(),
@@ -82,6 +91,10 @@ class SupplierPaymentResource extends Resource
                 Tables\Columns\TextColumn::make('invoice.supplier_invoice_no')->label('Invoice'),
                 Tables\Columns\TextColumn::make('method')->badge(),
                 Tables\Columns\TextColumn::make('transaction_ref')->label('Ref')->placeholder('—'),
+                Tables\Columns\IconColumn::make('receipt_photo')
+                    ->label('Receipt')
+                    ->boolean()
+                    ->getStateUsing(static fn (SupplierPayment $record): bool => filled($record->receipt_photo)),
                 Tables\Columns\TextColumn::make('amount_paid')->label('Paid (ETB)'),
                 Tables\Columns\TextColumn::make('withholding_amount')->label('WHT (ETB)'),
                 Tables\Columns\TextColumn::make('status')->badge(),

@@ -6,10 +6,13 @@ use App\Modules\Parties\Filament\Resources\SupplierResource\Pages;
 use App\Modules\Parties\Models\Supplier;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
 
 class SupplierResource extends Resource
 {
@@ -26,13 +29,31 @@ class SupplierResource extends Resource
         return $form->schema([
             Forms\Components\Section::make('Supplier Details')
                 ->schema([
+                    Forms\Components\TextInput::make('name')
+                        ->required()
+                        ->maxLength(200)
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(function (?string $state, string $operation, Set $set): void {
+                            if ($operation !== 'create' || blank($state)) {
+                                return;
+                            }
+
+                            $base = Str::upper(Str::limit(Str::slug($state, '-'), 54, ''));
+                            $code = $base;
+                            $suffix = 2;
+
+                            while (Supplier::query()->where('code', $code)->exists()) {
+                                $code = "{$base}-{$suffix}";
+                                $suffix++;
+                            }
+
+                            $set('code', $code);
+                        }),
                     Forms\Components\TextInput::make('code')
                         ->required()
                         ->maxLength(60)
-                        ->unique(ignoreRecord: true),
-                    Forms\Components\TextInput::make('name')
-                        ->required()
-                        ->maxLength(200),
+                        ->unique(ignoreRecord: true)
+                        ->helperText('Auto-generated from supplier name when creating. You can still edit it.'),
                     Forms\Components\Select::make('type')
                         ->options([
                             Supplier::TYPE_BOTTLER => 'Bottler',
@@ -54,8 +75,21 @@ class SupplierResource extends Resource
                     Forms\Components\Repeater::make('plants')
                         ->relationship('plants')
                         ->schema([
-                            Forms\Components\TextInput::make('code')->required()->maxLength(60),
-                            Forms\Components\TextInput::make('name')->required()->maxLength(200),
+                            Forms\Components\TextInput::make('name')
+                                ->required()
+                                ->maxLength(200)
+                                ->live(onBlur: true)
+                                ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
+                                    if (blank($state) || filled($get('code'))) {
+                                        return;
+                                    }
+
+                                    $set('code', Str::upper(Str::limit(Str::slug($state, '-'), 54, '')));
+                                }),
+                            Forms\Components\TextInput::make('code')
+                                ->required()
+                                ->maxLength(60)
+                                ->helperText('Auto-generated from plant name.'),
                             Forms\Components\TextInput::make('location')->maxLength(200),
                             Forms\Components\Toggle::make('is_active')->default(true),
                         ])

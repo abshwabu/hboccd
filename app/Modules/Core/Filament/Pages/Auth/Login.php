@@ -14,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 class Login extends BaseLogin
 {
+    public bool $requiresTotp = false;
+
     /**
      * @return array<int|string, string|Form>
      */
@@ -47,9 +49,11 @@ class Login extends BaseLogin
     protected function getTotpFormComponent(): Component
     {
         return TextInput::make('totp_code')
-            ->label('Authenticator Code (if 2FA enabled)')
+            ->label('Authenticator Code')
             ->placeholder('6-digit code')
             ->maxLength(6)
+            ->visible(fn (): bool => $this->requiresTotp)
+            ->required(fn (): bool => $this->requiresTotp)
             ->extraInputAttributes(['inputmode' => 'numeric', 'autocomplete' => 'one-time-code']);
     }
 
@@ -71,6 +75,8 @@ class Login extends BaseLogin
             );
         } catch (ValidationException $exception) {
             if (array_key_exists('totp_code', $exception->errors())) {
+                $this->requiresTotp = true;
+
                 throw ValidationException::withMessages([
                     'data.totp_code' => $exception->errors()['totp_code'],
                 ]);

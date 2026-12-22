@@ -8,9 +8,11 @@ use App\Modules\Catalog\Models\ProductCategory;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
 
 class ProductResource extends Resource
 {
@@ -34,8 +36,31 @@ class ProductResource extends Resource
         };
 
         return $form->schema([
-            Forms\Components\TextInput::make('code')->required()->maxLength(64)->unique(ignoreRecord: true),
-            Forms\Components\TextInput::make('name')->required()->maxLength(160),
+            Forms\Components\TextInput::make('name')
+                ->required()
+                ->maxLength(160)
+                ->live(onBlur: true)
+                ->afterStateUpdated(function (?string $state, string $operation, Set $set): void {
+                    if ($operation !== 'create' || blank($state)) {
+                        return;
+                    }
+
+                    $base = Str::upper(Str::limit(Str::slug($state, '-'), 58, ''));
+                    $code = $base;
+                    $suffix = 2;
+
+                    while (Product::query()->where('code', $code)->exists()) {
+                        $code = "{$base}-{$suffix}";
+                        $suffix++;
+                    }
+
+                    $set('code', $code);
+                }),
+            Forms\Components\TextInput::make('code')
+                ->required()
+                ->maxLength(64)
+                ->unique(ignoreRecord: true)
+                ->helperText('Auto-generated from product name when creating. You can still edit it.'),
             Forms\Components\TextInput::make('brand')->required()->maxLength(80),
             Forms\Components\Select::make('category_id')
                 ->relationship('category', 'name')

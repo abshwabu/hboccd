@@ -19,6 +19,7 @@ use InvalidArgumentException;
  * @property string $method
  * @property int|null $bank_account_id
  * @property string|null $transaction_ref
+ * @property string|null $receipt_photo
  * @property string $amount_paid
  * @property string $withholding_amount
  * @property string $status
@@ -68,6 +69,7 @@ class SupplierPayment extends Model
         'method',
         'bank_account_id',
         'transaction_ref',
+        'receipt_photo',
         'amount_paid',
         'withholding_amount',
         'status',
