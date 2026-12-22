@@ -47,6 +47,9 @@ class BatchResource extends Resource
                 ->searchable()
                 ->required(),
             Forms\Components\TextInput::make('batch_code')
+                ->label('Load Number')
+                ->placeholder('e.g. LOAD-2026-0001')
+                ->helperText('Bottler load number (used in place of batch number).')
                 ->required()
                 ->maxLength(80),
             Forms\Components\DatePicker::make('production_date'),
@@ -73,7 +76,10 @@ class BatchResource extends Resource
                         return is_string($code) ? $code : "#{$state}";
                     })
                     ->sortable(),
-                Tables\Columns\TextColumn::make('batch_code')->searchable()->sortable(),
+                Tables\Columns\TextColumn::make('batch_code')
+                    ->label('Load Number')
+                    ->searchable()
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('production_date')->date()->sortable(),
                 Tables\Columns\TextColumn::make('expiry_date')->date()->sortable(),
                 Tables\Columns\IconColumn::make('blocked_at')
