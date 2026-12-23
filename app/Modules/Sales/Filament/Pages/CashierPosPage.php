@@ -493,12 +493,12 @@ class CashierPosPage extends Page
                         $sub->where('name', 'like', $like)
                             ->orWhere('code', 'like', $like)
                             ->orWhere('phone', 'like', $like)
-                            ->orWhere('tin', 'like', $like);
+                            ->orWhere('license_no', 'like', $like);
                     });
                 })
                 ->orderBy('name')
                 ->limit(40)
-                ->get(['id', 'code', 'name', 'phone', 'tin', 'status', 'credit_limit'])
+                ->get(['id', 'code', 'name', 'phone', 'license_no', 'status', 'credit_limit'])
             : collect();
 
         $customerCheck = null;

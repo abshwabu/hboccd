@@ -248,7 +248,7 @@
                                     <input
                                         type="text"
                                         wire:model.live.debounce.250ms="customerSearch"
-                                        placeholder="Search customer name, code, phone, or TIN..."
+                                        placeholder="Search customer name, code, phone, or licence no..."
                                         class="hb-search-input"
                                     />
                                 </div>
@@ -289,7 +289,7 @@
                                                 <div class="hb-num" style="font-size: 0.75rem; color: var(--hb-ink-muted);">
                                                     {{ $cust->code }}
                                                     @if ($cust->phone) · {{ $cust->phone }} @endif
-                                                    @if ($cust->tin) · TIN {{ $cust->tin }} @endif
+                                                    @if ($cust->license_no) · Lic {{ $cust->license_no }} @endif
                                                 </div>
                                             </div>
                                             <div style="text-align: right;">

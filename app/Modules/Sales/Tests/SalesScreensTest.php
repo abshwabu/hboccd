@@ -169,4 +169,9 @@ test('CashierPosPage enforces 3-step product -> customer -> payment workflow', f
     $pos->goToStep(3);
     expect($pos->step)->toBe(3);
     expect($pos->amountPaid)->not->toBe('');
+
+    // Verify view data queries (products, customers with license_no, invoices, bank accounts) execute cleanly
+    $reflection = new ReflectionMethod($pos, 'getViewData');
+    $viewData = $reflection->invoke($pos);
+    expect($viewData)->toHaveKeys(['products', 'customers', 'invoices', 'cartItems', 'cartTotals']);
 });
