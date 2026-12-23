@@ -76,6 +76,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->globalSearch(false)
             ->databaseNotifications()
+            ->databaseNotificationsPolling('15s')
             ->sidebarCollapsibleOnDesktop()
             ->navigationGroups(array_map(
                 static fn (string $label): NavigationGroup => NavigationGroup::make($label),
@@ -84,6 +85,10 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 static fn (): View => view('filament.partials.dashboard-styles'),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                static fn (): View => view('filament.partials.reverb-echo'),
             )
             ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,

@@ -20,7 +20,9 @@
     },
     "dependencies": {
         "dexie": "^4.4.7",
+        "laravel-echo": "^2.6.5",
         "pinia": "^4.1.0",
+        "pusher-js": "^8.6.0",
         "vue": "^3.5.47",
         "vue-router": "^5.7.1"
     }

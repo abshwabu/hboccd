@@ -7,6 +7,8 @@ use Filament\Notifications\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class WorkflowNotificationService
 {
@@ -69,6 +71,15 @@ class WorkflowNotificationService
         }
 
         $notification->sendToDatabase($recipients);
+
+        // Broadcast in real time over Laravel Reverb when broadcasting is enabled
+        if (config('broadcasting.default') === 'reverb') {
+            try {
+                $notification->broadcast($recipients);
+            } catch (Throwable $e) {
+                Log::warning('Reverb broadcast notification skipped: '.$e->getMessage());
+            }
+        }
 
         return $recipients->count();
     }
