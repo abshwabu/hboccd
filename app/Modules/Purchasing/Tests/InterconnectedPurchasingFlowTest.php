@@ -12,10 +12,12 @@ use App\Modules\Purchasing\Contracts\ReplenishmentSuggesterContract;
 use App\Modules\Purchasing\Contracts\SupplierInvoiceServiceContract;
 use App\Modules\Purchasing\Contracts\SupplierPaymentServiceContract;
 use App\Modules\Purchasing\Filament\Resources\SupplierInvoiceResource;
+use App\Modules\Purchasing\Filament\Resources\SupplierInvoiceResource\Pages\CreateSupplierInvoice;
 use App\Modules\Purchasing\Filament\Resources\SupplierPaymentResource;
 use App\Modules\Purchasing\Models\SupplierPayment;
 use App\Modules\Receiving\Contracts\GateLogServiceContract;
 use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
 
 beforeEach(function (): void {
     $this->seed([
@@ -119,6 +121,15 @@ it('interconnects PO, Gate Log, offloading batches, Supplier Invoice, and Suppli
         ->and($invoicePrefill['lines'])->toHaveCount(1)
         ->and($invoicePrefill['lines'][0]['product_id'])->toBe($cokeId)
         ->and($invoicePrefill['lines'][0]['qty_cases'])->toBe(50);
+
+    // 4b. Verify actual Filament Livewire CreateSupplierInvoice form populates the Repeater lines from gate_log_id
+    $this->actingAs($finance);
+    $livewire = Livewire::withQueryParams(['gate_log_id' => $gateLog->id])
+        ->test(CreateSupplierInvoice::class);
+    $formLines = array_values((array) $livewire->get('data.lines'));
+    expect($formLines)->toHaveCount(1)
+        ->and((int) $formLines[0]['product_id'])->toBe($cokeId)
+        ->and((int) $formLines[0]['qty_cases'])->toBe(50);
 
     // 5. Finance registers Supplier Invoice (without PO 3-way block for this test) and GM approves it
     $invoiceService = app(SupplierInvoiceServiceContract::class);

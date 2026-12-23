@@ -23,7 +23,14 @@ class CreateSupplierInvoice extends CreateRecord
 
         if ($poId !== null || $gateLogId !== null) {
             $prefill = SupplierInvoiceResource::prefillDataFromSource($poId, $gateLogId);
+            $lines = is_array($prefill['lines'] ?? null) ? $prefill['lines'] : [];
+            unset($prefill['lines']);
+
             $this->form->fill($prefill);
+
+            if ($lines !== []) {
+                $this->data['lines'] = SupplierInvoiceResource::keyLinesForRepeater($lines);
+            }
         }
     }
 

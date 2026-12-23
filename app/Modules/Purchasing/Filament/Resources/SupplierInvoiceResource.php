@@ -18,6 +18,7 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class SupplierInvoiceResource extends Resource
 {
@@ -54,36 +55,78 @@ class SupplierInvoiceResource extends Resource
             $data['load_number'] = trim($gateLog->load_number);
         }
 
-        if ($poId === null || $poId <= 0) {
-            return $data;
+        $po = $poId !== null && $poId > 0
+            ? DB::table('purchase_orders')
+                ->where('id', $poId)
+                ->first(['id', 'supplier_id', 'load_number', 'fiscal_invoice_no'])
+            : null;
+
+        if ($po !== null) {
+            $data['po_id'] = (int) $po->id;
+            $data['supplier_id'] = (int) $po->supplier_id;
+
+            if (! isset($data['load_number']) && is_string($po->load_number) && trim($po->load_number) !== '') {
+                $data['load_number'] = trim($po->load_number);
+            }
+
+            if (is_string($po->fiscal_invoice_no) && trim($po->fiscal_invoice_no) !== '') {
+                $data['supplier_invoice_no'] = trim($po->fiscal_invoice_no);
+            }
         }
 
-        $po = DB::table('purchase_orders')
-            ->where('id', $poId)
-            ->first(['id', 'supplier_id', 'load_number', 'fiscal_invoice_no']);
+        // Price lookup map from PO lines (when available)
+        $poUnitPrices = $po !== null
+            ? DB::table('purchase_order_lines')
+                ->where('purchase_order_id', (int) $po->id)
+                ->pluck('unit_price', 'product_id')
+                ->all()
+            : [];
 
-        if ($po === null) {
-            return $data;
+        $lines = [];
+
+        // 1. Prefer GRN lines linked to the Gate Log (if offloading/counting has occurred)
+        if ($gateLog !== null) {
+            $grn = DB::table('goods_receipts')
+                ->where('gate_log_id', (int) $gateLog->id)
+                ->orderByDesc('id')
+                ->first(['id', 'supplier_id']);
+
+            if ($grn !== null) {
+                if (! isset($data['supplier_id']) && is_numeric($grn->supplier_id)) {
+                    $data['supplier_id'] = (int) $grn->supplier_id;
+                }
+
+                $grnLines = DB::table('goods_receipt_lines')
+                    ->where('goods_receipt_id', (int) $grn->id)
+                    ->orderBy('id')
+                    ->get(['product_id', 'accepted_qty', 'counted_qty', 'ordered_qty']);
+
+                foreach ($grnLines as $line) {
+                    $qty = (int) ($line->accepted_qty ?: ($line->counted_qty ?: $line->ordered_qty));
+                    if ($qty <= 0) {
+                        continue;
+                    }
+                    $unitPrice = BigDecimal::of((string) ($poUnitPrices[$line->product_id] ?? '0'));
+                    $lineTotal = $unitPrice->isPositive()
+                        ? (string) Rounding::money($unitPrice->multipliedBy($qty))
+                        : null;
+
+                    $lines[] = [
+                        'product_id' => (int) $line->product_id,
+                        'qty_cases' => $qty,
+                        'bottler_line_total' => $lineTotal,
+                    ];
+                }
+            }
         }
 
-        $data['po_id'] = (int) $po->id;
-        $data['supplier_id'] = (int) $po->supplier_id;
+        // 2. Fall back to Purchase Order lines when no GRN lines exist yet
+        if ($lines === [] && $po !== null) {
+            $poLines = DB::table('purchase_order_lines')
+                ->where('purchase_order_id', (int) $po->id)
+                ->orderBy('id')
+                ->get(['product_id', 'qty_cases', 'unit_price']);
 
-        if (! isset($data['load_number']) && is_string($po->load_number) && trim($po->load_number) !== '') {
-            $data['load_number'] = trim($po->load_number);
-        }
-
-        if (is_string($po->fiscal_invoice_no) && trim($po->fiscal_invoice_no) !== '') {
-            $data['supplier_invoice_no'] = trim($po->fiscal_invoice_no);
-        }
-
-        $poLines = DB::table('purchase_order_lines')
-            ->where('purchase_order_id', (int) $po->id)
-            ->orderBy('id')
-            ->get(['product_id', 'qty_cases', 'unit_price']);
-
-        if ($poLines->isNotEmpty()) {
-            $lines = [];
             foreach ($poLines as $line) {
                 $qty = max(1, (int) $line->qty_cases);
                 $unitPrice = BigDecimal::of((string) ($line->unit_price ?? '0'));
@@ -97,10 +140,29 @@ class SupplierInvoiceResource extends Resource
                     'bottler_line_total' => $lineTotal,
                 ];
             }
+        }
+
+        if ($lines !== []) {
             $data['lines'] = $lines;
         }
 
         return $data;
+    }
+
+    /**
+     * Convert a list of line arrays into Filament Repeater UUID-keyed state.
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return array<string, array<string, mixed>>
+     */
+    public static function keyLinesForRepeater(array $lines): array
+    {
+        $keyed = [];
+        foreach ($lines as $line) {
+            $keyed[(string) Str::uuid()] = $line;
+        }
+
+        return $keyed;
     }
 
     public static function form(Form $form): Form
@@ -129,8 +191,8 @@ class SupplierInvoiceResource extends Resource
                             if (isset($prefill['supplier_invoice_no'])) {
                                 $set('supplier_invoice_no', $prefill['supplier_invoice_no']);
                             }
-                            if (isset($prefill['lines'])) {
-                                $set('lines', $prefill['lines']);
+                            if (isset($prefill['lines']) && is_array($prefill['lines'])) {
+                                $set('lines', self::keyLinesForRepeater($prefill['lines']));
                             }
                         })
                         ->nullable(),
