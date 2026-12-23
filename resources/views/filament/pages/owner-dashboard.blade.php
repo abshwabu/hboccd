@@ -62,6 +62,35 @@
             </div>
         </div>
 
+        {{-- Plain-English Guide for Non-Technical Managers --}}
+        <details class="hb-details">
+            <summary>
+                <span style="display: inline-flex; align-items: center; gap: 10px;">
+                    <span class="hb-icon-box hb-tone-blue" style="width: 28px; height: 28px; border-radius: 8px;">
+                        <x-filament::icon icon="heroicon-o-information-circle" />
+                    </span>
+                    <span>How to read this dashboard (Quick Guide)</span>
+                </span>
+                <span class="hb-pill hb-tone-slate">Guide</span>
+            </summary>
+            <div class="hb-details-body">
+                <div class="hb-glossary-grid">
+                    <div class="hb-glossary-item">
+                        <p class="hb-glossary-term">1. Pick Dates &amp; Scope Above</p>
+                        <p class="hb-glossary-def">Choose <strong>Consolidated</strong> to combine all branches, or <strong>Current Branch</strong> to focus on one depot. Numbers update automatically when you change dates.</p>
+                    </div>
+                    <div class="hb-glossary-item">
+                        <p class="hb-glossary-term">2. Check Cash, Stock &amp; Overdue Credit</p>
+                        <p class="hb-glossary-def"><strong>Cash Position</strong> is money in cashbooks + banks. <strong>Accounts Receivable</strong> shows unpaid customer credit — watch the red <strong>Overdue</strong> pill.</p>
+                    </div>
+                    <div class="hb-glossary-item">
+                        <p class="hb-glossary-term">3. Green = Good, Red = Needs Action</p>
+                        <p class="hb-glossary-def">In Sales, green (+ETB) means growth over the previous period. In KPI Scorecards, <strong>On Target</strong> meets your standard and <strong>Breach</strong> needs follow-up.</p>
+                    </div>
+                </div>
+            </div>
+        </details>
+
         {{-- 4 Executive Financial Hero Cards --}}
         <div class="hb-grid-4">
             {{-- Cash Position --}}

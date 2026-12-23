@@ -8,10 +8,27 @@ use App\Modules\Receiving\Contracts\GateLogServiceContract;
 use App\Modules\Receiving\Filament\Resources\GateLogResource;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class CreateGateLog extends CreateRecord
 {
     protected static string $resource = GateLogResource::class;
+
+    public function mount(): void
+    {
+        parent::mount();
+
+        $poId = request()->integer('po_id');
+        if ($poId > 0) {
+            $po = DB::table('purchase_orders')->where('id', $poId)->first(['id', 'load_number']);
+            if ($po !== null) {
+                $this->form->fill([
+                    'po_id' => (int) $po->id,
+                    'load_number' => is_string($po->load_number) ? $po->load_number : null,
+                ]);
+            }
+        }
+    }
 
     protected function handleRecordCreation(array $data): Model
     {

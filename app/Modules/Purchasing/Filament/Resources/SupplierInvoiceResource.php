@@ -7,13 +7,17 @@ use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Purchasing\Contracts\SupplierInvoiceServiceContract;
 use App\Modules\Purchasing\Filament\Resources\SupplierInvoiceResource\Pages;
 use App\Modules\Purchasing\Models\SupplierInvoice;
+use App\Support\Rounding;
+use Brick\Math\BigDecimal;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Set;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\DB;
 
 class SupplierInvoiceResource extends Resource
 {
@@ -25,35 +29,131 @@ class SupplierInvoiceResource extends Resource
 
     protected static ?int $navigationSort = 20;
 
+    /**
+     * Build pre-filled Supplier Invoice form data from a PO and/or Gate Log
+     * so Finance never has to re-type supplier, load number, or product lines.
+     *
+     * @return array<string, mixed>
+     */
+    public static function prefillDataFromSource(?int $poId, ?int $gateLogId = null): array
+    {
+        $gateLog = $gateLogId !== null && $gateLogId > 0
+            ? DB::table('gate_logs')->where('id', $gateLogId)->first(['id', 'po_id', 'load_number'])
+            : null;
+
+        if (($poId === null || $poId <= 0) && $gateLog !== null && is_numeric($gateLog->po_id)) {
+            $poId = (int) $gateLog->po_id;
+        }
+
+        $data = [
+            'invoice_date' => now()->toDateString(),
+            'payment_method' => 'bank',
+        ];
+
+        if ($gateLog !== null && is_string($gateLog->load_number) && trim($gateLog->load_number) !== '') {
+            $data['load_number'] = trim($gateLog->load_number);
+        }
+
+        if ($poId === null || $poId <= 0) {
+            return $data;
+        }
+
+        $po = DB::table('purchase_orders')
+            ->where('id', $poId)
+            ->first(['id', 'supplier_id', 'load_number', 'fiscal_invoice_no']);
+
+        if ($po === null) {
+            return $data;
+        }
+
+        $data['po_id'] = (int) $po->id;
+        $data['supplier_id'] = (int) $po->supplier_id;
+
+        if (! isset($data['load_number']) && is_string($po->load_number) && trim($po->load_number) !== '') {
+            $data['load_number'] = trim($po->load_number);
+        }
+
+        if (is_string($po->fiscal_invoice_no) && trim($po->fiscal_invoice_no) !== '') {
+            $data['supplier_invoice_no'] = trim($po->fiscal_invoice_no);
+        }
+
+        $poLines = DB::table('purchase_order_lines')
+            ->where('purchase_order_id', (int) $po->id)
+            ->orderBy('id')
+            ->get(['product_id', 'qty_cases', 'unit_price']);
+
+        if ($poLines->isNotEmpty()) {
+            $lines = [];
+            foreach ($poLines as $line) {
+                $qty = max(1, (int) $line->qty_cases);
+                $unitPrice = BigDecimal::of((string) ($line->unit_price ?? '0'));
+                $lineTotal = $unitPrice->isPositive()
+                    ? (string) Rounding::money($unitPrice->multipliedBy($qty))
+                    : null;
+
+                $lines[] = [
+                    'product_id' => (int) $line->product_id,
+                    'qty_cases' => $qty,
+                    'bottler_line_total' => $lineTotal,
+                ];
+            }
+            $data['lines'] = $lines;
+        }
+
+        return $data;
+    }
+
     public static function form(Form $form): Form
     {
         return $form->schema([
             Forms\Components\Section::make('Bottler Invoice Header')
+                ->description('Select a Purchase Order (or arrive from a Gate Log notification) to auto-fill Supplier, Load Number, and product lines. Only enter the Bottler Invoice No and any paper adjustments.')
                 ->schema([
-                    Forms\Components\TextInput::make('invoice_no')
-                        ->label('Internal Ref')
-                        ->disabled()
-                        ->dehydrated(false)
-                        ->placeholder('Auto-generated'),
-                    Forms\Components\Select::make('supplier_id')
-                        ->label('Supplier')
-                        ->options(fn (): array => PurchaseOrderResource::supplierOptions())
-                        ->required(),
                     Forms\Components\Select::make('po_id')
                         ->label('Purchase Order')
                         ->relationship('purchaseOrder', 'po_no')
                         ->searchable()
                         ->preload()
+                        ->live()
+                        ->afterStateUpdated(static function (?string $state, Set $set): void {
+                            if ($state === null || $state === '') {
+                                return;
+                            }
+                            $prefill = self::prefillDataFromSource((int) $state);
+                            if (isset($prefill['supplier_id'])) {
+                                $set('supplier_id', $prefill['supplier_id']);
+                            }
+                            if (isset($prefill['load_number'])) {
+                                $set('load_number', $prefill['load_number']);
+                            }
+                            if (isset($prefill['supplier_invoice_no'])) {
+                                $set('supplier_invoice_no', $prefill['supplier_invoice_no']);
+                            }
+                            if (isset($prefill['lines'])) {
+                                $set('lines', $prefill['lines']);
+                            }
+                        })
                         ->nullable(),
-                    Forms\Components\DatePicker::make('invoice_date')
-                        ->default(now()->toDateString())
+                    Forms\Components\Select::make('supplier_id')
+                        ->label('Supplier')
+                        ->options(fn (): array => PurchaseOrderResource::supplierOptions())
                         ->required(),
+                    Forms\Components\TextInput::make('invoice_no')
+                        ->label('Internal Ref')
+                        ->disabled()
+                        ->dehydrated(false)
+                        ->placeholder('Auto-generated'),
                     Forms\Components\TextInput::make('supplier_invoice_no')
                         ->label('Bottler Invoice No')
                         ->required()
                         ->maxLength(100),
+                    Forms\Components\DatePicker::make('invoice_date')
+                        ->default(now()->toDateString())
+                        ->required(),
+                    Forms\Components\TextInput::make('load_number')
+                        ->label('Load Number')
+                        ->maxLength(80),
                     Forms\Components\TextInput::make('delivery_note_no')->maxLength(100),
-                    Forms\Components\TextInput::make('load_number')->maxLength(80),
                     Forms\Components\TextInput::make('withholding_invoice_no')->maxLength(100),
                     Forms\Components\Select::make('payment_method')
                         ->options([
@@ -166,6 +266,12 @@ class SupplierInvoiceResource extends Resource
                             Notification::make()->title("Invoice {$record->supplier_invoice_no} approved")->success()->send();
                         }
                     }),
+                Tables\Actions\Action::make('create_payment')
+                    ->label('Create Payment')
+                    ->icon('heroicon-o-banknotes')
+                    ->color('primary')
+                    ->visible(static fn (SupplierInvoice $record): bool => $record->status === SupplierInvoice::STATUS_APPROVED)
+                    ->url(static fn (SupplierInvoice $record): string => url('/admin/supplier-payments/create').'?'.http_build_query(['supplier_invoice_id' => $record->id])),
                 Tables\Actions\EditAction::make(),
             ]);
     }

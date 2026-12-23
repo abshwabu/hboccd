@@ -58,8 +58,8 @@
                     <h4 class="font-semibold">Incidents ({{ count($summary['incidents']) }})</h4>
                     @forelse ($summary['incidents'] as $inc)
                         <div class="flex justify-between border-b py-1">
-                            <span>{{ $inc->date }} · {{ $inc->type }}</span>
-                            <span>ETB {{ $inc->cost }}</span>
+                            <span>{{ $inc->occurred_at?->toDateString() }} · {{ $inc->type }}</span>
+                            <span>ETB {{ $inc->estimated_loss }}</span>
                         </div>
                     @empty
                         <p class="text-gray-500">No incidents recorded.</p>

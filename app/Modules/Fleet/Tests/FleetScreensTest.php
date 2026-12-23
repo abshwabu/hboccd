@@ -7,6 +7,7 @@ use App\Modules\Core\Database\Seeders\RolesAndPermissionsSeeder;
 use App\Modules\Core\Models\Branch;
 use App\Modules\Fleet\Filament\Pages\FleetCostDashboardPage;
 use App\Modules\Fleet\Filament\Pages\FleetOperationsPage;
+use App\Modules\Fleet\Models\Incident;
 use App\Modules\Fleet\Models\Vehicle;
 use App\Modules\Fleet\Models\WorkOrder;
 use App\Modules\Receiving\Database\Seeders\ChecklistTemplateSeeder;
@@ -43,6 +44,16 @@ it('serves back-office fleet operations and cost dashboard pages and field PWA e
         'status' => Vehicle::STATUS_ACTIVE,
     ]);
 
+    Incident::withoutGlobalScopes()->create([
+        'branch_id' => $branch->id,
+        'vehicle_id' => $vehicle->id,
+        'type' => Incident::TYPE_BREAKDOWN,
+        'occurred_at' => now()->subDay(),
+        'location' => 'Shashemene Highway',
+        'description' => 'Flat tyre during delivery run.',
+        'estimated_loss' => '1500.00',
+    ]);
+
     app(BranchContextContract::class)->setBranch($branch->id);
     $this->actingAs($manager);
 
@@ -53,6 +64,8 @@ it('serves back-office fleet operations and cost dashboard pages and field PWA e
     $summary = $opsPage->getSummaryProperty();
     expect($summary['vehicles'])->toHaveCount(1);
     expect($summary['expiry_alerts'])->toHaveCount(1);
+    expect($summary['incidents'])->toHaveCount(1);
+    expect($summary['incidents'][0]->estimated_loss)->toBe('1500.00');
 
     $costPage = new FleetCostDashboardPage;
     $costPage->period = now()->format('Y-m');

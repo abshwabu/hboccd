@@ -232,6 +232,29 @@ class PurchaseOrderResource extends Resource
                             Notification::make()->title("PO {$record->po_no} approved")->success()->send();
                         }
                     }),
+                Tables\Actions\Action::make('record_gate_arrival')
+                    ->label('Record Gate Arrival')
+                    ->icon('heroicon-o-truck')
+                    ->color('info')
+                    ->visible(static fn (PurchaseOrder $record): bool => in_array($record->status, [
+                        PurchaseOrder::STATUS_APPROVED,
+                        PurchaseOrder::STATUS_SENT,
+                        PurchaseOrder::STATUS_CONFIRMED,
+                        PurchaseOrder::STATUS_PARTLY_RECEIVED,
+                    ], true))
+                    ->url(static fn (PurchaseOrder $record): string => url('/admin/gate-logs/create').'?'.http_build_query(['po_id' => $record->id])),
+                Tables\Actions\Action::make('create_supplier_invoice')
+                    ->label('Create Invoice')
+                    ->icon('heroicon-o-document-currency-dollar')
+                    ->color('primary')
+                    ->visible(static fn (PurchaseOrder $record): bool => in_array($record->status, [
+                        PurchaseOrder::STATUS_APPROVED,
+                        PurchaseOrder::STATUS_SENT,
+                        PurchaseOrder::STATUS_CONFIRMED,
+                        PurchaseOrder::STATUS_PARTLY_RECEIVED,
+                        PurchaseOrder::STATUS_RECEIVED,
+                    ], true))
+                    ->url(static fn (PurchaseOrder $record): string => url('/admin/supplier-invoices/create').'?'.http_build_query(['po_id' => $record->id])),
                 Tables\Actions\EditAction::make()
                     ->visible(static fn (PurchaseOrder $record): bool => $record->status === PurchaseOrder::STATUS_DRAFT),
             ]);

@@ -4,6 +4,7 @@ namespace App\Modules\Purchasing\Filament\Resources\SupplierInvoiceResource\Page
 
 use App\Modules\Core\Contracts\BranchContextContract;
 use App\Modules\Core\Contracts\DocumentNumberContract;
+use App\Modules\Core\Services\WorkflowNotificationService;
 use App\Modules\Purchasing\Contracts\SupplierInvoiceServiceContract;
 use App\Modules\Purchasing\Filament\Resources\SupplierInvoiceResource;
 use App\Modules\Purchasing\Models\SupplierInvoice;
@@ -12,6 +13,19 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateSupplierInvoice extends CreateRecord
 {
     protected static string $resource = SupplierInvoiceResource::class;
+
+    public function mount(): void
+    {
+        parent::mount();
+
+        $poId = request()->integer('po_id') ?: null;
+        $gateLogId = request()->integer('gate_log_id') ?: null;
+
+        if ($poId !== null || $gateLogId !== null) {
+            $prefill = SupplierInvoiceResource::prefillDataFromSource($poId, $gateLogId);
+            $this->form->fill($prefill);
+        }
+    }
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
@@ -26,7 +40,18 @@ class CreateSupplierInvoice extends CreateRecord
     protected function afterCreate(): void
     {
         if ($this->record instanceof SupplierInvoice) {
-            app(SupplierInvoiceServiceContract::class)->recompute($this->record);
+            $invoice = app(SupplierInvoiceServiceContract::class)->recompute($this->record);
+
+            app(WorkflowNotificationService::class)->notifyRoles(
+                branchId: $invoice->branch_id,
+                roleNames: WorkflowNotificationService::MANAGER_AND_ADMIN_ROLES,
+                title: "Supplier Invoice Ready for Approval: {$invoice->supplier_invoice_no}",
+                body: "Bottler invoice {$invoice->supplier_invoice_no} (Payable ETB {$invoice->total_i}) has been registered and is ready for review & approval.",
+                actionLabel: 'Review Supplier Invoices',
+                actionUrl: url('/admin/supplier-invoices'),
+                excludeUserId: auth()->id() !== null ? (int) auth()->id() : null,
+                color: 'warning',
+            );
         }
     }
 }

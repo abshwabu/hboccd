@@ -167,7 +167,20 @@ class GrnPostingService implements GrnPostingServiceContract
     {
         $batchCode = $line->batch_code !== null && trim($line->batch_code) !== ''
             ? trim($line->batch_code)
-            : sprintf('%s-L%d', $grn->grn_no, $line->id);
+            : null;
+
+        if ($batchCode === null && is_string($grn->gateLog?->load_number) && trim($grn->gateLog->load_number) !== '') {
+            $batchCode = trim($grn->gateLog->load_number);
+        }
+
+        if ($batchCode === null && $grn->po_id !== null) {
+            $poLoad = DB::table('purchase_orders')->where('id', $grn->po_id)->value('load_number');
+            if (is_string($poLoad) && trim($poLoad) !== '') {
+                $batchCode = trim($poLoad);
+            }
+        }
+
+        $batchCode ??= sprintf('%s-L%d', $grn->grn_no, $line->id);
 
         $existingId = DB::table('batches')
             ->where('product_id', $line->product_id)

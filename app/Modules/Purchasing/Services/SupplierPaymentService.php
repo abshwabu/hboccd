@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\SeparationOfDutiesContract;
 use App\Modules\Core\Contracts\SodActions;
+use App\Modules\Core\Services\WorkflowNotificationService;
 use App\Modules\Purchasing\Contracts\SupplierPaymentServiceContract;
 use App\Modules\Purchasing\Events\SupplierPaymentPaid;
 use App\Modules\Purchasing\Models\CreditNote;
@@ -107,6 +108,17 @@ class SupplierPaymentService implements SupplierPaymentServiceContract
             $this->sod->assertAndRecord($creator, SodActions::SUPPLIER_INVOICE_PAY, $poChainKey, $payment);
             $this->sod->assertAndRecord($creator, SodActions::PAYMENT_CREATE, "supplier_payment:{$payment->id}", $payment);
 
+            app(WorkflowNotificationService::class)->notifyRoles(
+                branchId: $payment->branch_id,
+                roleNames: WorkflowNotificationService::MANAGER_AND_ADMIN_ROLES,
+                title: "Supplier Payment Awaiting Approval: {$payment->payment_no}",
+                body: "Payment {$payment->payment_no} for Invoice {$invoice->supplier_invoice_no} (ETB {$payment->amount_paid}) was created and needs Manager/Admin approval.",
+                actionLabel: 'Review & Approve Payment',
+                actionUrl: url('/admin/supplier-payments'),
+                excludeUserId: $creator->id,
+                color: 'warning',
+            );
+
             return $payment;
         });
     }
@@ -131,7 +143,20 @@ class SupplierPaymentService implements SupplierPaymentServiceContract
             'approved_at' => CarbonImmutable::now('Africa/Addis_Ababa'),
         ])->save();
 
-        return $payment->refresh();
+        $approved = $payment->refresh();
+
+        app(WorkflowNotificationService::class)->notifyRoles(
+            branchId: $approved->branch_id,
+            roleNames: WorkflowNotificationService::FINANCE_AND_ADMIN_ROLES,
+            title: "Payment Approved — Ready to Mark Paid: {$approved->payment_no}",
+            body: "Supplier Payment {$approved->payment_no} (ETB {$approved->amount_paid}) has been approved and is ready to be marked paid.",
+            actionLabel: 'Open Supplier Payments',
+            actionUrl: url('/admin/supplier-payments'),
+            excludeUserId: $approver->id,
+            color: 'success',
+        );
+
+        return $approved;
     }
 
     public function markPaid(SupplierPayment $payment, User $user): SupplierPayment

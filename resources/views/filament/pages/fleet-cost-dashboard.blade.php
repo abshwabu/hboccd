@@ -30,6 +30,23 @@
             </div>
         </div>
 
+        {{-- Plain-English Fleet Guide --}}
+        <div class="hb-guide-banner">
+            <div class="hb-guide-banner-left">
+                <x-filament::icon icon="heroicon-o-information-circle" />
+                <div>
+                    <p class="hb-guide-title">How to read Fleet Costs</p>
+                    <p class="hb-guide-text">
+                        <strong>Cost / Case</strong> shows how much fuel and vehicle upkeep it costs to deliver one case of drinks (lower is better).
+                        <strong>L/100km</strong> tracks fuel efficiency — green (&le; 18) is efficient, amber (19–28) is moderate, and red (&gt; 28) may mean the vehicle needs a check-up.
+                    </p>
+                </div>
+            </div>
+            <a href="{{ url('/admin/fleet-operations') }}" class="hb-pill hb-tone-blue" style="text-decoration: none; padding: 7px 12px;">
+                Open Fleet Operations &rarr;
+            </a>
+        </div>
+
         {{-- Channel Economics (Depot vs Van vs Delivery) --}}
         <section>
             <div class="hb-section-head">

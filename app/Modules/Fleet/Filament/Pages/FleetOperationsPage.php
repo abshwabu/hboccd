@@ -48,7 +48,7 @@ class FleetOperationsPage extends Page
         $vehiclesQuery = Vehicle::withoutGlobalScopes()->orderBy('plate');
         $fuelQuery = FuelLog::withoutGlobalScopes()->orderByDesc('date')->limit(20);
         $workOrdersQuery = WorkOrder::withoutGlobalScopes()->orderByDesc('id')->limit(20);
-        $incidentsQuery = Incident::withoutGlobalScopes()->orderByDesc('date')->limit(20);
+        $incidentsQuery = Incident::withoutGlobalScopes()->orderByDesc('occurred_at')->limit(20);
 
         if ($branchId !== null) {
             $vehiclesQuery->where('branch_id', $branchId);

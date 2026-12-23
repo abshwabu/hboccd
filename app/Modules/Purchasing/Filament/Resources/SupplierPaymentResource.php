@@ -6,9 +6,11 @@ use App\Models\User;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Purchasing\Contracts\SupplierPaymentServiceContract;
 use App\Modules\Purchasing\Filament\Resources\SupplierPaymentResource\Pages;
+use App\Modules\Purchasing\Models\SupplierInvoice;
 use App\Modules\Purchasing\Models\SupplierPayment;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Set;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
@@ -29,6 +31,59 @@ class SupplierPaymentResource extends Resource
     /**
      * @return array<int, string>
      */
+    public static function approvedInvoiceOptions(): array
+    {
+        /** @var array<int, string> $options */
+        $options = DB::table('supplier_invoices')
+            ->leftJoin('suppliers', 'suppliers.id', '=', 'supplier_invoices.supplier_id')
+            ->where('supplier_invoices.status', SupplierInvoice::STATUS_APPROVED)
+            ->orderByDesc('supplier_invoices.id')
+            ->get([
+                'supplier_invoices.id',
+                'supplier_invoices.supplier_invoice_no',
+                'supplier_invoices.total_i',
+                'suppliers.name as supplier_name',
+            ])
+            ->mapWithKeys(static fn (object $row): array => [
+                (int) $row->id => "{$row->supplier_invoice_no} — {$row->supplier_name} (Payable ETB {$row->total_i})",
+            ])
+            ->all();
+
+        return $options;
+    }
+
+    /**
+     * Pre-fill payment amounts and method from an approved Supplier Invoice.
+     *
+     * @return array<string, mixed>
+     */
+    public static function prefillDataFromInvoice(int $invoiceId): array
+    {
+        $invoice = DB::table('supplier_invoices')
+            ->where('id', $invoiceId)
+            ->first(['id', 'payment_method', 'total_i', 'total_h']);
+
+        if ($invoice === null) {
+            return [];
+        }
+
+        $method = match ((string) $invoice->payment_method) {
+            'cheque' => SupplierPayment::METHOD_CHEQUE,
+            'cash' => SupplierPayment::METHOD_CASH,
+            default => SupplierPayment::METHOD_BANK,
+        };
+
+        return [
+            'supplier_invoice_id' => (int) $invoice->id,
+            'method' => $method,
+            'amount_paid' => (string) $invoice->total_i,
+            'withholding_amount' => (string) $invoice->total_h,
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
     public static function bankAccountOptions(): array
     {
         /** @var array<int, string> $options */
@@ -45,42 +100,62 @@ class SupplierPaymentResource extends Resource
     public static function form(Form $form): Form
     {
         return $form->schema([
-            Forms\Components\TextInput::make('payment_no')->disabled()->dehydrated(false)->placeholder('Auto-generated'),
-            Forms\Components\Select::make('supplier_invoice_id')
-                ->label('Approved Supplier Invoice')
-                ->relationship('invoice', 'supplier_invoice_no')
-                ->searchable()
-                ->preload()
-                ->required(),
-            Forms\Components\Select::make('method')
-                ->options([
-                    SupplierPayment::METHOD_BANK => 'Bank Transfer',
-                    SupplierPayment::METHOD_CHEQUE => 'Cheque',
-                    SupplierPayment::METHOD_CASH => 'Cash',
-                ])
-                ->default(SupplierPayment::METHOD_BANK)
-                ->required(),
-            Forms\Components\Select::make('bank_account_id')
-                ->label('Bank Account')
-                ->options(fn (): array => self::bankAccountOptions())
-                ->searchable()
-                ->nullable(),
-            Forms\Components\TextInput::make('transaction_ref')
-                ->label('Bank Tx / Cheque Ref')
-                ->maxLength(120),
-            Forms\Components\FileUpload::make('receipt_photo')
-                ->label('Receipt Picture')
-                ->disk('local')
-                ->directory('supplier-payments/receipts')
-                ->visibility('private')
-                ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
-                ->maxSize(5120)
-                ->imagePreviewHeight('150')
-                ->columnSpanFull(),
-            Forms\Components\TextInput::make('amount_paid')->label('Payable (G - H)')->disabled()->dehydrated(false),
-            Forms\Components\TextInput::make('withholding_amount')->label('WHT (H)')->disabled()->dehydrated(false),
-            Forms\Components\Textarea::make('notes')->rows(2)->columnSpanFull(),
-        ])->columns(2);
+            Forms\Components\Section::make('Payment Details')
+                ->description('Pick an approved Bottler Invoice — Payable (G - H) and 3% WHT fill automatically. Only enter Bank Account, Tx/Cheque Ref, and attach the Receipt Picture.')
+                ->schema([
+                    Forms\Components\Select::make('supplier_invoice_id')
+                        ->label('Approved Supplier Invoice')
+                        ->options(fn (): array => self::approvedInvoiceOptions())
+                        ->searchable()
+                        ->live()
+                        ->afterStateUpdated(static function (?string $state, Set $set): void {
+                            if ($state === null || $state === '') {
+                                return;
+                            }
+                            $prefill = self::prefillDataFromInvoice((int) $state);
+                            if (isset($prefill['method'])) {
+                                $set('method', $prefill['method']);
+                            }
+                            if (isset($prefill['amount_paid'])) {
+                                $set('amount_paid', $prefill['amount_paid']);
+                            }
+                            if (isset($prefill['withholding_amount'])) {
+                                $set('withholding_amount', $prefill['withholding_amount']);
+                            }
+                        })
+                        ->required()
+                        ->columnSpanFull(),
+                    Forms\Components\TextInput::make('payment_no')->disabled()->dehydrated(false)->placeholder('Auto-generated'),
+                    Forms\Components\Select::make('method')
+                        ->options([
+                            SupplierPayment::METHOD_BANK => 'Bank Transfer',
+                            SupplierPayment::METHOD_CHEQUE => 'Cheque',
+                            SupplierPayment::METHOD_CASH => 'Cash',
+                        ])
+                        ->default(SupplierPayment::METHOD_BANK)
+                        ->required(),
+                    Forms\Components\Select::make('bank_account_id')
+                        ->label('Bank Account')
+                        ->options(fn (): array => self::bankAccountOptions())
+                        ->searchable()
+                        ->nullable(),
+                    Forms\Components\TextInput::make('transaction_ref')
+                        ->label('Bank Tx / Cheque Ref')
+                        ->maxLength(120),
+                    Forms\Components\TextInput::make('amount_paid')->label('Payable (G - H)')->disabled()->dehydrated(false),
+                    Forms\Components\TextInput::make('withholding_amount')->label('WHT (H)')->disabled()->dehydrated(false),
+                    Forms\Components\FileUpload::make('receipt_photo')
+                        ->label('Receipt Picture')
+                        ->disk('local')
+                        ->directory('supplier-payments/receipts')
+                        ->visibility('private')
+                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+                        ->maxSize(5120)
+                        ->imagePreviewHeight('150')
+                        ->columnSpanFull(),
+                    Forms\Components\Textarea::make('notes')->rows(2)->columnSpanFull(),
+                ])->columns(2),
+        ]);
     }
 
     public static function table(Table $table): Table

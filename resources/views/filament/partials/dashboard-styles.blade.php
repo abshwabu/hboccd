@@ -693,4 +693,313 @@
         color: var(--hb-ink-muted);
         font-size: 0.8125rem;
     }
+
+    /* Non-Technical Guidance: Search Bar, Workflow Stepper, Callouts & Help Drawers */
+    .hb-search-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 18px;
+        border-radius: 14px;
+        background: var(--hb-surface);
+        border: 1px solid var(--hb-border);
+        box-shadow: var(--hb-shadow-sm);
+    }
+    .hb-search-input-wrap {
+        position: relative;
+        flex: 1 1 260px;
+        display: flex;
+        align-items: center;
+    }
+    .hb-search-icon {
+        position: absolute;
+        left: 12px;
+        width: 18px;
+        height: 18px;
+        color: var(--hb-ink-muted);
+        pointer-events: none;
+    }
+    .hb-search-input {
+        width: 100%;
+        height: 40px;
+        padding: 0 36px 0 38px;
+        border-radius: 10px;
+        border: 1px solid var(--hb-border-strong);
+        background: var(--hb-surface-subtle);
+        color: var(--hb-ink);
+        font-size: 0.875rem;
+        transition: border-color 0.2s var(--hb-ease), background-color 0.2s var(--hb-ease);
+    }
+    .hb-search-input:focus {
+        outline: none;
+        border-color: var(--hb-crimson);
+        background: var(--hb-surface);
+    }
+    .hb-search-clear {
+        position: absolute;
+        right: 10px;
+        border: none;
+        background: transparent;
+        color: var(--hb-ink-muted);
+        cursor: pointer;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 4px 6px;
+        border-radius: 6px;
+    }
+    .hb-search-clear:hover {
+        color: var(--hb-ink);
+        background: var(--hb-border);
+    }
+    .hb-chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+    }
+    .hb-chip {
+        padding: 6px 12px;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        border: 1px solid var(--hb-border);
+        background: var(--hb-surface-subtle);
+        color: var(--hb-ink-secondary);
+        cursor: pointer;
+        transition: all 0.15s var(--hb-ease);
+    }
+    .hb-chip:hover {
+        border-color: var(--hb-crimson);
+        color: var(--hb-crimson-text);
+    }
+    .hb-chip.is-active {
+        background: var(--hb-crimson);
+        border-color: var(--hb-crimson);
+        color: #ffffff;
+    }
+    .dark .hb-chip.is-active {
+        background: #b91c1c;
+        border-color: #b91c1c;
+        color: #ffffff;
+    }
+
+    /* Guided Step-by-Step Workflow Tabs */
+    .hb-workflow-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 14px 20px;
+        background: var(--hb-surface-subtle);
+        border-bottom: 1px solid var(--hb-border);
+    }
+    .hb-workflow-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 10px;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        border: 1px solid var(--hb-border);
+        background: var(--hb-surface);
+        color: var(--hb-ink-secondary);
+        cursor: pointer;
+        transition: all 0.2s var(--hb-ease);
+    }
+    .hb-workflow-tab svg {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+    }
+    .hb-workflow-tab:hover {
+        border-color: var(--hb-crimson);
+        color: var(--hb-ink);
+    }
+    .hb-workflow-tab.is-active {
+        background: var(--hb-crimson-soft);
+        border-color: var(--hb-crimson);
+        color: var(--hb-crimson-text);
+    }
+    .hb-steps-grid {
+        display: grid;
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+        gap: 12px;
+    }
+    @media (min-width: 640px) {
+        .hb-steps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+        .hb-steps-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .hb-step-card {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 16px;
+        border-radius: 12px;
+        background: var(--hb-surface-subtle);
+        border: 1px solid var(--hb-border);
+        text-decoration: none;
+        transition: border-color 0.2s var(--hb-ease), transform 0.2s var(--hb-ease), background-color 0.2s var(--hb-ease);
+    }
+    .hb-step-card:hover {
+        border-color: var(--hb-crimson);
+        background: var(--hb-surface);
+        transform: translateY(-2px);
+    }
+    .hb-step-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .hb-step-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 9999px;
+        background: var(--hb-crimson);
+        color: #ffffff;
+        font-size: 0.75rem;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+    .dark .hb-step-num {
+        background: #b91c1c;
+    }
+    .hb-step-title {
+        margin: 0;
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: var(--hb-ink);
+    }
+    .hb-step-desc {
+        margin: 0;
+        font-size: 0.78125rem;
+        line-height: 1.45;
+        color: var(--hb-ink-muted);
+    }
+    .hb-step-cta {
+        margin-top: auto;
+        padding-top: 6px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--hb-crimson-text);
+    }
+
+    /* Friendly Guidance / Notice Callout */
+    .hb-guide-banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 18px;
+        border-radius: 14px;
+        background: var(--hb-blue-bg);
+        border: 1px solid var(--hb-blue-border);
+        color: var(--hb-ink);
+        font-size: 0.8125rem;
+        line-height: 1.5;
+    }
+    .hb-guide-banner.is-amber {
+        background: var(--hb-amber-bg);
+        border-color: var(--hb-amber-border);
+    }
+    .hb-guide-banner-left {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        flex: 1 1 300px;
+    }
+    .hb-guide-banner-left svg {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+    .hb-guide-title {
+        font-weight: 700;
+        color: var(--hb-ink);
+        margin: 0 0 2px;
+    }
+    .hb-guide-text {
+        margin: 0;
+        color: var(--hb-ink-secondary);
+    }
+
+    /* Collapsible Plain-English Help / Glossary */
+    .hb-details {
+        border-radius: 14px;
+        background: var(--hb-surface);
+        border: 1px solid var(--hb-border);
+        overflow: hidden;
+    }
+    .hb-details summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 18px;
+        cursor: pointer;
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: var(--hb-ink);
+        user-select: none;
+    }
+    .hb-details summary::-webkit-details-marker {
+        display: none;
+    }
+    .hb-details summary:hover {
+        background: var(--hb-surface-hover);
+    }
+    .hb-details-body {
+        padding: 0 18px 18px;
+        border-top: 1px solid var(--hb-border);
+    }
+    .hb-glossary-grid {
+        display: grid;
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+        gap: 12px;
+        padding-top: 14px;
+    }
+    @media (min-width: 640px) {
+        .hb-glossary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+        .hb-glossary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .hb-glossary-item {
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: var(--hb-surface-subtle);
+        border: 1px solid var(--hb-border);
+    }
+    .hb-glossary-term {
+        font-size: 0.8125rem;
+        font-weight: 700;
+        color: var(--hb-ink);
+        margin: 0 0 4px;
+    }
+    .hb-glossary-def {
+        font-size: 0.78125rem;
+        line-height: 1.45;
+        color: var(--hb-ink-muted);
+        margin: 0;
+    }
+    .hb-card-when {
+        font-size: 0.75rem;
+        color: var(--hb-ink-muted);
+        padding-top: 8px;
+        border-top: 1px dashed var(--hb-border);
+        margin-top: auto;
+    }
+    .hb-card-when strong {
+        color: var(--hb-ink-secondary);
+        font-weight: 600;
+    }
 </style>

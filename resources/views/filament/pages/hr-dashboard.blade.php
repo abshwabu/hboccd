@@ -7,6 +7,26 @@
     @endphp
 
     <div class="hb-page">
+        {{-- Plain-English Guidance Strip --}}
+        <div class="hb-guide-banner {{ ($expiringCount > 0 || $pendingLeave > 0) ? 'is-amber' : '' }}">
+            <div class="hb-guide-banner-left">
+                <x-filament::icon icon="heroicon-o-information-circle" />
+                <div>
+                    <p class="hb-guide-title">Daily HR Checklist</p>
+                    <p class="hb-guide-text">
+                        @if ($expiringCount > 0 || $pendingLeave > 0)
+                            You have <strong>{{ $expiringCount }}</strong> driver/operator licence(s) expiring within 30 days and <strong>{{ $pendingLeave }}</strong> leave request(s) waiting for approval.
+                        @else
+                            Everything looks up to date — no licences expiring in the next 30 days and no pending leave requests.
+                        @endif
+                    </p>
+                </div>
+            </div>
+            <a href="{{ url('/admin') }}" class="hb-pill hb-tone-slate" style="text-decoration: none; padding: 7px 12px;">
+                &larr; Back to Main Dashboard
+            </a>
+        </div>
+
         {{-- Top KPI Cards --}}
         <div class="hb-grid-3">
             {{-- Headcount by Branch --}}

@@ -8,6 +8,7 @@ use App\Modules\Catalog\DTOs\SupplierInvoiceLineInput;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\DocumentNumberContract;
 use App\Modules\Core\Contracts\SettingsContract;
+use App\Modules\Core\Services\WorkflowNotificationService;
 use App\Modules\Purchasing\Contracts\SupplierInvoiceServiceContract;
 use App\Modules\Purchasing\Contracts\ThreeWayMatcherContract;
 use App\Modules\Purchasing\Events\SupplierInvoiceRegistered;
@@ -235,7 +236,20 @@ class SupplierInvoiceService implements SupplierInvoiceServiceContract
             'approved_at' => CarbonImmutable::now('Africa/Addis_Ababa'),
         ])->save();
 
-        return $invoice->refresh();
+        $approved = $invoice->refresh();
+
+        app(WorkflowNotificationService::class)->notifyRoles(
+            branchId: $approved->branch_id,
+            roleNames: WorkflowNotificationService::FINANCE_AND_ADMIN_ROLES,
+            title: "Invoice Approved — Ready to Pay: {$approved->supplier_invoice_no}",
+            body: "Bottler invoice {$approved->supplier_invoice_no} (Net Payable ETB {$approved->total_i}, WHT ETB {$approved->total_h}) is approved. Continue to create the Supplier Payment.",
+            actionLabel: 'Create Supplier Payment',
+            actionUrl: url('/admin/supplier-payments/create').'?'.http_build_query(['supplier_invoice_id' => $approved->id]),
+            excludeUserId: null,
+            color: 'success',
+        );
+
+        return $approved;
     }
 
     private function resolvePriceTolerance(int $branchId): BigDecimal
