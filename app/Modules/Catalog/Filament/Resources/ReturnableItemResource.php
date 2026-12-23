@@ -5,8 +5,11 @@ namespace App\Modules\Catalog\Filament\Resources;
 use App\Modules\Catalog\Filament\Resources\ReturnableItemResource\Pages;
 use App\Modules\Catalog\Models\ReturnableDeposit;
 use App\Modules\Catalog\Models\ReturnableItem;
+use App\Support\CodeGenerator;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -24,8 +27,22 @@ class ReturnableItemResource extends Resource
     public static function form(Form $form): Form
     {
         return $form->schema([
-            Forms\Components\TextInput::make('code')->required()->maxLength(64)->unique(ignoreRecord: true),
-            Forms\Components\TextInput::make('name')->required()->maxLength(160),
+            Forms\Components\TextInput::make('name')
+                ->required()
+                ->maxLength(160)
+                ->live(onBlur: true)
+                ->afterStateUpdated(static function (?string $state, Get $get, Set $set): void {
+                    if (blank($state) || filled($get('code'))) {
+                        return;
+                    }
+
+                    $set('code', CodeGenerator::fromName($state, 64, 'returnable_items'));
+                }),
+            Forms\Components\TextInput::make('code')
+                ->required()
+                ->maxLength(64)
+                ->unique(ignoreRecord: true)
+                ->helperText('Auto-generated from name. You can still edit it.'),
             Forms\Components\Select::make('type')
                 ->required()
                 ->options([

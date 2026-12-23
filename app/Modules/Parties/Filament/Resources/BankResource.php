@@ -5,8 +5,11 @@ namespace App\Modules\Parties\Filament\Resources;
 use App\Modules\Parties\Filament\Resources\BankResource\Pages;
 use App\Modules\Parties\Models\Bank;
 use App\Modules\Parties\Models\BankAccount;
+use App\Support\CodeGenerator;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -27,14 +30,23 @@ class BankResource extends Resource
         return $form->schema([
             Forms\Components\Section::make('Bank Details')
                 ->schema([
-                    Forms\Components\TextInput::make('code')
-                        ->required()
-                        ->maxLength(40)
-                        ->unique(ignoreRecord: true),
                     Forms\Components\TextInput::make('name')
                         ->required()
                         ->maxLength(160)
-                        ->unique(ignoreRecord: true),
+                        ->unique(ignoreRecord: true)
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(static function (?string $state, Get $get, Set $set): void {
+                            if (blank($state) || filled($get('code'))) {
+                                return;
+                            }
+
+                            $set('code', CodeGenerator::fromName($state, 40, 'banks'));
+                        }),
+                    Forms\Components\TextInput::make('code')
+                        ->required()
+                        ->maxLength(40)
+                        ->unique(ignoreRecord: true)
+                        ->helperText('Auto-generated from bank name. You can still edit it.'),
                     Forms\Components\Toggle::make('is_active')
                         ->default(true),
                 ])

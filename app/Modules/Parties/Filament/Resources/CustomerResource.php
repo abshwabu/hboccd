@@ -9,8 +9,11 @@ use App\Modules\Parties\Contracts\CustomerAccountServiceContract;
 use App\Modules\Parties\Filament\Resources\CustomerResource\Pages;
 use App\Modules\Parties\Filament\Resources\CustomerResource\RelationManagers\TermChangesRelationManager;
 use App\Modules\Parties\Models\Customer;
+use App\Support\CodeGenerator;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
@@ -61,12 +64,21 @@ class CustomerResource extends Resource
                 ->tabs([
                     Forms\Components\Tabs\Tab::make('Profile')
                         ->schema([
-                            Forms\Components\TextInput::make('code')
-                                ->required()
-                                ->maxLength(60),
                             Forms\Components\TextInput::make('name')
                                 ->required()
-                                ->maxLength(200),
+                                ->maxLength(200)
+                                ->live(onBlur: true)
+                                ->afterStateUpdated(static function (?string $state, Get $get, Set $set): void {
+                                    if (blank($state) || filled($get('code'))) {
+                                        return;
+                                    }
+
+                                    $set('code', CodeGenerator::fromName($state, 60, 'customers'));
+                                }),
+                            Forms\Components\TextInput::make('code')
+                                ->required()
+                                ->maxLength(60)
+                                ->helperText('Auto-generated from customer name. You can still edit it.'),
                             Forms\Components\Select::make('type')
                                 ->options([
                                     Customer::TYPE_ACCOUNT => 'Account',

@@ -4,12 +4,16 @@ namespace App\Modules\Warehouse\Filament\Resources;
 
 use App\Modules\Warehouse\Filament\Resources\LocationResource\Pages;
 use App\Modules\Warehouse\Models\Location;
+use App\Support\CodeGenerator;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\DB;
 
 class LocationResource extends Resource
 {
@@ -23,19 +27,59 @@ class LocationResource extends Resource
 
     public static function form(Form $form): Form
     {
+        $syncCode = static function (Get $get, Set $set): void {
+            if (filled($get('code'))) {
+                return;
+            }
+
+            $parts = [];
+            $zoneId = $get('zone_id');
+            if (is_numeric($zoneId)) {
+                $zoneCode = DB::table('zones')->where('id', (int) $zoneId)->value('code');
+                if (is_string($zoneCode) && trim($zoneCode) !== '') {
+                    $parts[] = trim($zoneCode);
+                }
+            }
+
+            foreach (['aisle', 'rack', 'level'] as $field) {
+                $val = $get($field);
+                if (is_string($val) && trim($val) !== '') {
+                    $parts[] = trim($val);
+                }
+            }
+
+            if ($parts === []) {
+                return;
+            }
+
+            $set('code', CodeGenerator::fromName(implode('-', $parts), 60, 'locations'));
+        };
+
         return $form->schema([
             Forms\Components\Select::make('zone_id')
                 ->relationship('zone', 'name')
                 ->required()
                 ->searchable()
-                ->preload(),
+                ->preload()
+                ->live()
+                ->afterStateUpdated($syncCode),
+            Forms\Components\TextInput::make('aisle')
+                ->maxLength(20)
+                ->live(onBlur: true)
+                ->afterStateUpdated($syncCode),
+            Forms\Components\TextInput::make('rack')
+                ->maxLength(20)
+                ->live(onBlur: true)
+                ->afterStateUpdated($syncCode),
+            Forms\Components\TextInput::make('level')
+                ->maxLength(20)
+                ->live(onBlur: true)
+                ->afterStateUpdated($syncCode),
             Forms\Components\TextInput::make('code')
                 ->required()
                 ->maxLength(60)
-                ->placeholder('A-03-2'),
-            Forms\Components\TextInput::make('aisle')->maxLength(20),
-            Forms\Components\TextInput::make('rack')->maxLength(20),
-            Forms\Components\TextInput::make('level')->maxLength(20),
+                ->placeholder('A-03-2')
+                ->helperText('Auto-generated from zone / aisle / rack / level. You can still edit it.'),
             Forms\Components\TextInput::make('capacity_units')
                 ->label('Capacity (Base Units)')
                 ->integer()

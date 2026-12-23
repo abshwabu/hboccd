@@ -4,8 +4,11 @@ namespace App\Modules\Parties\Filament\Resources;
 
 use App\Modules\Parties\Filament\Resources\RouteResource\Pages;
 use App\Modules\Parties\Models\Route;
+use App\Support\CodeGenerator;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -26,12 +29,21 @@ class RouteResource extends Resource
         return $form->schema([
             Forms\Components\Section::make('Route Details')
                 ->schema([
-                    Forms\Components\TextInput::make('code')
-                        ->required()
-                        ->maxLength(60),
                     Forms\Components\TextInput::make('name')
                         ->required()
-                        ->maxLength(160),
+                        ->maxLength(160)
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(static function (?string $state, Get $get, Set $set): void {
+                            if (blank($state) || filled($get('code'))) {
+                                return;
+                            }
+
+                            $set('code', CodeGenerator::fromName($state, 60, 'routes'));
+                        }),
+                    Forms\Components\TextInput::make('code')
+                        ->required()
+                        ->maxLength(60)
+                        ->helperText('Auto-generated from route name. You can still edit it.'),
                     Forms\Components\Toggle::make('is_active')
                         ->default(true),
                 ])
@@ -41,8 +53,21 @@ class RouteResource extends Resource
                     Forms\Components\Repeater::make('outlets')
                         ->relationship('outlets')
                         ->schema([
-                            Forms\Components\TextInput::make('code')->required()->maxLength(60),
-                            Forms\Components\TextInput::make('name')->required()->maxLength(200),
+                            Forms\Components\TextInput::make('name')
+                                ->required()
+                                ->maxLength(200)
+                                ->live(onBlur: true)
+                                ->afterStateUpdated(static function (?string $state, Get $get, Set $set): void {
+                                    if (blank($state) || filled($get('code'))) {
+                                        return;
+                                    }
+
+                                    $set('code', CodeGenerator::fromName($state, 60, 'outlets'));
+                                }),
+                            Forms\Components\TextInput::make('code')
+                                ->required()
+                                ->maxLength(60)
+                                ->helperText('Auto-generated from outlet name. You can still edit it.'),
                             Forms\Components\Select::make('customer_id')
                                 ->label('Linked Customer')
                                 ->relationship('customer', 'name')
