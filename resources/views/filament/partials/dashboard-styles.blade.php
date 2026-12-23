@@ -1002,4 +1002,184 @@
         color: var(--hb-ink-secondary);
         font-weight: 600;
     }
+
+    /* Cashier POS 3-Step Flow Styles */
+    .hb-pos-stepper {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .hb-pos-step {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        border-radius: 14px;
+        background: var(--hb-surface);
+        border: 1px solid var(--hb-border);
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.2s var(--hb-ease);
+    }
+    .hb-pos-step:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+    .hb-pos-step.is-active {
+        border-color: var(--hb-crimson);
+        background: var(--hb-crimson-soft);
+    }
+    .hb-pos-step.is-done {
+        border-color: var(--hb-emerald-border);
+    }
+    .hb-pos-step-badge {
+        width: 28px;
+        height: 28px;
+        border-radius: 9999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        font-weight: 700;
+        flex-shrink: 0;
+        background: var(--hb-surface-subtle);
+        color: var(--hb-ink-muted);
+        border: 1px solid var(--hb-border);
+    }
+    .hb-pos-step.is-active .hb-pos-step-badge {
+        background: var(--hb-crimson);
+        color: #ffffff;
+        border-color: var(--hb-crimson);
+    }
+    .hb-pos-step.is-done .hb-pos-step-badge {
+        background: #10b981;
+        color: #ffffff;
+        border-color: #10b981;
+    }
+    .hb-pos-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+    }
+    @media (min-width: 1024px) {
+        .hb-pos-layout {
+            grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+        }
+    }
+    .hb-pos-products-grid {
+        display: grid;
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+        gap: 12px;
+    }
+    @media (min-width: 640px) {
+        .hb-pos-products-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    .hb-pos-product {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: var(--hb-surface);
+        border: 1px solid var(--hb-border);
+        transition: border-color 0.2s var(--hb-ease), transform 0.15s var(--hb-ease);
+    }
+    .hb-pos-product.is-selected {
+        border-color: var(--hb-crimson);
+        background: var(--hb-crimson-soft);
+    }
+    .hb-pos-qty-bar {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .hb-pos-qty-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        border: 1px solid var(--hb-border-strong);
+        background: var(--hb-surface);
+        color: var(--hb-ink);
+        font-weight: 700;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 0.15s var(--hb-ease), border-color 0.15s var(--hb-ease);
+    }
+    .hb-pos-qty-btn:hover {
+        border-color: var(--hb-crimson);
+        color: var(--hb-crimson-text);
+    }
+    .hb-pos-qty-input {
+        width: 54px;
+        height: 30px;
+        text-align: center;
+        border-radius: 8px;
+        border: 1px solid var(--hb-border-strong);
+        background: var(--hb-surface);
+        color: var(--hb-ink);
+        font-size: 0.8125rem;
+        font-weight: 700;
+    }
+    .hb-pos-cart {
+        position: sticky;
+        top: 80px;
+    }
+    .hb-pos-method-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    @media (min-width: 640px) {
+        .hb-pos-method-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    .hb-pos-method-card {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--hb-border);
+        background: var(--hb-surface-subtle);
+        color: var(--hb-ink);
+        text-align: left;
+        cursor: pointer;
+        transition: all 0.15s var(--hb-ease);
+    }
+    .hb-pos-method-card:hover {
+        border-color: var(--hb-crimson);
+    }
+    .hb-pos-method-card.is-active {
+        border-color: var(--hb-crimson);
+        background: var(--hb-crimson-soft);
+        color: var(--hb-crimson-text);
+    }
+    .hb-pos-customer-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--hb-border);
+        background: var(--hb-surface-subtle);
+        cursor: pointer;
+        text-align: left;
+        width: 100%;
+        transition: all 0.15s var(--hb-ease);
+    }
+    .hb-pos-customer-card:hover {
+        border-color: var(--hb-crimson);
+    }
+    .hb-pos-customer-card.is-active {
+        border-color: var(--hb-crimson);
+        background: var(--hb-crimson-soft);
+    }
 </style>

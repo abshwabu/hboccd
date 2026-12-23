@@ -3,20 +3,27 @@
 namespace App\Modules\Sales\Filament\Pages;
 
 use App\Models\User;
+use App\Modules\Catalog\Contracts\DepositResolverContract;
+use App\Modules\Catalog\Contracts\PriceResolverContract;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\BranchContextContract;
 use App\Modules\Sales\Contracts\DepotSalesServiceContract;
 use App\Modules\Sales\Models\Payment;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Support\Rounding;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
- * Fast keyboard-entry, barcode-friendly back-office cashier counter screen.
+ * 3-step Cashier Counter (POS): 1. Select Products -> 2. Select Customer -> 3. Payment.
  */
 class CashierPosPage extends Page
 {
@@ -32,7 +39,42 @@ class CashierPosPage extends Page
 
     protected static string $view = 'sales::cashier-pos';
 
+    /** Current POS step: 1 = Products, 2 = Customer, 3 = Payment */
+    public int $step = 1;
+
     public string $barcodeQuery = '';
+
+    public string $stockFilter = 'all';
+
+    /** @var array<int, int> Map of product_id => qty_cases */
+    public array $cart = [];
+
+    public string $customerType = 'registered';
+
+    public string $customerSearch = '';
+
+    public ?int $selectedCustomerId = null;
+
+    public string $walkInName = '';
+
+    public string $walkInIdNumber = '';
+
+    public string $paymentMethod = Payment::METHOD_CASH;
+
+    public string $amountPaid = '';
+
+    public string $emptiesCreditEtb = '0.00';
+
+    public string $fsNumber = '';
+
+    public ?int $bankAccountId = null;
+
+    public string $transactionRef = '';
+
+    public string $orderNotes = '';
+
+    /** @var array<string, mixed>|null */
+    public ?array $completedSale = null;
 
     public static function canAccess(): bool
     {
@@ -43,12 +85,249 @@ class CashierPosPage extends Page
                 || app(AccessServiceContract::class)->can($user, 'sales.invoices.view'));
     }
 
+    public function addToCart(int $productId): void
+    {
+        $this->completedSale = null;
+        $current = (int) ($this->cart[$productId] ?? 0);
+        $this->cart[$productId] = $current + 1;
+    }
+
+    public function decrementCart(int $productId): void
+    {
+        $current = (int) ($this->cart[$productId] ?? 0);
+        if ($current <= 1) {
+            unset($this->cart[$productId]);
+
+            return;
+        }
+
+        $this->cart[$productId] = $current - 1;
+    }
+
+    public function setCartQty(int $productId, mixed $qty): void
+    {
+        $parsed = (int) $qty;
+        if ($parsed <= 0) {
+            unset($this->cart[$productId]);
+
+            return;
+        }
+
+        $this->cart[$productId] = $parsed;
+    }
+
+    public function removeFromCart(int $productId): void
+    {
+        unset($this->cart[$productId]);
+    }
+
+    public function clearCart(): void
+    {
+        $this->cart = [];
+        $this->step = 1;
+    }
+
+    public function selectCustomer(int $customerId): void
+    {
+        $this->customerType = 'registered';
+        $this->selectedCustomerId = $customerId;
+    }
+
+    public function goToStep(int $targetStep): void
+    {
+        if ($targetStep <= 1) {
+            $this->step = 1;
+
+            return;
+        }
+
+        if ($this->cart === []) {
+            Notification::make()
+                ->title('Select at least one product first')
+                ->body('Add Coca-Cola products to the cart before continuing to customer selection.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        if ($targetStep === 2) {
+            $this->step = 2;
+
+            return;
+        }
+
+        if ($targetStep >= 3) {
+            if ($this->customerType === 'registered' && $this->selectedCustomerId === null) {
+                Notification::make()
+                    ->title('Select a customer to continue')
+                    ->body('Choose a registered customer from the list, or switch to Walk-in Customer.')
+                    ->warning()
+                    ->send();
+
+                return;
+            }
+
+            if ($this->customerType === 'walk_in' && trim($this->walkInIdNumber) === '') {
+                Notification::make()
+                    ->title('Walk-in ID number is required')
+                    ->body('Enter the walk-in customer’s ID number before proceeding to payment.')
+                    ->warning()
+                    ->send();
+
+                return;
+            }
+
+            $totals = $this->calculateCartTotals();
+            $this->amountPaid = $totals['net_due'];
+            $this->step = 3;
+        }
+    }
+
+    public function updatedEmptiesCreditEtb(): void
+    {
+        if ($this->step === 3) {
+            $totals = $this->calculateCartTotals();
+            $this->amountPaid = $totals['net_due'];
+        }
+    }
+
+    public function completeSale(): void
+    {
+        $user = auth()->user();
+        if (! $user instanceof User) {
+            return;
+        }
+
+        $branchId = (int) (app(BranchContextContract::class)->currentBranchId() ?? 0);
+        if ($branchId <= 0) {
+            Notification::make()
+                ->title('Select a specific branch first')
+                ->body('Switch from Consolidated mode to an active branch in the top-right dropdown before creating a sale.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        if ($this->cart === []) {
+            Notification::make()->title('Cart is empty')->warning()->send();
+            $this->step = 1;
+
+            return;
+        }
+
+        $lines = [];
+        foreach ($this->cart as $productId => $qtyCases) {
+            if ((int) $qtyCases > 0) {
+                $lines[] = [
+                    'product_id' => (int) $productId,
+                    'qty_cases' => (int) $qtyCases,
+                ];
+            }
+        }
+
+        $header = [
+            'branch_id' => $branchId,
+            'customer_id' => $this->customerType === 'registered' ? $this->selectedCustomerId : null,
+            'walk_in_name' => $this->customerType === 'walk_in' && trim($this->walkInName) !== '' ? trim($this->walkInName) : null,
+            'walk_in_id_number' => $this->customerType === 'walk_in' ? trim($this->walkInIdNumber) : null,
+            'channel' => SalesInvoice::CHANNEL_DEPOT,
+            'notes' => trim($this->orderNotes) !== '' ? trim($this->orderNotes) : null,
+        ];
+
+        try {
+            $salesService = app(DepotSalesServiceContract::class);
+            $emptiesCredit = is_numeric($this->emptiesCreditEtb) && (float) $this->emptiesCreditEtb >= 0
+                ? (string) Rounding::money($this->emptiesCreditEtb)
+                : '0.00';
+
+            $result = DB::transaction(function () use ($salesService, $header, $lines, $emptiesCredit, $user): array {
+                $order = $salesService->createOrder($header, $lines, $user);
+
+                $invoice = $salesService->createInvoice(
+                    order: $order,
+                    fsNumber: trim($this->fsNumber) !== '' ? trim($this->fsNumber) : null,
+                    emptiesCreditEtb: $emptiesCredit,
+                    clerk: $user,
+                );
+
+                $payAmount = is_numeric($this->amountPaid) && (float) $this->amountPaid > 0
+                    ? (string) Rounding::money($this->amountPaid)
+                    : (string) $invoice->net_due;
+
+                $payment = $salesService->recordPayment($invoice, [
+                    'method' => $this->paymentMethod,
+                    'amount' => $payAmount,
+                    'bank_account_id' => $this->paymentMethod === Payment::METHOD_BANK ? $this->bankAccountId : null,
+                    'transaction_ref' => $this->paymentMethod === Payment::METHOD_BANK && trim($this->transactionRef) !== ''
+                        ? trim($this->transactionRef)
+                        : null,
+                ], $user);
+
+                return [
+                    'order' => $order,
+                    'invoice' => $invoice,
+                    'payment' => $payment,
+                ];
+            });
+
+            /** @var SalesInvoice $invoice */
+            $invoice = $result['invoice'];
+            /** @var Payment $payment */
+            $payment = $result['payment'];
+
+            $this->completedSale = [
+                'order_no' => $result['order']->order_no,
+                'invoice_id' => $invoice->id,
+                'invoice_no' => $invoice->invoice_no,
+                'fs_number' => $invoice->fs_number,
+                'payment_no' => $payment->payment_no,
+                'payment_method' => $payment->method,
+                'payment_status' => $payment->status,
+                'amount_paid' => (string) $payment->amount,
+                'net_due' => (string) $invoice->net_due,
+            ];
+
+            $this->cart = [];
+            $this->selectedCustomerId = null;
+            $this->walkInName = '';
+            $this->walkInIdNumber = '';
+            $this->emptiesCreditEtb = '0.00';
+            $this->fsNumber = '';
+            $this->bankAccountId = null;
+            $this->transactionRef = '';
+            $this->orderNotes = '';
+            $this->amountPaid = '';
+            $this->step = 1;
+
+            Notification::make()
+                ->title("Sale Completed — {$invoice->invoice_no}")
+                ->body("Payment {$payment->payment_no} (ETB {$payment->amount} via {$payment->method}) recorded.")
+                ->success()
+                ->send();
+        } catch (Throwable $e) {
+            Notification::make()
+                ->title('Could not complete sale')
+                ->body($e->getMessage())
+                ->danger()
+                ->send();
+        }
+    }
+
+    public function startNewSale(): void
+    {
+        $this->completedSale = null;
+        $this->step = 1;
+    }
+
     protected function getHeaderActions(): array
     {
         return [
             Action::make('recordPayment')
-                ->label('Record Payment (F2)')
+                ->label('Pay Existing Invoice (F2)')
                 ->icon('heroicon-o-banknotes')
+                ->color('gray')
                 ->form(function (): array {
                     $branchId = (int) (app(BranchContextContract::class)->currentBranchId() ?? 0);
 
@@ -135,7 +414,7 @@ class CashierPosPage extends Page
                     });
                 })
                 ->orderByDesc('id')
-                ->limit(25)
+                ->limit(15)
                 ->get()
             : collect();
 
@@ -151,9 +430,11 @@ class CashierPosPage extends Page
                 $q->where(static function ($sub) use ($like): void {
                     $sub->where('code', 'like', $like)
                         ->orWhere('name', 'like', $like)
-                        ->orWhere('brand', 'like', $like);
+                        ->orWhere('brand', 'like', $like)
+                        ->orWhere('pack_size', 'like', $like);
                 });
             })
+            ->when($this->stockFilter === 'returnable', static fn ($q) => $q->where('is_returnable', true))
             ->orderBy('code')
             ->limit(100)
             ->get(['id', 'code', 'name', 'brand', 'pack_size', 'units_per_case', 'is_returnable']);
@@ -169,9 +450,22 @@ class CashierPosPage extends Page
                 ->all()
             : [];
 
-        $productList = $products->map(static function (object $p) use ($stockByProduct): array {
+        $now = CarbonImmutable::now('Africa/Addis_Ababa');
+        $priceResolver = app(PriceResolverContract::class);
+        $customerObj = $this->resolveSelectedCustomerObject($branchId);
+
+        $productList = $products->map(static function (object $p) use ($stockByProduct, $priceResolver, $customerObj, $now): array {
             $units = (int) ($stockByProduct[$p->id] ?? 0);
             $upc = max(1, (int) $p->units_per_case);
+            $priceInclVat = null;
+
+            try {
+                $resolved = $priceResolver->resolveById((int) $p->id, $customerObj, 1, 'standard', $now);
+                $vat = $resolved->pricePreVat->multipliedBy($resolved->vatRatePct)->dividedBy(100, 6, RoundingMode::HalfUp);
+                $priceInclVat = (string) Rounding::money($resolved->pricePreVat->plus($vat));
+            } catch (Throwable) {
+                $priceInclVat = null;
+            }
 
             return [
                 'id' => (int) $p->id,
@@ -183,13 +477,185 @@ class CashierPosPage extends Page
                 'is_returnable' => (bool) $p->is_returnable,
                 'available_cases' => intdiv($units, $upc),
                 'available_loose' => $units % $upc,
+                'price_incl_vat' => $priceInclVat,
             ];
-        })->all();
+        })->when(
+            $this->stockFilter === 'in_stock',
+            static fn ($col) => $col->filter(static fn (array $p): bool => $p['available_cases'] > 0 || $p['available_loose'] > 0),
+        )->values()->all();
+
+        $customers = $branchId > 0
+            ? DB::table('customers')
+                ->where('branch_id', $branchId)
+                ->when(trim($this->customerSearch) !== '', function ($q): void {
+                    $like = '%'.trim($this->customerSearch).'%';
+                    $q->where(static function ($sub) use ($like): void {
+                        $sub->where('name', 'like', $like)
+                            ->orWhere('code', 'like', $like)
+                            ->orWhere('phone', 'like', $like)
+                            ->orWhere('tin', 'like', $like);
+                    });
+                })
+                ->orderBy('name')
+                ->limit(40)
+                ->get(['id', 'code', 'name', 'phone', 'tin', 'status', 'credit_limit'])
+            : collect();
+
+        $customerCheck = null;
+        if ($branchId > 0 && $this->customerType === 'registered' && $this->selectedCustomerId !== null) {
+            try {
+                $customerCheck = app(DepotSalesServiceContract::class)->customerCheck($branchId, $this->selectedCustomerId);
+            } catch (Throwable) {
+                $customerCheck = null;
+            }
+        }
+
+        $bankAccounts = $branchId > 0
+            ? DB::table('bank_accounts')
+                ->where('branch_id', $branchId)
+                ->where('is_active', true)
+                ->orderBy('account_name')
+                ->get(['id', 'account_name', 'account_no'])
+            : collect();
+
+        $cartSummary = $this->calculateCartTotals();
 
         return [
+            'branchId' => $branchId,
             'invoices' => $invoices,
             'uncollected' => $uncollected,
             'products' => $productList,
+            'customers' => $customers,
+            'customerCheck' => $customerCheck,
+            'bankAccounts' => $bankAccounts,
+            'cartItems' => $cartSummary['items'],
+            'cartTotals' => $cartSummary,
         ];
+    }
+
+    /**
+     * @return array{
+     *     items: list<array<string, mixed>>,
+     *     total_cases: int,
+     *     goods_incl_vat: string,
+     *     deposit_total: string,
+     *     empties_credit: string,
+     *     net_due: string,
+     * }
+     */
+    private function calculateCartTotals(): array
+    {
+        if ($this->cart === []) {
+            return [
+                'items' => [],
+                'total_cases' => 0,
+                'goods_incl_vat' => '0.00',
+                'deposit_total' => '0.00',
+                'empties_credit' => '0.00',
+                'net_due' => '0.00',
+            ];
+        }
+
+        $branchId = (int) (app(BranchContextContract::class)->currentBranchId() ?? 0);
+        $now = CarbonImmutable::now('Africa/Addis_Ababa');
+        $priceResolver = app(PriceResolverContract::class);
+        $depositResolver = app(DepositResolverContract::class);
+        $customerObj = $this->resolveSelectedCustomerObject($branchId);
+
+        $productRows = DB::table('products')
+            ->whereIn('id', array_keys($this->cart))
+            ->get(['id', 'code', 'name', 'pack_size', 'units_per_case', 'is_returnable'])
+            ->keyBy('id');
+
+        $items = [];
+        $totalCases = 0;
+        $goodsInclVat = BigDecimal::of('0.00');
+        $depositTotal = BigDecimal::of('0.00');
+
+        foreach ($this->cart as $productId => $qtyCases) {
+            $qty = max(0, (int) $qtyCases);
+            $prod = $productRows->get($productId);
+            if ($qty <= 0 || $prod === null) {
+                continue;
+            }
+
+            $totalCases += $qty;
+            $lineGoods = BigDecimal::of('0.00');
+            $unitIncl = '0.00';
+
+            try {
+                $resolved = $priceResolver->resolveById((int) $prod->id, $customerObj, $qty, 'standard', $now);
+                $linePre = Rounding::money($resolved->pricePreVat->multipliedBy($qty));
+                $lineVat = Rounding::money($linePre->multipliedBy($resolved->vatRatePct)->dividedBy(100, 6, RoundingMode::HalfUp));
+                $lineGoods = Rounding::money($linePre->plus($lineVat));
+                $unitVat = $resolved->pricePreVat->multipliedBy($resolved->vatRatePct)->dividedBy(100, 6, RoundingMode::HalfUp);
+                $unitIncl = (string) Rounding::money($resolved->pricePreVat->plus($unitVat));
+            } catch (Throwable) {
+                $lineGoods = BigDecimal::of('0.00');
+            }
+
+            $lineDeposit = BigDecimal::of('0.00');
+            if ((bool) $prod->is_returnable) {
+                try {
+                    $dep = $depositResolver->resolve((int) $prod->id, $qty, $now);
+                    $lineDeposit = Rounding::money($dep->grossTotal);
+                } catch (Throwable) {
+                    $lineDeposit = BigDecimal::of('0.00');
+                }
+            }
+
+            $goodsInclVat = $goodsInclVat->plus($lineGoods);
+            $depositTotal = $depositTotal->plus($lineDeposit);
+
+            $items[] = [
+                'id' => (int) $prod->id,
+                'code' => (string) $prod->code,
+                'name' => (string) $prod->name,
+                'pack_size' => (string) $prod->pack_size,
+                'qty_cases' => $qty,
+                'unit_price_incl_vat' => $unitIncl,
+                'line_total' => (string) Rounding::money($lineGoods),
+                'line_deposit' => (string) Rounding::money($lineDeposit),
+            ];
+        }
+
+        $emptiesCredit = is_numeric($this->emptiesCreditEtb) && (float) $this->emptiesCreditEtb >= 0
+            ? Rounding::money($this->emptiesCreditEtb)
+            : BigDecimal::of('0.00');
+
+        $netDue = Rounding::money($goodsInclVat->plus($depositTotal)->minus($emptiesCredit));
+        if ($netDue->isNegative()) {
+            $netDue = BigDecimal::of('0.00');
+        }
+
+        return [
+            'items' => $items,
+            'total_cases' => $totalCases,
+            'goods_incl_vat' => (string) Rounding::money($goodsInclVat),
+            'deposit_total' => (string) Rounding::money($depositTotal),
+            'empties_credit' => (string) $emptiesCredit,
+            'net_due' => (string) $netDue,
+        ];
+    }
+
+    private function resolveSelectedCustomerObject(int $branchId): ?object
+    {
+        if ($branchId <= 0 || $this->customerType !== 'registered' || $this->selectedCustomerId === null) {
+            return null;
+        }
+
+        $customerObj = DB::table('customers')
+            ->where('id', $this->selectedCustomerId)
+            ->where('branch_id', $branchId)
+            ->first();
+
+        if ($customerObj !== null && ($customerObj->price_tier_id ?? null) !== null) {
+            $tierCode = DB::table('price_lists')->where('id', $customerObj->price_tier_id)->value('tier_code');
+            if ($tierCode !== null) {
+                $customerObj->tier_code = (string) $tierCode;
+            }
+        }
+
+        return $customerObj;
     }
 }

@@ -132,3 +132,41 @@ test('SalesInvoice and GatePass expose Printable contract payloads', function ()
     expect($pass->toPrintData()['pass_no'])->toBe('GP-PRINT-01');
     expect($pass->toPrintData()['vehicle_plate'])->toBe('AA-3-77889');
 });
+
+test('CashierPosPage enforces 3-step product -> customer -> payment workflow', function (): void {
+    $this->actingAs($this->cashier);
+
+    $productId = (int) DB::table('products')->where('status', 'active')->value('id');
+    expect($productId)->toBeGreaterThan(0);
+
+    $pos = new CashierPosPage;
+    expect($pos->step)->toBe(1);
+
+    // Cannot advance to Step 2 with empty cart
+    $pos->goToStep(2);
+    expect($pos->step)->toBe(1);
+
+    // Step 1: Add product to cart, adjust qty, then advance to Step 2
+    $pos->addToCart($productId);
+    $pos->addToCart($productId);
+    expect($pos->cart[$productId])->toBe(2);
+
+    $pos->decrementCart($productId);
+    expect($pos->cart[$productId])->toBe(1);
+
+    $pos->goToStep(2);
+    expect($pos->step)->toBe(2);
+
+    // Cannot advance to Step 3 without customer or walk-in ID
+    $pos->customerType = 'walk_in';
+    $pos->walkInIdNumber = '';
+    $pos->goToStep(3);
+    expect($pos->step)->toBe(2);
+
+    // Step 2: Enter walk-in customer ID -> advance to Step 3 with net due prefilled
+    $pos->walkInName = 'Walk-in Buyer';
+    $pos->walkInIdNumber = 'ID-POS-5544';
+    $pos->goToStep(3);
+    expect($pos->step)->toBe(3);
+    expect($pos->amountPaid)->not->toBe('');
+});
