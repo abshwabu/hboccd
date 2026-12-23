@@ -76,7 +76,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->globalSearch(false)
             ->databaseNotifications()
-            ->databaseNotificationsPolling('15s')
+            ->databaseNotificationsPolling('10s')
             ->sidebarCollapsibleOnDesktop()
             ->navigationGroups(array_map(
                 static fn (string $label): NavigationGroup => NavigationGroup::make($label),

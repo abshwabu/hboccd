@@ -1,4 +1,4 @@
-@if (auth()->check())
+@if (auth()->check() && config('broadcasting.default') === 'reverb')
     <script>
         window.hboccdUserId = @js(auth()->id());
     </script>
