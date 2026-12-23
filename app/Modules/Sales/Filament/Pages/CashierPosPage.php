@@ -87,8 +87,29 @@ class CashierPosPage extends Page
 
     public function addToCart(int $productId): void
     {
+        $availableCases = $this->availableCasesForProduct($productId);
+        if ($availableCases <= 0) {
+            Notification::make()
+                ->title('Product is out of stock')
+                ->body('No available cases in this branch.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         $this->completedSale = null;
         $current = (int) ($this->cart[$productId] ?? 0);
+        if ($current >= $availableCases) {
+            $this->cart[$productId] = $availableCases;
+            Notification::make()
+                ->title("Only {$availableCases} case(s) available in stock")
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         $this->cart[$productId] = $current + 1;
     }
 
@@ -111,6 +132,25 @@ class CashierPosPage extends Page
             unset($this->cart[$productId]);
 
             return;
+        }
+
+        $availableCases = $this->availableCasesForProduct($productId);
+        if ($availableCases <= 0) {
+            unset($this->cart[$productId]);
+            Notification::make()
+                ->title('Product is out of stock')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        if ($parsed > $availableCases) {
+            $parsed = $availableCases;
+            Notification::make()
+                ->title("Quantity capped at {$availableCases} available case(s)")
+                ->warning()
+                ->send();
         }
 
         $this->cart[$productId] = $parsed;
@@ -657,5 +697,26 @@ class CashierPosPage extends Page
         }
 
         return $customerObj;
+    }
+
+    private function availableCasesForProduct(int $productId): int
+    {
+        $branchId = (int) (app(BranchContextContract::class)->currentBranchId() ?? 0);
+        if ($branchId <= 0) {
+            return 0;
+        }
+
+        $upc = (int) (DB::table('products')->where('id', $productId)->value('units_per_case') ?? 0);
+        if ($upc <= 0) {
+            return 0;
+        }
+
+        $units = (int) DB::table('stock_balances')
+            ->where('branch_id', $branchId)
+            ->where('product_id', $productId)
+            ->where('status', 'available')
+            ->sum('quantity_units');
+
+        return intdiv(max(0, $units), $upc);
     }
 }

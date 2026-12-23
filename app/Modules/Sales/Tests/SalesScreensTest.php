@@ -136,17 +136,61 @@ test('SalesInvoice and GatePass expose Printable contract payloads', function ()
 test('CashierPosPage enforces 3-step product -> customer -> payment workflow', function (): void {
     $this->actingAs($this->cashier);
 
-    $productId = (int) DB::table('products')->where('status', 'active')->value('id');
-    expect($productId)->toBeGreaterThan(0);
+    $product = DB::table('products')->where('status', 'active')->first(['id', 'units_per_case']);
+    expect($product)->not->toBeNull();
+    $productId = (int) $product->id;
+    $upc = max(1, (int) $product->units_per_case);
 
     $pos = new CashierPosPage;
     expect($pos->step)->toBe(1);
+
+    // Cannot add an out-of-stock product
+    $pos->addToCart($productId);
+    expect($pos->cart)->toBeEmpty();
+
+    // Seed 2 cases of available stock for this product in the active branch
+    $zoneId = (int) DB::table('zones')->insertGetId([
+        'branch_id' => $this->sha->id,
+        'code' => 'Z-POS',
+        'name' => 'POS Zone',
+        'type' => 'main',
+        'is_active' => true,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $locationId = (int) DB::table('locations')->insertGetId([
+        'branch_id' => $this->sha->id,
+        'zone_id' => $zoneId,
+        'code' => 'LOC-POS-1',
+        'status' => 'active',
+        'pick_priority' => 1,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $batchId = (int) DB::table('batches')->insertGetId([
+        'product_id' => $productId,
+        'batch_code' => 'LOAD-POS-1',
+        'production_date' => now()->toDateString(),
+        'expiry_date' => now()->addMonths(6)->toDateString(),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    DB::table('stock_balances')->insert([
+        'branch_id' => $this->sha->id,
+        'product_id' => $productId,
+        'batch_id' => $batchId,
+        'location_id' => $locationId,
+        'status' => 'available',
+        'quantity_units' => 2 * $upc,
+        'updated_at' => now(),
+    ]);
 
     // Cannot advance to Step 2 with empty cart
     $pos->goToStep(2);
     expect($pos->step)->toBe(1);
 
-    // Step 1: Add product to cart, adjust qty, then advance to Step 2
+    // Step 1: Add product to cart (capped at 2 available cases), adjust qty, then advance to Step 2
+    $pos->addToCart($productId);
     $pos->addToCart($productId);
     $pos->addToCart($productId);
     expect($pos->cart[$productId])->toBe(2);

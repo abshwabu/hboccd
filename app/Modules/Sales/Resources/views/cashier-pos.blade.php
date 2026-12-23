@@ -184,14 +184,22 @@
                                                     <input
                                                         type="number"
                                                         min="0"
+                                                        max="{{ $product['available_cases'] }}"
                                                         value="{{ $qtyInCart }}"
                                                         wire:change="setCartQty({{ $product['id'] }}, $event.target.value)"
                                                         class="hb-pos-qty-input hb-num"
                                                         aria-label="Cases"
                                                     />
-                                                    <button type="button" wire:click="addToCart({{ $product['id'] }})" class="hb-pos-qty-btn" aria-label="Increase quantity">+</button>
+                                                    <button
+                                                        type="button"
+                                                        wire:click="addToCart({{ $product['id'] }})"
+                                                        @disabled($qtyInCart >= $product['available_cases'])
+                                                        class="hb-pos-qty-btn"
+                                                        style="{{ $qtyInCart >= $product['available_cases'] ? 'opacity: 0.45; cursor: not-allowed;' : '' }}"
+                                                        aria-label="Increase quantity"
+                                                    >+</button>
                                                 </div>
-                                            @else
+                                            @elseif ($product['available_cases'] > 0)
                                                 <button
                                                     type="button"
                                                     wire:click="addToCart({{ $product['id'] }})"
@@ -199,6 +207,15 @@
                                                     style="background: var(--hb-crimson); color: #ffffff; padding: 7px 14px;"
                                                 >
                                                     + Add
+                                                </button>
+                                            @else
+                                                <button
+                                                    type="button"
+                                                    disabled
+                                                    class="hb-btn"
+                                                    style="background: var(--hb-surface-subtle); color: var(--hb-ink-muted); border-color: var(--hb-border); padding: 7px 14px; opacity: 0.6; cursor: not-allowed;"
+                                                >
+                                                    Out of Stock
                                                 </button>
                                             @endif
                                         </div>
