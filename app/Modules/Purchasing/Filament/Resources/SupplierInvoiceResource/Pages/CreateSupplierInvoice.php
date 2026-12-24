@@ -8,7 +8,10 @@ use App\Modules\Core\Services\WorkflowNotificationService;
 use App\Modules\Purchasing\Contracts\SupplierInvoiceServiceContract;
 use App\Modules\Purchasing\Filament\Resources\SupplierInvoiceResource;
 use App\Modules\Purchasing\Models\SupplierInvoice;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Support\Exceptions\Halt;
+use Throwable;
 
 class CreateSupplierInvoice extends CreateRecord
 {
@@ -47,7 +50,23 @@ class CreateSupplierInvoice extends CreateRecord
     protected function afterCreate(): void
     {
         if ($this->record instanceof SupplierInvoice) {
-            $invoice = app(SupplierInvoiceServiceContract::class)->recompute($this->record);
+            try {
+                $invoice = app(SupplierInvoiceServiceContract::class)->recompute($this->record);
+            } catch (Throwable $e) {
+                // Clean up the incomplete invoice so the user can fix the product lines and retry
+                $this->record->lines()->delete();
+                $this->record->delete();
+                $this->record = null;
+
+                Notification::make()
+                    ->title('Could not calculate supplier invoice')
+                    ->body($e->getMessage())
+                    ->danger()
+                    ->persistent()
+                    ->send();
+
+                throw new Halt;
+            }
 
             app(WorkflowNotificationService::class)->notifyRoles(
                 branchId: $invoice->branch_id,

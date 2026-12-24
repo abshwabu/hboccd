@@ -4,6 +4,7 @@ namespace App\Modules\Purchasing\Filament\Resources;
 
 use App\Models\User;
 use App\Modules\Core\Contracts\AccessServiceContract;
+use App\Modules\Core\Contracts\BranchContextContract;
 use App\Modules\Purchasing\Contracts\SupplierInvoiceServiceContract;
 use App\Modules\Purchasing\Filament\Resources\SupplierInvoiceResource\Pages;
 use App\Modules\Purchasing\Models\SupplierInvoice;
@@ -11,6 +12,7 @@ use App\Support\Rounding;
 use Brick\Math\BigDecimal;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Forms\Set;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\PageRegistration;
@@ -19,6 +21,7 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Unique;
 
 class SupplierInvoiceResource extends Resource
 {
@@ -208,7 +211,20 @@ class SupplierInvoiceResource extends Resource
                     Forms\Components\TextInput::make('supplier_invoice_no')
                         ->label('Bottler Invoice No')
                         ->required()
-                        ->maxLength(100),
+                        ->maxLength(100)
+                        ->unique(
+                            table: 'supplier_invoices',
+                            column: 'supplier_invoice_no',
+                            ignoreRecord: true,
+                            modifyRuleUsing: static function (Unique $rule, Get $get): Unique {
+                                $branchId = app(BranchContextContract::class)->currentBranchId();
+                                $supplierId = $get('supplier_id');
+
+                                return $rule
+                                    ->when($branchId !== null, static fn (Unique $r): Unique => $r->where('branch_id', $branchId))
+                                    ->when(is_numeric($supplierId), static fn (Unique $r): Unique => $r->where('supplier_id', (int) $supplierId));
+                            },
+                        ),
                     Forms\Components\DatePicker::make('invoice_date')
                         ->default(now()->toDateString())
                         ->required(),

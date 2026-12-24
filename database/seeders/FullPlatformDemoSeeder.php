@@ -387,7 +387,17 @@ class FullPlatformDemoSeeder extends Seeder
     {
         $supplierId = (int) DB::table('suppliers')->where('code', 'EABSC')->value('id');
         $plantId = (int) DB::table('supplier_plants')->where('code', 'SEB')->value('id');
-        $products = DB::table('products')->where('status', 'active')->orderBy('id')->limit(3)->get(['id']);
+        $products = DB::table('products')
+            ->where('status', 'active')
+            ->whereExists(static function ($q): void {
+                $q->select(DB::raw(1))
+                    ->from('price_components')
+                    ->whereColumn('price_components.product_id', 'products.id')
+                    ->whereNotNull('price_components.approved_by');
+            })
+            ->orderBy('id')
+            ->limit(3)
+            ->get(['id']);
 
         if ($supplierId <= 0 || $products->isEmpty()) {
             return;
@@ -422,18 +432,17 @@ class FullPlatformDemoSeeder extends Seeder
 
         $poId = (int) DB::table('purchase_orders')->where('po_no', $poNo)->value('id');
 
-        if (DB::table('purchase_order_lines')->where('purchase_order_id', $poId)->count() === 0) {
-            foreach ($products as $p) {
-                DB::table('purchase_order_lines')->insert([
-                    'purchase_order_id' => $poId,
-                    'product_id' => (int) $p->id,
-                    'qty_cases' => 100,
-                    'unit_price' => '600.0000',
-                    'line_total' => '60000.00',
-                    'created_at' => $now->subDays(2),
-                    'updated_at' => $now->subDays(2),
-                ]);
-            }
+        DB::table('purchase_order_lines')->where('purchase_order_id', $poId)->delete();
+        foreach ($products as $p) {
+            DB::table('purchase_order_lines')->insert([
+                'purchase_order_id' => $poId,
+                'product_id' => (int) $p->id,
+                'qty_cases' => 100,
+                'unit_price' => '600.0000',
+                'line_total' => '60000.00',
+                'created_at' => $now->subDays(2),
+                'updated_at' => $now->subDays(2),
+            ]);
         }
 
         $gateLogNo = "GL-{$code}-DEMO-001";
