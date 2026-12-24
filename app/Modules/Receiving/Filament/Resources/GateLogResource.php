@@ -3,8 +3,10 @@
 namespace App\Modules\Receiving\Filament\Resources;
 
 use App\Models\User;
+use App\Modules\Receiving\Contracts\ChecklistServiceContract;
 use App\Modules\Receiving\Contracts\GateLogServiceContract;
 use App\Modules\Receiving\Filament\Resources\GateLogResource\Pages;
+use App\Modules\Receiving\Models\ChecklistTemplate;
 use App\Modules\Receiving\Models\GateLog;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -144,16 +146,80 @@ class GateLogResource extends Resource
                 Tables\Actions\Action::make('start_offloading')
                     ->label('Start Offloading')
                     ->color('primary')
+                    ->modalHeading('Gate Pre-Offload Safety Checklist')
+                    ->modalDescription('Confirm all mandatory pre-offload checks below to start offloading this truck.')
+                    ->modalSubmitActionLabel('Confirm & Start Offloading')
                     ->visible(static fn (GateLog $record): bool => $record->status === GateLog::STATUS_ADMITTED)
-                    ->action(function (GateLog $record): void {
+                    ->form(static function (GateLog $record): array {
+                        $template = ChecklistTemplate::query()
+                            ->where('code', ChecklistTemplate::CODE_GATE_PRE_OFFLOAD)
+                            ->where('is_active', true)
+                            ->first();
+
+                        if ($template === null) {
+                            return [];
+                        }
+
+                        $existingAnswers = [];
+                        try {
+                            $existingAnswers = app(ChecklistServiceContract::class)
+                                ->status(ChecklistTemplate::CODE_GATE_PRE_OFFLOAD, $record)
+                                ->answers;
+                        } catch (Throwable) {
+                            $existingAnswers = [];
+                        }
+
+                        $fields = [];
+                        foreach ($template->items as $item) {
+                            $key = (string) ($item['key'] ?? '');
+                            $label = (string) ($item['label'] ?? $key);
+                            $mandatory = (bool) ($item['mandatory'] ?? true);
+                            if ($key === '') {
+                                continue;
+                            }
+
+                            $checkbox = Forms\Components\Checkbox::make("checks.{$key}")
+                                ->label($label)
+                                ->default((bool) ($existingAnswers[$key]['checked'] ?? false));
+
+                            if ($mandatory) {
+                                $checkbox->accepted();
+                            }
+
+                            $fields[] = $checkbox;
+                        }
+
+                        return $fields;
+                    })
+                    ->action(function (GateLog $record, array $data): void {
                         $user = auth()->user();
                         if (! $user instanceof User) {
                             return;
                         }
 
                         try {
+                            /** @var array<string, mixed> $rawChecks */
+                            $rawChecks = is_array($data['checks'] ?? null) ? $data['checks'] : [];
+                            $answers = [];
+                            foreach ($rawChecks as $key => $val) {
+                                $answers[(string) $key] = (bool) $val;
+                            }
+
+                            if ($answers !== []) {
+                                app(ChecklistServiceContract::class)->recordRun(
+                                    ChecklistTemplate::CODE_GATE_PRE_OFFLOAD,
+                                    $record,
+                                    $record->branch_id,
+                                    $answers,
+                                    $user,
+                                );
+                            }
+
                             app(GateLogServiceContract::class)->startOffloading($record, $user);
-                            Notification::make()->title('Offloading started')->success()->send();
+                            Notification::make()
+                                ->title('Checklist completed & offloading started')
+                                ->success()
+                                ->send();
                         } catch (Throwable $e) {
                             Notification::make()->title($e->getMessage())->danger()->send();
                         }
