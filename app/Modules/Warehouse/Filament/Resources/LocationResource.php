@@ -4,6 +4,7 @@ namespace App\Modules\Warehouse\Filament\Resources;
 
 use App\Modules\Warehouse\Filament\Resources\LocationResource\Pages;
 use App\Modules\Warehouse\Models\Location;
+use App\Support\BranchOptions;
 use App\Support\CodeGenerator;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -27,8 +28,8 @@ class LocationResource extends Resource
 
     public static function form(Form $form): Form
     {
-        $syncCode = static function (Get $get, Set $set): void {
-            if (filled($get('code'))) {
+        $syncCode = static function (Get $get, Set $set, string $operation): void {
+            if ($operation !== 'create' || (bool) $get('code_manually_edited')) {
                 return;
             }
 
@@ -52,33 +53,55 @@ class LocationResource extends Resource
                 return;
             }
 
-            $set('code', CodeGenerator::fromName(implode('-', $parts), 60, 'locations'));
+            $base = CodeGenerator::fromName(implode('-', $parts), 60);
+            $branchId = BranchOptions::currentBranchId();
+            $code = $base;
+            $suffix = 2;
+
+            while (DB::table('locations')
+                ->when($branchId !== null, static fn ($q) => $q->where('branch_id', $branchId))
+                ->where('code', $code)
+                ->exists()) {
+                $code = "{$base}-{$suffix}";
+                $suffix++;
+            }
+
+            $set('code', $code);
         };
 
         return $form->schema([
+            Forms\Components\Hidden::make('code_manually_edited')
+                ->default(false)
+                ->dehydrated(false),
             Forms\Components\Select::make('zone_id')
-                ->relationship('zone', 'name')
+                ->label('Zone')
+                ->options(static fn (): array => BranchOptions::zones())
                 ->required()
                 ->searchable()
-                ->preload()
                 ->live()
                 ->afterStateUpdated($syncCode),
             Forms\Components\TextInput::make('aisle')
                 ->maxLength(20)
-                ->live(onBlur: true)
+                ->live(debounce: 250)
                 ->afterStateUpdated($syncCode),
             Forms\Components\TextInput::make('rack')
                 ->maxLength(20)
-                ->live(onBlur: true)
+                ->live(debounce: 250)
                 ->afterStateUpdated($syncCode),
             Forms\Components\TextInput::make('level')
                 ->maxLength(20)
-                ->live(onBlur: true)
+                ->live(debounce: 250)
                 ->afterStateUpdated($syncCode),
             Forms\Components\TextInput::make('code')
                 ->required()
                 ->maxLength(60)
-                ->placeholder('A-03-2')
+                ->placeholder('MAIN-A-03-2')
+                ->live(onBlur: true)
+                ->afterStateUpdated(static function (?string $state, Set $set): void {
+                    if (filled($state)) {
+                        $set('code_manually_edited', true);
+                    }
+                })
                 ->helperText('Auto-generated from zone / aisle / rack / level. You can still edit it.'),
             Forms\Components\TextInput::make('capacity_units')
                 ->label('Capacity (Base Units)')
