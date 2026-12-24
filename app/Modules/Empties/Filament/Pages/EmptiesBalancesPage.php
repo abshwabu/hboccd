@@ -25,6 +25,8 @@ class EmptiesBalancesPage extends Page
 
     protected static ?string $navigationLabel = 'Empties Balances';
 
+    protected static ?string $title = 'Empties & Returnables Balances';
+
     protected static ?string $slug = 'empties-balances';
 
     protected static ?int $navigationSort = 10;
