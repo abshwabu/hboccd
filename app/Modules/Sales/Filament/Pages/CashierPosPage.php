@@ -15,11 +15,14 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 use Throwable;
 
 /**
@@ -27,6 +30,8 @@ use Throwable;
  */
 class CashierPosPage extends Page
 {
+    use WithFileUploads;
+
     protected static ?string $navigationIcon = 'heroicon-o-calculator';
 
     protected static ?string $navigationGroup = 'Sales';
@@ -70,6 +75,8 @@ class CashierPosPage extends Page
     public ?int $bankAccountId = null;
 
     public string $transactionRef = '';
+
+    public mixed $bankReceiptPhoto = null;
 
     public string $orderNotes = '';
 
@@ -277,12 +284,20 @@ class CashierPosPage extends Page
         ];
 
         try {
+            $receiptPhotoPath = null;
+            if ($this->paymentMethod === Payment::METHOD_BANK && $this->bankReceiptPhoto instanceof TemporaryUploadedFile) {
+                $this->validate([
+                    'bankReceiptPhoto' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+                ]);
+                $receiptPhotoPath = $this->bankReceiptPhoto->store('sales-payments/receipts', 'local');
+            }
+
             $salesService = app(DepotSalesServiceContract::class);
             $emptiesCredit = is_numeric($this->emptiesCreditEtb) && (float) $this->emptiesCreditEtb >= 0
                 ? (string) Rounding::money($this->emptiesCreditEtb)
                 : '0.00';
 
-            $result = DB::transaction(function () use ($salesService, $header, $lines, $emptiesCredit, $user): array {
+            $result = DB::transaction(function () use ($salesService, $header, $lines, $emptiesCredit, $receiptPhotoPath, $user): array {
                 $order = $salesService->createOrder($header, $lines, $user);
 
                 $invoice = $salesService->createInvoice(
@@ -303,6 +318,7 @@ class CashierPosPage extends Page
                     'transaction_ref' => $this->paymentMethod === Payment::METHOD_BANK && trim($this->transactionRef) !== ''
                         ? trim($this->transactionRef)
                         : null,
+                    'receipt_photo' => $receiptPhotoPath,
                 ], $user);
 
                 return [
@@ -337,6 +353,7 @@ class CashierPosPage extends Page
             $this->fsNumber = '';
             $this->bankAccountId = null;
             $this->transactionRef = '';
+            $this->bankReceiptPhoto = null;
             $this->orderNotes = '';
             $this->amountPaid = '';
             $this->step = 1;
@@ -408,6 +425,14 @@ class CashierPosPage extends Page
                                 ->all())
                             ->nullable(),
                         TextInput::make('transaction_ref')->label('Bank Transaction Ref')->maxLength(100),
+                        FileUpload::make('receipt_photo')
+                            ->label('Bank Receipt Picture (Optional)')
+                            ->disk('local')
+                            ->directory('sales-payments/receipts')
+                            ->visibility('private')
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+                            ->maxSize(5120)
+                            ->nullable(),
                     ];
                 })
                 ->action(function (array $data): void {
@@ -424,6 +449,7 @@ class CashierPosPage extends Page
                         'amount' => (string) $data['amount'],
                         'bank_account_id' => isset($data['bank_account_id']) && $data['bank_account_id'] !== '' ? (int) $data['bank_account_id'] : null,
                         'transaction_ref' => isset($data['transaction_ref']) ? (string) $data['transaction_ref'] : null,
+                        'receipt_photo' => isset($data['receipt_photo']) && is_string($data['receipt_photo']) ? $data['receipt_photo'] : null,
                     ], $user);
 
                     Notification::make()

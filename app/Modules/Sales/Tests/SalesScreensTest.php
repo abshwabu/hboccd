@@ -86,10 +86,13 @@ test('Filament sales screens enforce role-based access and Finance bank queue co
         'method' => Payment::METHOD_BANK,
         'bank_account_id' => $bankAccountId,
         'transaction_ref' => 'CBE-QUEUE-77',
+        'receipt_photo' => 'sales-payments/receipts/test-slip.jpg',
         'amount' => '4500.00',
         'status' => Payment::STATUS_UNCONFIRMED,
         'received_by' => $this->cashier->id,
     ]);
+
+    expect($payment->receipt_photo)->toBe('sales-payments/receipts/test-slip.jpg');
 
     $page = new BankConfirmationQueuePage;
     $page->confirmPayment($payment->id);

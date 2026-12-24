@@ -21,6 +21,7 @@ use InvalidArgumentException;
  * @property string $method
  * @property int|null $bank_account_id
  * @property string|null $transaction_ref
+ * @property string|null $receipt_photo
  * @property string $amount
  * @property string $status
  * @property int|null $received_by
@@ -80,6 +81,7 @@ class Payment extends Model
         'method',
         'bank_account_id',
         'transaction_ref',
+        'receipt_photo',
         'amount',
         'status',
         'received_by',

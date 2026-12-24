@@ -425,6 +425,47 @@
                                         <input id="pos-tx-ref" type="text" wire:model.live="transactionRef" placeholder="e.g. FT2612345678" class="hb-input" style="height: 40px;" />
                                     </div>
                                 </div>
+
+                                <div class="hb-subcard" style="gap: 8px;">
+                                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                                        <label for="pos-bank-receipt" style="font-size: 0.8125rem; font-weight: 600; color: var(--hb-ink-secondary);">
+                                            Bank Receipt Picture <span style="font-weight: 400; color: var(--hb-ink-muted);">(Optional — JPG, PNG, WEBP, or PDF up to 5MB)</span>
+                                        </label>
+                                        @if ($bankReceiptPhoto)
+                                            <button
+                                                type="button"
+                                                wire:click="$set('bankReceiptPhoto', null)"
+                                                style="border: none; background: transparent; color: var(--hb-crimson-text); font-size: 0.75rem; font-weight: 600; cursor: pointer;"
+                                            >
+                                                Remove
+                                            </button>
+                                        @endif
+                                    </div>
+
+                                    <input
+                                        id="pos-bank-receipt"
+                                        type="file"
+                                        wire:model="bankReceiptPhoto"
+                                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                                        style="font-size: 0.8125rem; color: var(--hb-ink-secondary);"
+                                    />
+
+                                    <div wire:loading wire:target="bankReceiptPhoto" style="font-size: 0.75rem; color: var(--hb-ink-muted);">
+                                        Uploading receipt picture...
+                                    </div>
+
+                                    @if ($bankReceiptPhoto && method_exists($bankReceiptPhoto, 'getClientOriginalName'))
+                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                            <span class="hb-pill hb-tone-emerald">
+                                                Attached: {{ $bankReceiptPhoto->getClientOriginalName() }}
+                                            </span>
+                                        </div>
+                                    @endif
+
+                                    @error('bankReceiptPhoto')
+                                        <span style="font-size: 0.75rem; color: var(--hb-crimson-text);">{{ $message }}</span>
+                                    @enderror
+                                </div>
                             @endif
 
                             {{-- Amount, Empties Credit, FS # --}}

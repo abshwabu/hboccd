@@ -561,6 +561,7 @@ class DepotSalesService implements DepotSalesServiceContract
                 'method' => $method,
                 'bank_account_id' => $data['bank_account_id'] ?? null,
                 'transaction_ref' => isset($data['transaction_ref']) ? trim((string) $data['transaction_ref']) : null,
+                'receipt_photo' => isset($data['receipt_photo']) && trim((string) $data['receipt_photo']) !== '' ? trim((string) $data['receipt_photo']) : null,
                 'amount' => (string) $amount,
                 'status' => $paymentStatus,
                 'received_by' => $cashier->id,
