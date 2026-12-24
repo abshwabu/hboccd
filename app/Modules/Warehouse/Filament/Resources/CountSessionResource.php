@@ -5,7 +5,7 @@ namespace App\Modules\Warehouse\Filament\Resources;
 use App\Modules\Warehouse\Filament\Resources\CountSessionResource\Pages;
 use App\Modules\Warehouse\Models\CountLine;
 use App\Modules\Warehouse\Models\CountSession;
-use App\Modules\Warehouse\Models\Zone;
+use App\Support\BranchOptions;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Infolists;
@@ -46,11 +46,11 @@ class CountSessionResource extends Resource
                     ->required(),
                 Forms\Components\Select::make('zone_id')
                     ->label('Zone (optional)')
-                    ->options(static fn (): array => Zone::query()->pluck('name', 'id')->all())
+                    ->options(static fn (): array => BranchOptions::zones())
                     ->searchable(),
                 Forms\Components\Select::make('witness_user_id')
                     ->label('Witness (Finance or Quality — required for Monthly Full)')
-                    ->options(static fn (): array => DB::table('users')->pluck('name', 'id')->all())
+                    ->options(static fn (): array => BranchOptions::users())
                     ->searchable(),
                 Forms\Components\Textarea::make('notes')->rows(2)->columnSpanFull(),
             ])->columns(2),

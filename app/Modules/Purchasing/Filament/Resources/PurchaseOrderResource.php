@@ -7,6 +7,7 @@ use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Purchasing\Contracts\PurchaseOrderServiceContract;
 use App\Modules\Purchasing\Filament\Resources\PurchaseOrderResource\Pages;
 use App\Modules\Purchasing\Models\PurchaseOrder;
+use App\Support\BranchOptions;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
@@ -53,10 +54,7 @@ class PurchaseOrderResource extends Resource
      */
     public static function zoneOptions(): array
     {
-        /** @var array<int, string> $options */
-        $options = DB::table('zones')->where('is_active', true)->orderBy('code')->pluck('name', 'id')->all();
-
-        return $options;
+        return BranchOptions::zones();
     }
 
     /**

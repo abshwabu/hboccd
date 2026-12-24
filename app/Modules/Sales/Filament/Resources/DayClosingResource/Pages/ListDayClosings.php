@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Core\Contracts\BranchContextContract;
 use App\Modules\Sales\Contracts\DayClosingServiceContract;
 use App\Modules\Sales\Filament\Resources\DayClosingResource;
+use App\Support\BranchOptions;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
@@ -32,7 +33,7 @@ class ListDayClosings extends ListRecords
                         ->default(fn (): string => CarbonImmutable::now('Africa/Addis_Ababa')->toDateString()),
                     Select::make('cashier_id')
                         ->label('Cashier (SoD Rule 7: must differ from Supervisor)')
-                        ->options(fn (): array => User::query()->pluck('name', 'id')->map(static fn (mixed $v): string => (string) $v)->all())
+                        ->options(fn (): array => BranchOptions::users())
                         ->searchable()
                         ->required(),
                     TextInput::make('counted_cash')->label('Counted Cash (ETB)')->numeric()->required(),

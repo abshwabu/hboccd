@@ -7,6 +7,7 @@ use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\BranchContextContract;
 use App\Modules\Van\Contracts\VanSettlementServiceContract;
 use App\Modules\Van\Models\Trip;
+use App\Support\BranchOptions;
 use DomainException;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -144,9 +145,7 @@ class VanSettlementPage extends Page
      */
     public function getUsersOptionsProperty(): array
     {
-        return User::query()->orderBy('name')->pluck('name', 'id')
-            ->map(static fn (mixed $v): string => (string) $v)
-            ->all();
+        return BranchOptions::users();
     }
 
     public function addCreditDeclaration(): void

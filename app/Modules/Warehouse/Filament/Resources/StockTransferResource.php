@@ -7,10 +7,11 @@ use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Warehouse\Contracts\StockTransferServiceContract;
 use App\Modules\Warehouse\Filament\Resources\StockTransferResource\Pages;
 use App\Modules\Warehouse\Models\Batch;
-use App\Modules\Warehouse\Models\Location;
 use App\Modules\Warehouse\Models\StockTransfer;
+use App\Support\BranchOptions;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
@@ -30,17 +31,9 @@ class StockTransferResource extends Resource
     /**
      * @return array<int, string>
      */
-    public static function locationOptions(): array
+    public static function locationOptions(bool $includeAllBranches = false): array
     {
-        /** @var array<int, string> $options */
-        $options = Location::withoutGlobalScopes()
-            ->orderBy('branch_id')
-            ->orderBy('code')
-            ->get(['id', 'branch_id', 'code'])
-            ->mapWithKeys(static fn (Location $loc): array => [$loc->id => "B{$loc->branch_id} / {$loc->code}"])
-            ->all();
-
-        return $options;
+        return BranchOptions::locations(includeAllBranches: $includeAllBranches);
     }
 
     public static function form(Form $form): Form
@@ -60,15 +53,16 @@ class StockTransferResource extends Resource
                             StockTransfer::TYPE_VAN_RETURN => 'Van Return',
                         ])
                         ->default(StockTransfer::TYPE_LOCATION)
+                        ->live()
                         ->required(),
                     Forms\Components\Select::make('from_location_id')
                         ->label('From Location')
-                        ->options(fn (): array => self::locationOptions())
+                        ->options(fn (): array => self::locationOptions(false))
                         ->searchable()
                         ->required(),
                     Forms\Components\Select::make('to_location_id')
                         ->label('To Location')
-                        ->options(fn (): array => self::locationOptions())
+                        ->options(fn (Get $get): array => self::locationOptions($get('type') === StockTransfer::TYPE_BRANCH))
                         ->searchable()
                         ->required(),
                     Forms\Components\Textarea::make('notes')

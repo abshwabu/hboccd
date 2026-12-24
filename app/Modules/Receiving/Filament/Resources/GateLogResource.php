@@ -8,6 +8,7 @@ use App\Modules\Receiving\Contracts\GateLogServiceContract;
 use App\Modules\Receiving\Filament\Resources\GateLogResource\Pages;
 use App\Modules\Receiving\Models\ChecklistTemplate;
 use App\Modules\Receiving\Models\GateLog;
+use App\Support\BranchOptions;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Set;
@@ -35,22 +36,7 @@ class GateLogResource extends Resource
      */
     public static function purchaseOrderOptions(): array
     {
-        /** @var array<int, string> $options */
-        $options = DB::table('purchase_orders')
-            ->leftJoin('suppliers', 'suppliers.id', '=', 'purchase_orders.supplier_id')
-            ->whereNotIn('purchase_orders.status', ['cancelled'])
-            ->orderByDesc('purchase_orders.id')
-            ->limit(100)
-            ->get(['purchase_orders.id', 'purchase_orders.po_no', 'purchase_orders.load_number', 'suppliers.name as supplier_name'])
-            ->mapWithKeys(static function (object $row): array {
-                $load = is_string($row->load_number) && trim($row->load_number) !== '' ? " · Load {$row->load_number}" : '';
-                $supplier = is_string($row->supplier_name) && $row->supplier_name !== '' ? " — {$row->supplier_name}" : '';
-
-                return [(int) $row->id => "{$row->po_no}{$supplier}{$load}"];
-            })
-            ->all();
-
-        return $options;
+        return BranchOptions::purchaseOrders();
     }
 
     public static function form(Form $form): Form

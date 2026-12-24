@@ -6,8 +6,8 @@ use App\Models\User;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Purchasing\Contracts\SupplierPaymentServiceContract;
 use App\Modules\Purchasing\Filament\Resources\SupplierPaymentResource\Pages;
-use App\Modules\Purchasing\Models\SupplierInvoice;
 use App\Modules\Purchasing\Models\SupplierPayment;
+use App\Support\BranchOptions;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Set;
@@ -33,23 +33,7 @@ class SupplierPaymentResource extends Resource
      */
     public static function approvedInvoiceOptions(): array
     {
-        /** @var array<int, string> $options */
-        $options = DB::table('supplier_invoices')
-            ->leftJoin('suppliers', 'suppliers.id', '=', 'supplier_invoices.supplier_id')
-            ->where('supplier_invoices.status', SupplierInvoice::STATUS_APPROVED)
-            ->orderByDesc('supplier_invoices.id')
-            ->get([
-                'supplier_invoices.id',
-                'supplier_invoices.supplier_invoice_no',
-                'supplier_invoices.total_i',
-                'suppliers.name as supplier_name',
-            ])
-            ->mapWithKeys(static fn (object $row): array => [
-                (int) $row->id => "{$row->supplier_invoice_no} — {$row->supplier_name} (Payable ETB {$row->total_i})",
-            ])
-            ->all();
-
-        return $options;
+        return BranchOptions::approvedSupplierInvoices();
     }
 
     /**
@@ -86,15 +70,7 @@ class SupplierPaymentResource extends Resource
      */
     public static function bankAccountOptions(): array
     {
-        /** @var array<int, string> $options */
-        $options = DB::table('bank_accounts')
-            ->where('is_active', true)
-            ->orderBy('account_name')
-            ->get(['id', 'account_name', 'account_no'])
-            ->mapWithKeys(static fn (object $row): array => [(int) $row->id => "{$row->account_name} ({$row->account_no})"])
-            ->all();
-
-        return $options;
+        return BranchOptions::bankAccounts();
     }
 
     public static function form(Form $form): Form

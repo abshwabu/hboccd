@@ -48,6 +48,7 @@ class HrDashboardPage extends Page
         $headcountByBranch = DB::table('employees')
             ->join('branches', 'branches.id', '=', 'employees.branch_id')
             ->whereIn('employees.status', [Employee::STATUS_ACTIVE, Employee::STATUS_ON_LEAVE])
+            ->when($branchId !== null, static fn ($q) => $q->where('employees.branch_id', $branchId))
             ->groupBy('branches.id', 'branches.code', 'branches.name')
             ->selectRaw('branches.code, branches.name, COUNT(employees.id) as headcount')
             ->get()
