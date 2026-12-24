@@ -7,6 +7,8 @@ use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\AttachmentServiceContract;
 use App\Modules\Core\Contracts\DocumentNumberContract;
 use App\Modules\Core\Services\WorkflowNotificationService;
+use App\Modules\Empties\Contracts\EmptiesLedgerServiceContract;
+use App\Modules\Empties\Models\EmptiesLedgerEntry;
 use App\Modules\Receiving\Contracts\ChecklistServiceContract;
 use App\Modules\Receiving\Contracts\GateLogServiceContract;
 use App\Modules\Receiving\Models\ChecklistTemplate;
@@ -184,9 +186,147 @@ class GateLogService implements GateLogServiceContract
         ])->save();
 
         $createdBatches = $this->ensureBatchesForReleasedGateLog($gateLog);
+        $this->recordBottlerEmptiesForReleasedGateLog($gateLog, $user);
         $this->notifyOffloadingFinished($gateLog, $createdBatches, $user);
 
         return $gateLog->refresh();
+    }
+
+    /**
+     * Automatically record bottler returnables received (+) from returnable PO products
+     * and empties sent back (-) from purchase_order_empties when offloading finishes.
+     */
+    private function recordBottlerEmptiesForReleasedGateLog(GateLog $gateLog, User $user): void
+    {
+        if ($gateLog->po_id === null || ! app()->bound(EmptiesLedgerServiceContract::class)) {
+            return;
+        }
+
+        // Guard against double-recording if already recorded for this gate log or its GRN
+        $alreadyRecorded = DB::table('empties_ledger')
+            ->where('document_type', 'gate_log')
+            ->where('document_id', $gateLog->id)
+            ->exists();
+
+        if ($alreadyRecorded) {
+            return;
+        }
+
+        $grnIds = DB::table('goods_receipts')->where('gate_log_id', $gateLog->id)->pluck('id')->all();
+        if ($grnIds !== [] && DB::table('empties_ledger')->where('document_type', 'goods_receipt')->whereIn('document_id', $grnIds)->exists()) {
+            return;
+        }
+
+        $supplierId = DB::table('purchase_orders')->where('id', $gateLog->po_id)->value('supplier_id');
+        if (! is_numeric($supplierId)) {
+            return;
+        }
+        $supplierId = (int) $supplierId;
+
+        $ledger = app(EmptiesLedgerServiceContract::class);
+        $now = CarbonImmutable::now('Africa/Addis_Ababa');
+
+        // 1. Returnable full-goods received on the PO (+)
+        $poLines = DB::table('purchase_order_lines')
+            ->join('products', 'products.id', '=', 'purchase_order_lines.product_id')
+            ->where('purchase_order_lines.purchase_order_id', $gateLog->po_id)
+            ->where('products.is_returnable', true)
+            ->get(['purchase_order_lines.product_id', 'purchase_order_lines.qty_cases']);
+
+        foreach ($poLines as $line) {
+            $qtyCases = (int) $line->qty_cases;
+            if ($qtyCases <= 0) {
+                continue;
+            }
+
+            $links = DB::table('returnable_links')
+                ->where('product_id', (int) $line->product_id)
+                ->get(['returnable_item_id', 'qty_per_case', 'empty_case_product_id']);
+
+            if ($links->isEmpty()) {
+                continue;
+            }
+
+            $emptyCaseProductId = $links->pluck('empty_case_product_id')->filter()->first();
+            if (is_numeric($emptyCaseProductId)) {
+                $ledger->recordEmptyCaseSkuMovement(
+                    branchId: $gateLog->branch_id,
+                    partyType: EmptiesLedgerEntry::PARTY_BOTTLER,
+                    partyId: $supplierId,
+                    productId: (int) $emptyCaseProductId,
+                    casesDelta: $qtyCases,
+                    condition: EmptiesLedgerEntry::CONDITION_GOOD,
+                    documentType: 'gate_log',
+                    documentId: $gateLog->id,
+                    documentNo: $gateLog->gate_log_no,
+                    user: $user,
+                    postedAt: $now,
+                    notes: 'Returnables received with bottler delivery',
+                );
+            } else {
+                foreach ($links as $link) {
+                    $delta = $qtyCases * max(1, (int) $link->qty_per_case);
+                    $ledger->recordComponentMovement(
+                        branchId: $gateLog->branch_id,
+                        partyType: EmptiesLedgerEntry::PARTY_BOTTLER,
+                        partyId: $supplierId,
+                        returnableItemId: (int) $link->returnable_item_id,
+                        qtyDelta: $delta,
+                        condition: EmptiesLedgerEntry::CONDITION_GOOD,
+                        documentType: 'gate_log',
+                        documentId: $gateLog->id,
+                        documentNo: $gateLog->gate_log_no,
+                        user: $user,
+                        postedAt: $now,
+                        notes: 'Returnables received with bottler delivery',
+                    );
+                }
+            }
+        }
+
+        // 2. Empties returned to supplier on the PO (-)
+        $poEmpties = DB::table('purchase_order_empties')
+            ->where('purchase_order_id', $gateLog->po_id)
+            ->get(['empty_case_product_id', 'returnable_item_id', 'qty']);
+
+        foreach ($poEmpties as $emp) {
+            $qty = (int) $emp->qty;
+            if ($qty <= 0) {
+                continue;
+            }
+
+            if (is_numeric($emp->empty_case_product_id)) {
+                $ledger->recordEmptyCaseSkuMovement(
+                    branchId: $gateLog->branch_id,
+                    partyType: EmptiesLedgerEntry::PARTY_BOTTLER,
+                    partyId: $supplierId,
+                    productId: (int) $emp->empty_case_product_id,
+                    casesDelta: -$qty,
+                    condition: EmptiesLedgerEntry::CONDITION_GOOD,
+                    documentType: 'gate_log',
+                    documentId: $gateLog->id,
+                    documentNo: $gateLog->gate_log_no,
+                    user: $user,
+                    postedAt: $now,
+                    notes: 'Empties returned to supplier on PO',
+                );
+            } elseif (is_numeric($emp->returnable_item_id)) {
+                $ledger->recordComponentMovement(
+                    branchId: $gateLog->branch_id,
+                    partyType: EmptiesLedgerEntry::PARTY_BOTTLER,
+                    partyId: $supplierId,
+                    returnableItemId: (int) $emp->returnable_item_id,
+                    qtyDelta: -$qty,
+                    condition: EmptiesLedgerEntry::CONDITION_GOOD,
+                    documentType: 'gate_log',
+                    documentId: $gateLog->id,
+                    documentNo: $gateLog->gate_log_no,
+                    user: $user,
+                    postedAt: $now,
+                    notes: 'Empties returned to supplier on PO',
+                );
+            }
+        }
     }
 
     /**

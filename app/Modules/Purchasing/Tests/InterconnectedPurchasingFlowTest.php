@@ -7,6 +7,8 @@ use App\Modules\Core\Database\Seeders\BranchSeeder;
 use App\Modules\Core\Database\Seeders\DocumentSequenceSeeder;
 use App\Modules\Core\Database\Seeders\RolesAndPermissionsSeeder;
 use App\Modules\Core\Database\Seeders\SettingsSeeder;
+use App\Modules\Empties\Contracts\EmptiesLedgerServiceContract;
+use App\Modules\Empties\Models\EmptiesLedgerEntry;
 use App\Modules\Parties\Database\Seeders\PartiesReferenceSeeder;
 use App\Modules\Purchasing\Contracts\ReplenishmentSuggesterContract;
 use App\Modules\Purchasing\Contracts\SupplierInvoiceServiceContract;
@@ -64,13 +66,22 @@ it('interconnects PO, Gate Log, offloading batches, Supplier Invoice, and Suppli
         'updated_at' => now(),
     ]);
 
-    // 1. Create a Purchase Order with a Load Number
+    // 1. Create a Purchase Order with a Load Number and 20 empties to return
     $po = app(ReplenishmentSuggesterContract::class)->createDraftPo(
         $shaId,
         [['product_id' => $cokeId, 'qty_cases' => 50]],
         $opsUser,
     );
     $po->forceFill(['load_number' => 'LOAD-2026-88'])->save();
+
+    $emptyCaseId = (int) DB::table('products')->where('code', 'EMP-300-CR-24RB')->value('id');
+    DB::table('purchase_order_empties')->insert([
+        'purchase_order_id' => $po->id,
+        'empty_case_product_id' => $emptyCaseId,
+        'qty' => 20,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
 
     // 2. Security records Gate Arrival linked to PO (without re-typing load_number)
     $gateService = app(GateLogServiceContract::class);
@@ -113,6 +124,11 @@ it('interconnects PO, Gate Log, offloading batches, Supplier Invoice, and Suppli
         ->where('batch_code', 'LOAD-2026-88')
         ->first();
     expect($batch)->not->toBeNull();
+
+    // Bottler empties balance automatically recorded: +50 received - 20 returned = +30 net cases
+    $bottlerBal = app(EmptiesLedgerServiceContract::class)
+        ->partyBalance($shaId, EmptiesLedgerEntry::PARTY_BOTTLER, $po->supplier_id);
+    expect($bottlerBal->cases[0]['complete_cases'])->toBe(30);
 
     // 4. Supplier Invoice pre-fills supplier, load_number, and PO lines automatically (zero re-entry)
     $invoicePrefill = SupplierInvoiceResource::prefillDataFromSource($po->id, $gateLog->id);
