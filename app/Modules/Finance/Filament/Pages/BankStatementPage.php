@@ -32,6 +32,8 @@ class BankStatementPage extends Page
 
     protected static string $view = 'filament.pages.bank-statement';
 
+    public ?int $filterBankId = null;
+
     public ?int $filterBankAccountId = null;
 
     public ?string $filterDateFrom = null;
@@ -125,6 +127,35 @@ class BankStatementPage extends Page
     }
 
     /**
+     * Partner banks for filtering statements by Bank (combining all accounts under that bank).
+     *
+     * @return array<int, string>
+     */
+    public function bankFilterOptions(): array
+    {
+        $branchId = app(BranchContextContract::class)->currentBranchId();
+
+        $bankIds = DB::table('bank_accounts')
+            ->where('is_active', true)
+            ->when($branchId !== null, static fn ($q) => $q->where('branch_id', $branchId))
+            ->distinct()
+            ->pluck('bank_id')
+            ->all();
+
+        $query = DB::table('banks')
+            ->where('is_active', true)
+            ->when($bankIds !== [], static fn ($q) => $q->whereIn('id', $bankIds))
+            ->orderBy('name');
+
+        /** @var array<int, string> $options */
+        $options = $query->get(['id', 'code', 'name'])
+            ->mapWithKeys(static fn (object $row): array => [(int) $row->id => "{$row->name} ({$row->code})"])
+            ->all();
+
+        return $options;
+    }
+
+    /**
      * @return array<int, string>
      */
     public function bankOptions(): array
@@ -149,7 +180,11 @@ class BankStatementPage extends Page
      */
     public function getStatementDataProperty(): array
     {
-        $banks = $this->bankOptions();
+        $bankNamesByAccountId = DB::table('bank_accounts')
+            ->join('banks', 'banks.id', '=', 'bank_accounts.bank_id')
+            ->pluck('banks.name', 'bank_accounts.id')
+            ->map(static fn (mixed $v): string => (string) $v)
+            ->all();
         $lines = $this->filteredQuery()->get();
 
         $totalCredit = BigDecimal::of('0.00');
@@ -176,7 +211,7 @@ class BankStatementPage extends Page
             $rows[] = [
                 'id' => $line->id,
                 'date' => $line->statement_date->toDateString(),
-                'bank' => $banks[$line->bank_account_id] ?? "Bank #{$line->bank_account_id}",
+                'bank' => $bankNamesByAccountId[$line->bank_account_id] ?? "Bank #{$line->bank_account_id}",
                 'sender_name' => $line->sender_name ?? '—',
                 'reference' => $line->reference,
                 'description' => $line->description ?? '',
@@ -234,6 +269,15 @@ class BankStatementPage extends Page
 
         return BankStatementLine::withoutGlobalScopes()
             ->when($branchId !== null, static fn (Builder $q) => $q->where('branch_id', $branchId))
+            ->when($this->filterBankId !== null && $this->filterBankId > 0, function (Builder $q) use ($branchId): void {
+                $accountIds = DB::table('bank_accounts')
+                    ->where('bank_id', $this->filterBankId)
+                    ->when($branchId !== null, static fn ($sub) => $sub->where('branch_id', $branchId))
+                    ->pluck('id')
+                    ->all();
+
+                $q->whereIn('bank_account_id', $accountIds !== [] ? $accountIds : [0]);
+            })
             ->when($this->filterBankAccountId !== null && $this->filterBankAccountId > 0, fn (Builder $q) => $q->where('bank_account_id', $this->filterBankAccountId))
             ->when($this->filterDateFrom !== null && $this->filterDateFrom !== '', fn (Builder $q) => $q->where('statement_date', '>=', $this->filterDateFrom))
             ->when($this->filterDateTo !== null && $this->filterDateTo !== '', fn (Builder $q) => $q->where('statement_date', '<=', $this->filterDateTo))
