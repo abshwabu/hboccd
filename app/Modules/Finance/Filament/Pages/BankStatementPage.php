@@ -36,6 +36,8 @@ class BankStatementPage extends Page
 
     public ?int $filterBankAccountId = null;
 
+    public ?string $filterDirection = null;
+
     public ?string $filterDateFrom = null;
 
     public ?string $filterDateTo = null;
@@ -279,6 +281,26 @@ class BankStatementPage extends Page
                 $q->whereIn('bank_account_id', $accountIds !== [] ? $accountIds : [0]);
             })
             ->when($this->filterBankAccountId !== null && $this->filterBankAccountId > 0, fn (Builder $q) => $q->where('bank_account_id', $this->filterBankAccountId))
+            ->when($this->filterDirection === 'credit', static function (Builder $q): void {
+                $q->where(static function (Builder $sub): void {
+                    $sub->where('credit', '>', 0)
+                        ->orWhere(static function (Builder $legacy): void {
+                            $legacy->where('credit', 0)
+                                ->where('debit', 0)
+                                ->where('amount', '>', 0);
+                        });
+                });
+            })
+            ->when($this->filterDirection === 'debit', static function (Builder $q): void {
+                $q->where(static function (Builder $sub): void {
+                    $sub->where('debit', '>', 0)
+                        ->orWhere(static function (Builder $legacy): void {
+                            $legacy->where('credit', 0)
+                                ->where('debit', 0)
+                                ->where('amount', '<', 0);
+                        });
+                });
+            })
             ->when($this->filterDateFrom !== null && $this->filterDateFrom !== '', fn (Builder $q) => $q->where('statement_date', '>=', $this->filterDateFrom))
             ->when($this->filterDateTo !== null && $this->filterDateTo !== '', fn (Builder $q) => $q->where('statement_date', '<=', $this->filterDateTo))
             ->orderBy('statement_date')

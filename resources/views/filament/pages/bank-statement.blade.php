@@ -6,8 +6,8 @@
         {{-- Filter Toolbar --}}
         <div class="hb-toolbar">
             <div class="hb-toolbar-meta">
-                <h2 class="hb-toolbar-title">Filter by Bank &amp; Date</h2>
-                <p class="hb-toolbar-sub">Filter by bank to see all Credits (money in) and Debits (money out) together</p>
+                <h2 class="hb-toolbar-title">Filter by Bank, Type &amp; Date</h2>
+                <p class="hb-toolbar-sub">Filter by bank and optionally view only Credited (money in) or Debited (money out) transactions</p>
             </div>
             <div class="hb-toolbar-controls">
                 <div class="hb-field">
@@ -17,6 +17,14 @@
                         @foreach ($banks as $id => $name)
                             <option value="{{ $id }}">{{ $name }}</option>
                         @endforeach
+                    </select>
+                </div>
+                <div class="hb-field">
+                    <label for="filter-direction">Type</label>
+                    <select id="filter-direction" wire:model.live="filterDirection" class="hb-input">
+                        <option value="">All (Credit &amp; Debit)</option>
+                        <option value="credit">Credited (Money In)</option>
+                        <option value="debit">Debited (Money Out)</option>
                     </select>
                 </div>
                 <div class="hb-field">

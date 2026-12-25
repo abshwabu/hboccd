@@ -132,4 +132,22 @@ test('bank statement page stores credit/debit, filters by bank and date, compute
         ->toContain('4500.00')
         ->toContain('TOTAL')
         ->not->toContain('FT-AW-001');
+
+    // Filtered by Credited only (Money In)
+    $page->filterBankAccountId = null;
+    $page->filterBankId = $cbeBankId;
+    $page->filterDirection = 'credit';
+    $creditsOnly = $page->getStatementDataProperty();
+    expect($creditsOnly['rows'])->toHaveCount(1);
+    expect($creditsOnly['rows'][0]['reference'])->toBe('FT-CBE-001');
+    expect($creditsOnly['total_credit'])->toBe('15000.00');
+    expect($creditsOnly['total_debit'])->toBe('0.00');
+
+    // Filtered by Debited only (Money Out)
+    $page->filterDirection = 'debit';
+    $debitsOnly = $page->getStatementDataProperty();
+    expect($debitsOnly['rows'])->toHaveCount(1);
+    expect($debitsOnly['rows'][0]['reference'])->toBe('FT-CBE-002');
+    expect($debitsOnly['total_credit'])->toBe('0.00');
+    expect($debitsOnly['total_debit'])->toBe('4500.00');
 });
