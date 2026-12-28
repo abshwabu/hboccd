@@ -210,10 +210,10 @@ class OwnerDashboardService implements OwnerDashboardContract
 
         $ids = $invoices->pluck('id')->all();
         $paidMap = DB::table('payment_allocations')
-            ->whereIn('sales_invoice_id', $ids)
-            ->groupBy('sales_invoice_id')
-            ->selectRaw('sales_invoice_id, SUM(amount) as paid')
-            ->pluck('paid', 'sales_invoice_id')
+            ->whereIn('invoice_id', $ids)
+            ->groupBy('invoice_id')
+            ->selectRaw('invoice_id, SUM(amount) as paid')
+            ->pluck('paid', 'invoice_id')
             ->all();
 
         $total = BigDecimal::of('0.00');

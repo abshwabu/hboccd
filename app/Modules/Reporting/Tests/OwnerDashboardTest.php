@@ -69,3 +69,47 @@ test('owner dashboard aggregates sales vs previous period, cash, stock, receivab
     $pageData = $page->getDashboardProperty();
     expect($pageData['kpi_tiles'])->toHaveCount(5);
 });
+
+test('owner dashboard computes receivables and overdue balances from payment_allocations', function (): void {
+    $sha = Branch::query()->where('code', 'SHA')->firstOrFail();
+
+    $invoiceId = DB::table('sales_invoices')->insertGetId([
+        'invoice_no' => 'SHA-INV-0001',
+        'branch_id' => $sha->id,
+        'channel' => 'depot',
+        'status' => 'posted',
+        'net_due' => '10000.00',
+        'due_date' => '2026-06-15',
+        'posted_at' => '2026-06-01 10:00:00',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $paymentId = DB::table('payments')->insertGetId([
+        'branch_id' => $sha->id,
+        'payment_no' => 'SHA-PAY-0001',
+        'invoice_id' => $invoiceId,
+        'method' => 'cash',
+        'amount' => '3500.00',
+        'status' => 'confirmed',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    DB::table('payment_allocations')->insert([
+        'branch_id' => $sha->id,
+        'payment_id' => $paymentId,
+        'invoice_id' => $invoiceId,
+        'amount' => '3500.00',
+        'allocated_at' => '2026-06-05 10:00:00',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    /** @var OwnerDashboardContract $svc */
+    $svc = app(OwnerDashboardContract::class);
+    $summary = $svc->summary($sha->id, '2026-06-01', '2026-06-30');
+
+    expect($summary['receivables']['total_etb'])->toBe('6500.00');
+    expect($summary['receivables']['overdue_etb'])->toBe('6500.00');
+});
