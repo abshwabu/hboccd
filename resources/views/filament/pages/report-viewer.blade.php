@@ -26,11 +26,11 @@
                     <label for="report-date-to">Date To</label>
                     <input id="report-date-to" type="date" wire:model.live="dateTo" class="hb-input hb-num" />
                 </div>
-                <div class="hb-field" style="flex-direction: row; align-items: flex-end; gap: 8px; padding-top: 18px;">
-                    <button type="button" wire:click="exportReport('xlsx')" class="hb-btn hb-btn-primary">
+                <div class="hb-field" style="gap: 8px;">
+                    <button type="button" wire:click="exportReport('xlsx')" class="hb-btn hb-btn-solid">
                         Export Excel
                     </button>
-                    <button type="button" wire:click="exportReport('pdf')" class="hb-btn hb-btn-ghost">
+                    <button type="button" wire:click="exportReport('pdf')" class="hb-btn hb-btn-outline">
                         Export PDF
                     </button>
                 </div>

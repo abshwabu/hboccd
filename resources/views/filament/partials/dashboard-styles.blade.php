@@ -260,6 +260,24 @@
         background: rgba(255, 255, 255, 0.16);
         border-color: rgba(255, 255, 255, 0.28);
     }
+    .hb-btn-solid {
+        background: var(--hb-crimson);
+        color: #ffffff;
+        border-color: var(--hb-crimson);
+    }
+    .hb-btn-solid:hover {
+        background: var(--hb-crimson-deep);
+        border-color: var(--hb-crimson-deep);
+    }
+    .hb-btn-outline {
+        background: var(--hb-surface-subtle);
+        color: var(--hb-ink);
+        border-color: var(--hb-border-strong);
+    }
+    .hb-btn-outline:hover {
+        background: var(--hb-surface-hover);
+        border-color: var(--hb-crimson);
+    }
 
     /* Filter Toolbar (Owner & Fleet Dashboards) */
     .hb-toolbar {
@@ -312,16 +330,22 @@
         padding: 0 12px;
         border-radius: 8px;
         border: 1px solid var(--hb-border-strong);
-        background: var(--hb-surface-subtle);
+        background-color: var(--hb-surface-subtle);
         color: var(--hb-ink);
         font-size: 0.8125rem;
         font-weight: 500;
         transition: border-color 0.2s var(--hb-ease), background-color 0.2s var(--hb-ease);
     }
+    select.hb-input {
+        padding-right: 2.25rem;
+        background-repeat: no-repeat !important;
+        background-position: right 0.6rem center !important;
+        background-size: 1.15em 1.15em !important;
+    }
     .hb-input:focus {
         outline: none;
         border-color: var(--hb-crimson);
-        background: var(--hb-surface);
+        background-color: var(--hb-surface);
     }
     .hb-segmented {
         display: inline-flex;
