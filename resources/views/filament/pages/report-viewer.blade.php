@@ -2,54 +2,67 @@
     @php($reports = $this->availableReports)
     @php($result = $this->result)
 
-    <div class="space-y-6">
-        <x-filament::section heading="Report Filters">
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-4 text-sm">
-                <div>
-                    <label class="block font-medium">Report</label>
-                    <select wire:model.live="reportKey" class="w-full rounded border p-2">
+    <div class="hb-page">
+        {{-- Filter & Export Toolbar --}}
+        <div class="hb-toolbar">
+            <div class="hb-toolbar-meta">
+                <h2 class="hb-toolbar-title">Report Filters</h2>
+                <p class="hb-toolbar-sub">Select a report and date range, then export to Excel or PDF</p>
+            </div>
+            <div class="hb-toolbar-controls">
+                <div class="hb-field" style="min-width: 240px;">
+                    <label for="report-select">Report</label>
+                    <select id="report-select" wire:model.live="reportKey" class="hb-input">
                         @foreach ($reports as $key => $def)
                             <option value="{{ $key }}">{{ $def->title() }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div>
-                    <label class="block font-medium">Date From</label>
-                    <input type="date" wire:model.live="dateFrom" class="w-full rounded border p-2" />
+                <div class="hb-field">
+                    <label for="report-date-from">Date From</label>
+                    <input id="report-date-from" type="date" wire:model.live="dateFrom" class="hb-input hb-num" />
                 </div>
-                <div>
-                    <label class="block font-medium">Date To</label>
-                    <input type="date" wire:model.live="dateTo" class="w-full rounded border p-2" />
+                <div class="hb-field">
+                    <label for="report-date-to">Date To</label>
+                    <input id="report-date-to" type="date" wire:model.live="dateTo" class="hb-input hb-num" />
                 </div>
-                <div class="flex items-end gap-2">
-                    <button type="button" wire:click="exportReport('xlsx')" class="rounded bg-primary-600 px-3 py-2 text-white">
+                <div class="hb-field" style="flex-direction: row; align-items: flex-end; gap: 8px; padding-top: 18px;">
+                    <button type="button" wire:click="exportReport('xlsx')" class="hb-btn hb-btn-primary">
                         Export Excel
                     </button>
-                    <button type="button" wire:click="exportReport('pdf')" class="rounded bg-gray-700 px-3 py-2 text-white">
+                    <button type="button" wire:click="exportReport('pdf')" class="hb-btn hb-btn-ghost">
                         Export PDF
                     </button>
                 </div>
             </div>
-        </x-filament::section>
+        </div>
 
         @if ($result !== null)
-            <x-filament::section :heading="$result->title">
-                <div class="overflow-x-auto text-sm">
-                    <table class="w-full border-collapse">
+            <div class="hb-panel">
+                <div class="hb-panel-header">
+                    <div>
+                        <h3 class="hb-panel-title">{{ $result->title }}</h3>
+                        <p class="hb-panel-sub">Showing {{ count($result->rows) }} {{ count($result->rows) === 1 ? 'row' : 'rows' }}</p>
+                    </div>
+                    <span class="hb-pill hb-tone-slate hb-num">{{ $this->dateFrom }} → {{ $this->dateTo }}</span>
+                </div>
+
+                <div class="hb-table-wrap">
+                    <table class="hb-table">
                         <thead>
-                            <tr class="border-b bg-gray-50">
+                            <tr>
                                 @foreach ($result->columns as $col)
-                                    <th class="p-2 text-left font-semibold">{{ $col->label }}</th>
+                                    <th>{{ $col->label }}</th>
                                 @endforeach
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($result->rows as $row)
-                                <tr class="border-b">
+                                <tr>
                                     @foreach ($result->columns as $col)
-                                        <td class="p-2">
+                                        <td>
                                             @if ($col->drillDownRoute !== null && isset($row['drill_down_url']))
-                                                <a href="{{ $row['drill_down_url'] }}" class="text-primary-600 underline">
+                                                <a href="{{ $row['drill_down_url'] }}" style="color: var(--hb-crimson); text-decoration: underline; font-weight: 600;">
                                                     {{ $row[$col->key] ?? '' }}
                                                 </a>
                                             @else
@@ -60,7 +73,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="{{ count($result->columns) }}" class="p-4 text-center text-gray-500">
+                                    <td colspan="{{ max(1, count($result->columns)) }}" class="hb-empty">
                                         No data for the selected filters.
                                     </td>
                                 </tr>
@@ -68,9 +81,9 @@
                         </tbody>
                         @if ($result->summary !== [])
                             <tfoot>
-                                <tr class="border-t bg-gray-100 font-bold">
+                                <tr style="background: var(--hb-surface-subtle); font-weight: 700;">
                                     @foreach ($result->columns as $idx => $col)
-                                        <td class="p-2">
+                                        <td style="padding: 12px 16px;">
                                             @if (array_key_exists($col->key, $result->summary))
                                                 {{ $result->summary[$col->key] }}
                                             @elseif ($idx === 0)
@@ -83,11 +96,11 @@
                         @endif
                     </table>
                 </div>
-            </x-filament::section>
+            </div>
         @else
-            <x-filament::section>
-                <p class="text-sm text-gray-500">No reports registered yet.</p>
-            </x-filament::section>
+            <div class="hb-panel">
+                <div class="hb-empty">No reports registered yet.</div>
+            </div>
         @endif
     </div>
 </x-filament-panels::page>

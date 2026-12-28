@@ -1182,4 +1182,112 @@
         border-color: var(--hb-crimson);
         background: var(--hb-crimson-soft);
     }
+
+    /* =========================================================================
+       Universal Dark-Mode Readability Layer for Legacy / Custom Filament Pages
+       Ensures pages using Tailwind light utilities (bg-white, bg-gray-50,
+       text-gray-900, native inputs/selects) remain crisp & readable in dark mode.
+       ========================================================================= */
+    .dark .fi-page .bg-white:not(.fi-btn) {
+        background-color: var(--hb-surface) !important;
+        color: var(--hb-ink);
+    }
+    .dark .fi-page .bg-gray-50,
+    .dark .fi-page .bg-slate-50 {
+        background-color: var(--hb-surface-subtle) !important;
+    }
+    .dark .fi-page .bg-gray-100,
+    .dark .fi-page .bg-slate-100 {
+        background-color: var(--hb-surface-hover) !important;
+    }
+    .dark .fi-page .bg-red-50,
+    .dark .fi-page .bg-rose-50 {
+        background-color: var(--hb-crimson-soft) !important;
+    }
+    .dark .fi-page .bg-amber-50,
+    .dark .fi-page .bg-yellow-50 {
+        background-color: var(--hb-amber-bg) !important;
+    }
+    .dark .fi-page .bg-emerald-50,
+    .dark .fi-page .bg-green-50 {
+        background-color: var(--hb-emerald-bg) !important;
+    }
+    .dark .fi-page .bg-blue-50,
+    .dark .fi-page .bg-indigo-50 {
+        background-color: var(--hb-blue-bg) !important;
+    }
+
+    .dark .fi-page .text-gray-950,
+    .dark .fi-page .text-gray-900,
+    .dark .fi-page .text-gray-800,
+    .dark .fi-page .text-slate-900,
+    .dark .fi-page .text-slate-800 {
+        color: var(--hb-ink) !important;
+    }
+    .dark .fi-page .text-gray-700,
+    .dark .fi-page .text-gray-600,
+    .dark .fi-page .text-slate-700,
+    .dark .fi-page .text-slate-600 {
+        color: var(--hb-ink-secondary) !important;
+    }
+    .dark .fi-page .text-gray-500,
+    .dark .fi-page .text-slate-500 {
+        color: var(--hb-ink-muted) !important;
+    }
+    .dark .fi-page .text-red-900,
+    .dark .fi-page .text-red-800,
+    .dark .fi-page .text-red-700 {
+        color: var(--hb-crimson-text) !important;
+    }
+    .dark .fi-page .text-amber-900,
+    .dark .fi-page .text-amber-800,
+    .dark .fi-page .text-amber-700,
+    .dark .fi-page .text-yellow-800 {
+        color: var(--hb-amber-text) !important;
+    }
+    .dark .fi-page .text-emerald-900,
+    .dark .fi-page .text-emerald-800,
+    .dark .fi-page .text-emerald-700,
+    .dark .fi-page .text-green-800,
+    .dark .fi-page .text-green-700 {
+        color: var(--hb-emerald-text) !important;
+    }
+    .dark .fi-page .text-blue-900,
+    .dark .fi-page .text-blue-800,
+    .dark .fi-page .text-blue-700 {
+        color: var(--hb-blue-text) !important;
+    }
+
+    .dark .fi-page .border-gray-100,
+    .dark .fi-page .border-gray-200,
+    .dark .fi-page .border-gray-300,
+    .dark .fi-page .border-slate-200,
+    .dark .fi-page .border-b,
+    .dark .fi-page .border-t,
+    .dark .fi-page .border {
+        border-color: var(--hb-border) !important;
+    }
+    .dark .fi-page .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+    .dark .fi-page .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+        border-color: var(--hb-border) !important;
+    }
+
+    .dark .fi-page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.fi-input),
+    .dark .fi-page select:not(.fi-select-input),
+    .dark .fi-page textarea:not(.fi-input) {
+        background-color: var(--hb-surface-subtle) !important;
+        color: var(--hb-ink) !important;
+        border-color: var(--hb-border-strong) !important;
+        color-scheme: dark;
+    }
+    .dark .fi-page select option {
+        background-color: #141922;
+        color: #f1f5f9;
+    }
+    .dark .fi-page table:not(.fi-ta-table) thead th {
+        color: var(--hb-ink-secondary);
+    }
+    .dark .fi-page table:not(.fi-ta-table) tbody td {
+        color: var(--hb-ink);
+    }
 </style>
