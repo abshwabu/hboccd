@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\ErpDashboard;
+use App\Modules\Core\Filament\Pages\Auth\EditProfile;
 use App\Modules\Core\Filament\Pages\Auth\Login;
 use App\Modules\Core\Http\Middleware\ApplyBranchAndSessionPolicy;
 use App\Modules\Credit\Filament\Pages\AccountReviewPage;
@@ -24,6 +25,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\MenuItem;
 use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -67,6 +69,13 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(Login::class)
+            ->profile(EditProfile::class, isSimple: false)
+            ->userMenuItems([
+                'change_password' => MenuItem::make()
+                    ->label('Change Password')
+                    ->icon('heroicon-o-key')
+                    ->url(static fn (): string => EditProfile::getUrl()),
+            ])
             ->brandName('Haji Buno OCCD ERP')
             ->brandLogo(static fn (): View => view('filament.brand-logo'))
             ->brandLogoHeight('2.25rem')
