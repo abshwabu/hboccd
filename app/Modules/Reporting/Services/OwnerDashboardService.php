@@ -136,7 +136,13 @@ class OwnerDashboardService implements OwnerDashboardContract
             ->join('accounts', 'accounts.id', '=', 'journal_lines.account_id')
             ->where('journals.status', 'posted')
             ->where('journals.date', '<=', $asOf)
-            ->whereIn('accounts.code', ['1010', '1020']);
+            ->where(static function ($sub): void {
+                $sub->where('accounts.code', '1010')
+                    ->orWhere('accounts.code', 'like', '1010-%')
+                    ->orWhere('accounts.code', '1020')
+                    ->orWhere('accounts.code', '1021')
+                    ->orWhere('accounts.code', 'like', '1020-%');
+            });
 
         if ($branchId !== null) {
             $q->where('journals.branch_id', $branchId);
@@ -148,13 +154,92 @@ class OwnerDashboardService implements OwnerDashboardContract
 
         $cash = BigDecimal::of('0.00');
         $bank = BigDecimal::of('0.00');
+        $hasCashGl = false;
+        $hasBankGl = false;
 
         foreach ($rows as $row) {
+            $code = (string) $row->code;
             $net = Rounding::money(BigDecimal::of((string) ($row->dr ?? '0'))->minus(BigDecimal::of((string) ($row->cr ?? '0'))));
-            if ($row->code === '1010') {
+
+            if ($code === '1010' || str_starts_with($code, '1010-')) {
+                $hasCashGl = true;
                 $cash = $cash->plus($net);
-            } elseif ($row->code === '1020') {
+            } elseif ($code === '1020' || $code === '1021' || str_starts_with($code, '1020-')) {
+                $hasBankGl = true;
                 $bank = $bank->plus($net);
+            }
+        }
+
+        $asOfEnd = $asOf.' 23:59:59';
+
+        if (! $hasCashGl) {
+            $cashIn = DB::table('payments')
+                ->where('method', 'cash')
+                ->where('status', 'confirmed')
+                ->whereRaw('COALESCE(confirmed_at, created_at) <= ?', [$asOfEnd])
+                ->when($branchId !== null, static fn ($sub) => $sub->where('branch_id', $branchId))
+                ->sum('amount');
+
+            $cashOutSupplier = DB::table('supplier_payments')
+                ->where('method', 'cash')
+                ->where('status', 'paid')
+                ->whereRaw('COALESCE(paid_at, created_at) <= ?', [$asOfEnd])
+                ->when($branchId !== null, static fn ($sub) => $sub->where('branch_id', $branchId))
+                ->sum('amount_paid');
+
+            $cashOutExpenses = DB::table('operating_expenses')
+                ->whereIn('payment_method', ['cash', 'petty_cash'])
+                ->whereIn('status', ['approved', 'posted'])
+                ->where('created_at', '<=', $asOfEnd)
+                ->when($branchId !== null, static fn ($sub) => $sub->where('branch_id', $branchId))
+                ->sum('amount');
+
+            $cash = BigDecimal::of((string) ($cashIn ?: '0.00'))
+                ->minus(BigDecimal::of((string) ($cashOutSupplier ?: '0.00')))
+                ->minus(BigDecimal::of((string) ($cashOutExpenses ?: '0.00')));
+        }
+
+        if (! $hasBankGl) {
+            $stmtLines = DB::table('bank_statement_lines')
+                ->where('statement_date', '<=', $asOf)
+                ->when($branchId !== null, static fn ($sub) => $sub->where('branch_id', $branchId))
+                ->get(['credit', 'debit', 'amount']);
+
+            if ($stmtLines->isNotEmpty()) {
+                foreach ($stmtLines as $line) {
+                    $credit = BigDecimal::of((string) ($line->credit ?? '0.00'));
+                    $debit = BigDecimal::of((string) ($line->debit ?? '0.00'));
+                    if ($credit->compareTo(BigDecimal::zero()) === 0 && $debit->compareTo(BigDecimal::zero()) === 0) {
+                        $bank = $bank->plus(BigDecimal::of((string) ($line->amount ?? '0.00')));
+                    } else {
+                        $bank = $bank->plus($credit->minus($debit));
+                    }
+                }
+            } else {
+                $bankIn = DB::table('payments')
+                    ->whereIn('method', ['bank', 'cheque'])
+                    ->where('status', 'confirmed')
+                    ->whereRaw('COALESCE(confirmed_at, created_at) <= ?', [$asOfEnd])
+                    ->when($branchId !== null, static fn ($sub) => $sub->where('branch_id', $branchId))
+                    ->sum('amount');
+
+                $bankOutSupplier = DB::table('supplier_payments')
+                    ->whereIn('method', ['bank', 'cheque'])
+                    ->where('status', 'paid')
+                    ->whereRaw('COALESCE(paid_at, created_at) <= ?', [$asOfEnd])
+                    ->when($branchId !== null, static fn ($sub) => $sub->where('branch_id', $branchId))
+                    ->sum('amount_paid');
+
+                $bankOutExpenses = DB::table('operating_expenses')
+                    ->where('payment_method', 'bank')
+                    ->whereIn('status', ['approved', 'posted'])
+                    ->where('created_at', '<=', $asOfEnd)
+                    ->when($branchId !== null, static fn ($sub) => $sub->where('branch_id', $branchId))
+                    ->sum('amount');
+
+                $bank = BigDecimal::of((string) ($bankIn ?: '0.00'))
+                    ->minus(BigDecimal::of((string) ($bankOutSupplier ?: '0.00')))
+                    ->minus(BigDecimal::of((string) ($bankOutExpenses ?: '0.00')));
             }
         }
 
@@ -168,22 +253,75 @@ class OwnerDashboardService implements OwnerDashboardContract
     private function stockValue(?int $branchId): string
     {
         $q = DB::table('stock_balances')
+            ->join('products', 'products.id', '=', 'stock_balances.product_id')
             ->leftJoin('inventory_costs', function ($join): void {
                 $join->on('inventory_costs.branch_id', '=', 'stock_balances.branch_id')
                     ->on('inventory_costs.product_id', '=', 'stock_balances.product_id');
             })
             ->where('stock_balances.status', 'available')
             ->where('stock_balances.quantity_units', '>', 0)
-            ->select('stock_balances.quantity_units', 'inventory_costs.weighted_avg_unit_cost');
+            ->select(
+                'stock_balances.product_id',
+                'stock_balances.quantity_units',
+                'products.units_per_case',
+                'inventory_costs.weighted_avg_unit_cost',
+            );
 
         if ($branchId !== null) {
             $q->where('stock_balances.branch_id', $branchId);
         }
 
+        $rows = $q->get();
+        if ($rows->isEmpty()) {
+            return '0.00';
+        }
+
+        // Preload fallback bottler case prices for any products without an inventory_costs record yet
+        $missingProductIds = [];
+        foreach ($rows as $row) {
+            $cost = BigDecimal::of((string) ($row->weighted_avg_unit_cost ?? '0.0000'));
+            if ($cost->compareTo(BigDecimal::zero()) <= 0) {
+                $missingProductIds[(int) $row->product_id] = true;
+            }
+        }
+
+        $fallbackCasePriceByProduct = [];
+        if ($missingProductIds !== []) {
+            $today = now()->toDateString();
+            $components = DB::table('price_components')
+                ->whereIn('product_id', array_keys($missingProductIds))
+                ->whereDate('effective_from', '<=', $today)
+                ->where(static function ($sub) use ($today): void {
+                    $sub->whereNull('effective_to')
+                        ->orWhereDate('effective_to', '>=', $today);
+                })
+                ->orderByRaw('CASE WHEN approved_by IS NOT NULL THEN 0 ELSE 1 END')
+                ->orderByDesc('effective_from')
+                ->orderByDesc('id')
+                ->get(['product_id', 'bottler_unit_price', 'service_charge_per_case']);
+
+            foreach ($components as $comp) {
+                $pid = (int) $comp->product_id;
+                if (! array_key_exists($pid, $fallbackCasePriceByProduct)) {
+                    $fallbackCasePriceByProduct[$pid] = BigDecimal::of((string) ($comp->bottler_unit_price ?? '0'))
+                        ->plus(BigDecimal::of((string) ($comp->service_charge_per_case ?? '0')));
+                }
+            }
+        }
+
         $total = BigDecimal::of('0.00');
-        foreach ($q->get() as $row) {
+        foreach ($rows as $row) {
             $units = BigDecimal::of((string) $row->quantity_units);
             $unitCost = BigDecimal::of((string) ($row->weighted_avg_unit_cost ?? '0.0000'));
+
+            if ($unitCost->compareTo(BigDecimal::zero()) <= 0) {
+                $pid = (int) $row->product_id;
+                if (isset($fallbackCasePriceByProduct[$pid])) {
+                    $unitsPerCase = max(1, (int) ($row->units_per_case ?? 1));
+                    $unitCost = $fallbackCasePriceByProduct[$pid]->dividedBy($unitsPerCase, 4, RoundingMode::HalfUp);
+                }
+            }
+
             $total = $total->plus(Rounding::money($units->multipliedBy($unitCost)));
         }
 
