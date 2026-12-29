@@ -203,8 +203,8 @@ class FinancialReportingService implements FinancialReportingServiceContract
         if ($branchId !== null) {
             $invQuery->where('branch_id', $branchId);
         }
-        $exciseB = BigDecimal::of((string) ($invQuery->clone()->sum('excise_soft_drink_b') ?: '0'));
-        $exciseC = BigDecimal::of((string) ($invQuery->clone()->sum('excise_water_c') ?: '0'));
+        $exciseB = BigDecimal::of((string) ($invQuery->clone()->sum('total_b') ?: '0'));
+        $exciseC = BigDecimal::of((string) ($invQuery->clone()->sum('total_c') ?: '0'));
         $exciseTotal = Rounding::money($exciseLedger->plus($exciseB)->plus($exciseC));
 
         return [
