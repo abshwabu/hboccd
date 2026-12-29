@@ -27,6 +27,7 @@ use App\Modules\Finance\Services\InventoryCostService;
 use App\Modules\Finance\Services\JournalService;
 use App\Modules\Finance\Services\LedgerAndBankingService;
 use App\Modules\Finance\Services\OperationalAutoPostingSyncService;
+use App\Modules\Hr\Events\PayrollPosted;
 use App\Modules\Migration\Contracts\ImportRegistryContract;
 use App\Modules\Purchasing\Events\SupplierInvoiceRegistered;
 use App\Modules\Purchasing\Events\SupplierPaymentPaid;
@@ -86,6 +87,10 @@ class FinanceServiceProvider extends ServiceProvider
 
         Event::listen(SupplierPaymentPaid::class, function (SupplierPaymentPaid $event): void {
             $this->app->make(OperationalAutoPostingSyncService::class)->syncSupplierPayment($event->subjectId);
+        });
+
+        Event::listen(PayrollPosted::class, function (PayrollPosted $event): void {
+            $this->app->make(OperationalAutoPostingSyncService::class)->syncPayrollRun($event->payrollRunId);
         });
     }
 }

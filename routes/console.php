@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Empties\Jobs\RunWeeklyEmptiesReconciliationJob;
+use App\Modules\Hr\Jobs\SendMonthlyPayrollRemindersJob;
 use App\Modules\Purchasing\Jobs\NotifyExpiringClaimsJob;
 use App\Modules\Receiving\Jobs\NotifyOverdueGrnsJob;
 use App\Modules\Sales\Jobs\NotifyUncollectedOrdersJob;
@@ -35,6 +36,7 @@ Schedule::job(new RunWeeklyEmptiesReconciliationJob)->weeklyOn(1, '06:30');
 Schedule::job(new NotifyUncollectedOrdersJob)->hourly();
 Schedule::command('reports:deliver-scheduled')->hourly();
 Schedule::command('ledger:verify')->dailyAt('02:00');
+Schedule::job(new SendMonthlyPayrollRemindersJob)->everyFifteenMinutes();
 
 if (app()->environment('local') && class_exists(TelescopeServiceProvider::class)) {
     Schedule::command('telescope:prune --hours=48')->daily();

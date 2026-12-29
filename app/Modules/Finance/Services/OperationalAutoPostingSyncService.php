@@ -24,7 +24,7 @@ class OperationalAutoPostingSyncService
     public function isLedgerReady(): bool
     {
         return Account::query()
-            ->whereIn('code', ['1010', '1021', '1100', '1200', '2010', '2020', '4010'])
+            ->whereIn('code', ['1010', '1021', '1100', '1200', '2010', '2020', '2300', '4010', '6040'])
             ->where('is_active', true)
             ->count() >= 7;
     }
@@ -98,6 +98,22 @@ class OperationalAutoPostingSyncService
             if ($this->syncSupplierPayment((int) $id)) {
                 $supplierPaymentsPosted++;
             }
+        }
+
+        $existingPayrollIds = DB::table('journals')
+            ->where('source_type', 'payroll_run')
+            ->when($branchId !== null, static fn ($q) => $q->where('branch_id', $branchId))
+            ->pluck('source_id')
+            ->all();
+
+        $payrollIds = DB::table('payroll_runs')
+            ->where('status', 'posted')
+            ->when($branchId !== null, static fn ($q) => $q->where('branch_id', $branchId))
+            ->when($existingPayrollIds !== [], static fn ($q) => $q->whereNotIn('id', $existingPayrollIds))
+            ->pluck('id');
+
+        foreach ($payrollIds as $id) {
+            $this->syncPayrollRun((int) $id);
         }
 
         return [
@@ -277,6 +293,93 @@ class OperationalAutoPostingSyncService
                 bankAccountCode: $accountCode,
                 memo: "Supplier Payment {$pay->payment_no}",
             );
+
+            return true;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    public function syncPayrollRun(int $payrollRunId): bool
+    {
+        if (! $this->isLedgerReady()) {
+            return false;
+        }
+
+        $run = DB::table('payroll_runs')->where('id', $payrollRunId)->first();
+        if ($run === null || $run->status !== 'posted') {
+            return false;
+        }
+
+        $totals = is_string($run->totals) ? json_decode($run->totals, true) : (is_array($run->totals) ? $run->totals : []);
+        if (! is_array($totals)) {
+            $totals = [];
+        }
+
+        $gross = Rounding::money((string) ($totals['gross'] ?? '0.00'));
+        $employerPension = Rounding::money((string) ($totals['pension_employer'] ?? '0.00'));
+        $net = Rounding::money((string) ($totals['net'] ?? '0.00'));
+
+        $grossExpense = Rounding::money($gross->plus($employerPension));
+        if (! $grossExpense->isPositive()) {
+            return false;
+        }
+
+        if ($net->isGreaterThan($grossExpense)) {
+            $net = $grossExpense;
+        }
+        $liabilities = Rounding::money($grossExpense->minus($net));
+
+        $date = $run->pay_date !== null
+            ? CarbonImmutable::parse((string) $run->pay_date)->toDateString()
+            : now()->toDateString();
+
+        try {
+            $this->autoPost->postPayroll(
+                branchId: (int) $run->branch_id,
+                payrollRunId: (int) $run->id,
+                date: $date,
+                grossExpense: (string) $grossExpense,
+                netPayable: (string) $net,
+                liabilities: (string) $liabilities,
+                memo: "Payroll Run {$run->run_no} ({$run->period})",
+            );
+
+            // Also record Net Salary disbursement in Bank Statement if branch has an active bank account
+            if ($net->isPositive()) {
+                $bankAccountId = DB::table('bank_accounts')
+                    ->where('branch_id', $run->branch_id)
+                    ->where('is_active', true)
+                    ->orderBy('id')
+                    ->value('id');
+
+                if ($bankAccountId !== null) {
+                    $exists = DB::table('bank_statement_lines')
+                        ->where('branch_id', $run->branch_id)
+                        ->where('bank_account_id', (int) $bankAccountId)
+                        ->where('reference', (string) $run->run_no)
+                        ->exists();
+
+                    if (! $exists) {
+                        $now = CarbonImmutable::now('Africa/Addis_Ababa');
+                        DB::table('bank_statement_lines')->insert([
+                            'branch_id' => (int) $run->branch_id,
+                            'bank_account_id' => (int) $bankAccountId,
+                            'sender_name' => 'Staff Payroll Disbursement',
+                            'statement_date' => $date,
+                            'reference' => (string) $run->run_no,
+                            'description' => "Monthly Payroll {$run->period} ({$run->run_no})",
+                            'amount' => (string) $net->negated(),
+                            'credit' => '0.00',
+                            'debit' => (string) $net,
+                            'status' => 'matched',
+                            'matched_at' => $now,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ]);
+                    }
+                }
+            }
 
             return true;
         } catch (Throwable) {

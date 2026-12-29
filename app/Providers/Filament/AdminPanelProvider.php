@@ -20,7 +20,10 @@ use App\Modules\Finance\Filament\Pages\OperatingExpensesPage;
 use App\Modules\Finance\Filament\Pages\TrialBalancePage;
 use App\Modules\Fleet\Filament\Pages\FleetCostDashboardPage;
 use App\Modules\Fleet\Filament\Pages\FleetOperationsPage;
+use App\Modules\Hr\Filament\Pages\HrCompliancePage;
 use App\Modules\Hr\Filament\Pages\HrDashboardPage;
+use App\Modules\Hr\Filament\Pages\LeaveAndAttendancePage;
+use App\Modules\Hr\Filament\Pages\PayrollPage;
 use App\Modules\Reporting\Filament\Pages\OwnerDashboardPage;
 use App\Modules\Reporting\Filament\Pages\ReportViewerPage;
 use App\Modules\Van\Filament\Pages\VanSettlementPage;
@@ -122,6 +125,9 @@ class AdminPanelProvider extends PanelProvider
                 BalanceSheetPage::class,
                 OperatingExpensesPage::class,
                 HrDashboardPage::class,
+                PayrollPage::class,
+                LeaveAndAttendancePage::class,
+                HrCompliancePage::class,
                 FleetOperationsPage::class,
                 FleetCostDashboardPage::class,
                 OwnerDashboardPage::class,
