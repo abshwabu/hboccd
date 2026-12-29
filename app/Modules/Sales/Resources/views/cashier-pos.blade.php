@@ -271,6 +271,8 @@
                                 </div>
 
                                 @if ($customerCheck !== null)
+                                    @php($emptiesCasesRaw = $customerCheck['empties_balance']['cases'] ?? 0)
+                                    @php($emptiesCasesCount = is_array($emptiesCasesRaw) ? (int) array_sum($emptiesCasesRaw) : (int) $emptiesCasesRaw)
                                     <div class="hb-guide-banner {{ ! $customerCheck['credit_allowed'] ? 'is-amber' : '' }}">
                                         <div class="hb-guide-banner-left">
                                             <x-filament::icon icon="heroicon-o-user-circle" />
@@ -281,7 +283,7 @@
                                                 <p class="hb-guide-text hb-num">
                                                     Credit Limit: <strong>ETB {{ $customerCheck['credit_limit'] }}</strong> ·
                                                     Open Exposure: <strong>ETB {{ $customerCheck['open_exposure'] }}</strong> ·
-                                                    Empties Held: <strong>{{ $customerCheck['empties_balance']['cases'] ?? 0 }} cases</strong>
+                                                    Empties Held: <strong>{{ $emptiesCasesCount }} cases</strong>
                                                     @if (! $customerCheck['credit_allowed'])
                                                         — <span>{{ $customerCheck['credit_reason'] }}</span>
                                                     @endif
