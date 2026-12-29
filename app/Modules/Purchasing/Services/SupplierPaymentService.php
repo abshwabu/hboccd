@@ -197,6 +197,41 @@ class SupplierPaymentService implements SupplierPaymentServiceContract
                     'user_id' => $user->id,
                     'notes' => "Payment ({$payment->method}) for {$invoice->supplier_invoice_no}",
                 ]);
+
+                // Automatically record outgoing bank transfer in Bank Statement as a Debit
+                if ($payment->method === SupplierPayment::METHOD_BANK && $payment->bank_account_id !== null) {
+                    $reference = ($payment->transaction_ref !== null && $payment->transaction_ref !== '')
+                        ? $payment->transaction_ref
+                        : $payment->payment_no;
+
+                    $exists = DB::table('bank_statement_lines')
+                        ->where('branch_id', $payment->branch_id)
+                        ->where('bank_account_id', $payment->bank_account_id)
+                        ->where('reference', $reference)
+                        ->exists();
+
+                    if (! $exists) {
+                        $supplierName = (string) (DB::table('suppliers')->where('id', $payment->supplier_id)->value('name') ?? 'Supplier');
+                        $paidAmt = Rounding::money($payment->amount_paid);
+
+                        DB::table('bank_statement_lines')->insert([
+                            'branch_id' => $payment->branch_id,
+                            'bank_account_id' => $payment->bank_account_id,
+                            'sender_name' => $supplierName,
+                            'statement_date' => $now->toDateString(),
+                            'reference' => $reference,
+                            'description' => "Supplier Payment {$payment->payment_no} (Invoice {$invoice->supplier_invoice_no})",
+                            'amount' => (string) $paidAmt->negated(),
+                            'credit' => '0.00',
+                            'debit' => (string) $paidAmt,
+                            'status' => 'matched',
+                            'matched_at' => $now,
+                            'matched_by' => $user->id,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ]);
+                    }
+                }
             }
 
             // Append withholding debit to append-only supplier_ledger

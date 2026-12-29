@@ -580,6 +580,10 @@ class DepotSalesService implements DepotSalesServiceContract
 
             $this->updateOrderPaidState($invoice, $now);
 
+            if ($method === Payment::METHOD_BANK && $payment->bank_account_id !== null) {
+                $this->syncBankStatementLine($payment, $invoice, $now, 'unmatched');
+            }
+
             PaymentReceived::dispatch(
                 $invoice->branch_id,
                 $payment->id,
@@ -620,6 +624,10 @@ class DepotSalesService implements DepotSalesServiceContract
                 $this->updateOrderPaidState($payment->invoice, $now);
             }
 
+            if ($payment->method === Payment::METHOD_BANK && $payment->bank_account_id !== null) {
+                $this->syncBankStatementLine($payment, $payment->invoice, $now, 'matched', $financeUser->id);
+            }
+
             PaymentConfirmed::dispatch(
                 $payment->branch_id,
                 $payment->id,
@@ -632,6 +640,74 @@ class DepotSalesService implements DepotSalesServiceContract
 
             return $payment->refresh();
         });
+    }
+
+    private function syncBankStatementLine(
+        Payment $payment,
+        ?SalesInvoice $invoice,
+        CarbonImmutable $now,
+        string $status,
+        ?int $matchedBy = null,
+    ): void {
+        if ($payment->bank_account_id === null) {
+            return;
+        }
+
+        $reference = ($payment->transaction_ref !== null && $payment->transaction_ref !== '')
+            ? $payment->transaction_ref
+            : $payment->payment_no;
+
+        $existing = DB::table('bank_statement_lines')
+            ->where('branch_id', $payment->branch_id)
+            ->where('bank_account_id', $payment->bank_account_id)
+            ->where('reference', $reference)
+            ->first(['id', 'status']);
+
+        if ($existing !== null) {
+            if ($status === 'matched' && $existing->status !== 'matched') {
+                DB::table('bank_statement_lines')
+                    ->where('id', $existing->id)
+                    ->update([
+                        'status' => 'matched',
+                        'matched_at' => $now,
+                        'matched_by' => $matchedBy,
+                        'updated_at' => $now,
+                    ]);
+            }
+
+            return;
+        }
+
+        $senderName = 'Walk-in Customer';
+        if ($payment->customer_id !== null) {
+            $customerName = DB::table('customers')->where('id', $payment->customer_id)->value('name');
+            if (is_string($customerName) && $customerName !== '') {
+                $senderName = $customerName;
+            }
+        } elseif ($invoice !== null && is_string($invoice->walk_in_name) && trim($invoice->walk_in_name) !== '') {
+            $senderName = trim($invoice->walk_in_name);
+        }
+
+        $amount = (string) Rounding::money($payment->amount);
+
+        DB::table('bank_statement_lines')->insert([
+            'branch_id' => $payment->branch_id,
+            'bank_account_id' => $payment->bank_account_id,
+            'sender_name' => $senderName,
+            'statement_date' => $now->toDateString(),
+            'reference' => $reference,
+            'description' => $invoice !== null
+                ? "Sales Payment {$payment->payment_no} (Invoice {$invoice->invoice_no})"
+                : "Sales Payment {$payment->payment_no}",
+            'amount' => $amount,
+            'credit' => $amount,
+            'debit' => '0.00',
+            'status' => $status,
+            'matched_at' => $status === 'matched' ? $now : null,
+            'matched_by' => $status === 'matched' ? $matchedBy : null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
     }
 
     public function approveUnconfirmedBankReleaseException(SalesOrder $order, string $reason, User $manager): SalesOrder

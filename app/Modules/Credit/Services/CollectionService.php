@@ -77,6 +77,34 @@ class CollectionService implements CollectionServiceContract
                 'updated_at' => $now,
             ]);
 
+            if ($method === 'bank' && ! empty($options['bank_account_id'])) {
+                $bankAccountId = (int) $options['bank_account_id'];
+                $reference = ! empty($options['transaction_ref']) ? trim((string) $options['transaction_ref']) : $paymentNo;
+                $exists = DB::table('bank_statement_lines')
+                    ->where('branch_id', $branchId)
+                    ->where('bank_account_id', $bankAccountId)
+                    ->where('reference', $reference)
+                    ->exists();
+
+                if (! $exists) {
+                    $customerName = (string) (DB::table('customers')->where('id', $customerId)->value('name') ?? "Customer #{$customerId}");
+                    DB::table('bank_statement_lines')->insert([
+                        'branch_id' => $branchId,
+                        'bank_account_id' => $bankAccountId,
+                        'sender_name' => $customerName,
+                        'statement_date' => $now->toDateString(),
+                        'reference' => $reference,
+                        'description' => "Customer Collection {$paymentNo}",
+                        'amount' => (string) $amtDec,
+                        'credit' => (string) $amtDec,
+                        'debit' => '0.00',
+                        'status' => 'unmatched',
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                }
+            }
+
             $chequeId = null;
             if ($method === 'cheque') {
                 /** @var Cheque $cheque */

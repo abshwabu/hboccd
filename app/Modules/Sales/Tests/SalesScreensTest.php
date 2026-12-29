@@ -99,6 +99,16 @@ test('Filament sales screens enforce role-based access and Finance bank queue co
 
     expect($payment->refresh()->status)->toBe(Payment::STATUS_CONFIRMED);
     expect($payment->confirmed_by)->toBe($this->finance->id);
+
+    $stmtLine = DB::table('bank_statement_lines')
+        ->where('branch_id', $this->sha->id)
+        ->where('bank_account_id', $bankAccountId)
+        ->where('reference', 'CBE-QUEUE-77')
+        ->first();
+    expect($stmtLine)->not->toBeNull();
+    expect((float) $stmtLine->credit)->toBe(4500.0);
+    expect((float) $stmtLine->debit)->toBe(0.0);
+    expect($stmtLine->status)->toBe('matched');
 });
 
 test('SalesInvoice and GatePass expose Printable contract payloads', function (): void {
