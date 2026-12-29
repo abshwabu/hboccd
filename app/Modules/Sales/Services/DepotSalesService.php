@@ -578,7 +578,7 @@ class DepotSalesService implements DepotSalesServiceContract
                 'allocated_at' => $now,
             ]);
 
-            $this->updateOrderPaidState($invoice, $now);
+            $this->updateOrderPaidState($invoice, $now, $cashier);
 
             if ($method === Payment::METHOD_BANK && $payment->bank_account_id !== null) {
                 $this->syncBankStatementLine($payment, $invoice, $now, 'unmatched');
@@ -621,7 +621,7 @@ class DepotSalesService implements DepotSalesServiceContract
             ])->save();
 
             if ($payment->invoice !== null) {
-                $this->updateOrderPaidState($payment->invoice, $now);
+                $this->updateOrderPaidState($payment->invoice, $now, $financeUser);
             }
 
             if ($payment->method === Payment::METHOD_BANK && $payment->bank_account_id !== null) {
@@ -1170,13 +1170,8 @@ class DepotSalesService implements DepotSalesServiceContract
         throw new DomainException("No release without full confirmed payment or approved credit (due: {$netDue} ETB, confirmed: {$confirmedPaid} ETB).");
     }
 
-    private function updateOrderPaidState(SalesInvoice $invoice, CarbonImmutable $now): void
+    private function updateOrderPaidState(SalesInvoice $invoice, CarbonImmutable $now, ?User $actor = null): void
     {
-        $order = $invoice->order;
-        if ($order === null || $order->status !== SalesOrder::STATUS_INVOICED) {
-            return;
-        }
-
         $netDue = Rounding::money($invoice->net_due);
         $confirmedPaid = BigDecimal::of((string) (Payment::withoutGlobalScopes()
             ->where('invoice_id', $invoice->id)
@@ -1184,10 +1179,29 @@ class DepotSalesService implements DepotSalesServiceContract
             ->sum('amount') ?: '0'));
 
         if ($confirmedPaid->isGreaterThanOrEqualTo($netDue)) {
-            $order->forceFill([
-                'status' => SalesOrder::STATUS_PAID,
-                'paid_at' => $now,
-            ])->save();
+            $order = $invoice->order;
+            if ($order !== null && $order->status === SalesOrder::STATUS_INVOICED) {
+                $order->forceFill([
+                    'status' => SalesOrder::STATUS_PAID,
+                    'paid_at' => $now,
+                ])->save();
+            }
+
+            if ($invoice->status === SalesInvoice::STATUS_DRAFT) {
+                $invoice->post($actor);
+                SalesInvoicePosted::dispatch(
+                    $invoice->branch_id,
+                    $invoice->id,
+                    $invoice->invoice_no,
+                    $invoice->customer_id,
+                    $invoice->goods_pre_vat,
+                    $invoice->vat_total,
+                    $invoice->deposit_total,
+                    $invoice->empties_credit_total,
+                    $invoice->net_due,
+                    $actor?->id ?? 0,
+                );
+            }
         }
     }
 }

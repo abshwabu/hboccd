@@ -80,9 +80,23 @@ test('Filament sales screens enforce role-based access and Finance bank queue co
         'updated_at' => now(),
     ]);
 
+    $invoice = SalesInvoice::withoutGlobalScopes()->create([
+        'invoice_no' => 'INV-SHA-BANK-01',
+        'branch_id' => $this->sha->id,
+        'channel' => SalesInvoice::CHANNEL_DEPOT,
+        'status' => SalesInvoice::STATUS_DRAFT,
+        'goods_pre_vat' => '3913.04',
+        'vat_total' => '586.96',
+        'goods_incl_vat' => '4500.00',
+        'deposit_total' => '0.00',
+        'empties_credit_total' => '0.00',
+        'net_due' => '4500.00',
+    ]);
+
     $payment = Payment::withoutGlobalScopes()->create([
         'branch_id' => $this->sha->id,
         'payment_no' => 'RCP-SHA-BANK-01',
+        'invoice_id' => $invoice->id,
         'method' => Payment::METHOD_BANK,
         'bank_account_id' => $bankAccountId,
         'transaction_ref' => 'CBE-QUEUE-77',
@@ -99,6 +113,7 @@ test('Filament sales screens enforce role-based access and Finance bank queue co
 
     expect($payment->refresh()->status)->toBe(Payment::STATUS_CONFIRMED);
     expect($payment->confirmed_by)->toBe($this->finance->id);
+    expect($invoice->refresh()->status)->toBe(SalesInvoice::STATUS_POSTED);
 
     $stmtLine = DB::table('bank_statement_lines')
         ->where('branch_id', $this->sha->id)
