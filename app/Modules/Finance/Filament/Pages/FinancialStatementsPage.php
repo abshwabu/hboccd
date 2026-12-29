@@ -6,7 +6,10 @@ use App\Models\User;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\BranchContextContract;
 use App\Modules\Finance\Contracts\FinancialReportingServiceContract;
+use App\Modules\Finance\Services\OperationalAutoPostingSyncService;
 use Carbon\CarbonImmutable;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 
 class FinancialStatementsPage extends Page
@@ -46,6 +49,30 @@ class FinancialStatementsPage extends Page
         $now = CarbonImmutable::now('Africa/Addis_Ababa');
         $this->fromDate = $now->startOfMonth()->toDateString();
         $this->toDate = $now->toDateString();
+
+        $branchId = $this->consolidated ? null : app(BranchContextContract::class)->currentBranchId();
+        app(OperationalAutoPostingSyncService::class)->syncAll($branchId);
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('syncLedger')
+                ->label('Sync Sales & Purchases to Ledger')
+                ->icon('heroicon-o-arrow-path')
+                ->color('primary')
+                ->action(function (): void {
+                    $branchId = $this->consolidated ? null : app(BranchContextContract::class)->currentBranchId();
+                    $counts = app(OperationalAutoPostingSyncService::class)->syncAll($branchId);
+                    $total = $counts['sales'] + $counts['supplier_invoices'] + $counts['supplier_payments'];
+
+                    Notification::make()
+                        ->title($total > 0 ? "Posted {$total} transaction(s) to General Ledger" : 'General Ledger is already up to date')
+                        ->body("Sales: {$counts['sales']} · Supplier Invoices: {$counts['supplier_invoices']} · Supplier Payments: {$counts['supplier_payments']}")
+                        ->success()
+                        ->send();
+                }),
+        ];
     }
 
     /**

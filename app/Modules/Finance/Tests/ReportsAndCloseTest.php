@@ -11,6 +11,7 @@ use App\Modules\Finance\Contracts\FinancialReportingServiceContract;
 use App\Modules\Finance\Database\Seeders\ChartOfAccountsSeeder;
 use App\Modules\Finance\Models\FiscalPeriod;
 use App\Modules\Finance\Models\MonthEndClose;
+use App\Modules\Finance\Services\OperationalAutoPostingSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 
@@ -105,4 +106,100 @@ test('month-end close requires all 4 checklist items before signing off and lock
 
     expect($close->status)->toBe(MonthEndClose::STATUS_SIGNED_OFF);
     expect($dec->refresh()->status)->toBe(FiscalPeriod::STATUS_LOCKED);
+});
+
+test('OperationalAutoPostingSyncService syncs posted sales, supplier invoices, and supplier payments into Financial Statements', function (): void {
+    $supplierId = (int) DB::table('suppliers')->insertGetId([
+        'code' => 'EABSC',
+        'name' => 'East Africa Bottling S.C.',
+        'is_active' => true,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $supplierInvoiceId = (int) DB::table('supplier_invoices')->insertGetId([
+        'branch_id' => $this->sha->id,
+        'invoice_no' => 'SHA-BI-SYNC-01',
+        'supplier_id' => $supplierId,
+        'invoice_date' => '2026-12-15',
+        'supplier_invoice_no' => 'BOTTLER-SYNC-01',
+        'status' => 'approved',
+        'total_a' => '8000.00',
+        'total_b' => '1000.00',
+        'total_c' => '0.00',
+        'total_d' => '1000.00',
+        'total_e' => '10000.00',
+        'total_f' => '1500.00',
+        'total_g' => '11500.00',
+        'total_h' => '300.00',
+        'total_i' => '11200.00',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    DB::table('supplier_payments')->insert([
+        'branch_id' => $this->sha->id,
+        'payment_no' => 'SHA-SP-SYNC-01',
+        'supplier_id' => $supplierId,
+        'supplier_invoice_id' => $supplierInvoiceId,
+        'method' => 'bank',
+        'amount_paid' => '11200.00',
+        'withholding_amount' => '300.00',
+        'status' => 'paid',
+        'created_by' => $this->gm->id,
+        'paid_at' => '2026-12-16 10:00:00',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $salesInvoiceId = (int) DB::table('sales_invoices')->insertGetId([
+        'invoice_no' => 'SHA-INV-SYNC-01',
+        'branch_id' => $this->sha->id,
+        'channel' => 'depot',
+        'status' => 'posted',
+        'goods_pre_vat' => '20000.00',
+        'vat_total' => '3000.00',
+        'goods_incl_vat' => '23000.00',
+        'deposit_total' => '0.00',
+        'empties_credit_total' => '0.00',
+        'net_due' => '23000.00',
+        'posted_at' => '2026-12-18 11:00:00',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    DB::table('payments')->insert([
+        'branch_id' => $this->sha->id,
+        'payment_no' => 'SHA-RCP-SYNC-01',
+        'invoice_id' => $salesInvoiceId,
+        'method' => 'cash',
+        'amount' => '23000.00',
+        'status' => 'confirmed',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $counts = app(OperationalAutoPostingSyncService::class)->syncAll($this->sha->id);
+    expect($counts)->toBe(['sales' => 1, 'supplier_invoices' => 1, 'supplier_payments' => 1]);
+
+    // Running syncAll a second time is strictly idempotent
+    $countsAgain = app(OperationalAutoPostingSyncService::class)->syncAll($this->sha->id);
+    expect($countsAgain)->toBe(['sales' => 0, 'supplier_invoices' => 0, 'supplier_payments' => 0]);
+
+    /** @var FinancialReportingServiceContract $reports */
+    $reports = app(FinancialReportingServiceContract::class);
+
+    $tb = $reports->trialBalance($this->sha->id, '2026-12-31');
+    expect($tb['balanced'])->toBeTrue();
+    expect((float) $tb['total_debit'])->toBeGreaterThan(0);
+
+    $pl = $reports->incomeStatement($this->sha->id, '2026-12-01', '2026-12-31');
+    expect($pl['total_income'])->toBe('20000.00');
+
+    $tax = $reports->taxReports($this->sha->id, '2026-12-01', '2026-12-31');
+    expect($tax['output_vat'])->toBe('3000.00');
+    expect($tax['input_vat'])->toBe('1500.00');
+    expect($tax['net_vat_payable'])->toBe('1500.00');
+    expect($tax['withholding_payable'])->toBe('300.00');
+    expect($tax['excise_cost'])->toBe('1000.00');
 });

@@ -26,7 +26,12 @@ use App\Modules\Finance\Services\FinancialReportingService;
 use App\Modules\Finance\Services\InventoryCostService;
 use App\Modules\Finance\Services\JournalService;
 use App\Modules\Finance\Services\LedgerAndBankingService;
+use App\Modules\Finance\Services\OperationalAutoPostingSyncService;
 use App\Modules\Migration\Contracts\ImportRegistryContract;
+use App\Modules\Purchasing\Events\SupplierInvoiceRegistered;
+use App\Modules\Purchasing\Events\SupplierPaymentPaid;
+use App\Modules\Sales\Events\SalesInvoicePosted;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -48,6 +53,8 @@ class FinanceServiceProvider extends ServiceProvider
 
         $this->app->singleton(FinancialReportingService::class);
         $this->app->alias(FinancialReportingService::class, FinancialReportingServiceContract::class);
+
+        $this->app->singleton(OperationalAutoPostingSyncService::class);
     }
 
     public function boot(): void
@@ -68,5 +75,17 @@ class FinanceServiceProvider extends ServiceProvider
         if ($this->app->bound(ImportRegistryContract::class)) {
             $this->app->make(ImportRegistryContract::class)->register(new ChartOfAccountsImportDefinition);
         }
+
+        Event::listen(SalesInvoicePosted::class, function (SalesInvoicePosted $event): void {
+            $this->app->make(OperationalAutoPostingSyncService::class)->syncSalesInvoice($event->invoiceId);
+        });
+
+        Event::listen(SupplierInvoiceRegistered::class, function (SupplierInvoiceRegistered $event): void {
+            $this->app->make(OperationalAutoPostingSyncService::class)->syncSupplierInvoice($event->subjectId);
+        });
+
+        Event::listen(SupplierPaymentPaid::class, function (SupplierPaymentPaid $event): void {
+            $this->app->make(OperationalAutoPostingSyncService::class)->syncSupplierPayment($event->subjectId);
+        });
     }
 }
