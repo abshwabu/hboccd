@@ -415,7 +415,7 @@ class CashierPosPage extends Page
                         ->tel()
                         ->maxLength(40),
                     TextInput::make('license_no')
-                        ->label('Business Licence No')
+                        ->label('TIN Number')
                         ->maxLength(100),
                     TextInput::make('id_number')
                         ->label('ID Number')
