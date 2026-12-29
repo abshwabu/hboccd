@@ -247,3 +247,71 @@ test('CashierPosPage enforces 3-step product -> customer -> payment workflow', f
     $viewData = $reflection->invoke($pos);
     expect($viewData)->toHaveKeys(['products', 'customers', 'invoices', 'cartItems', 'cartTotals']);
 });
+
+test('CashierPosPage quickAddCustomer modal creates customer in active branch, selects it, and advances to payment', function (): void {
+    $this->actingAs($this->cashier);
+
+    $product = DB::table('products')->where('status', 'active')->first(['id', 'units_per_case']);
+    $productId = (int) $product->id;
+    $upc = max(1, (int) $product->units_per_case);
+
+    $zoneId = (int) DB::table('zones')->insertGetId([
+        'branch_id' => $this->sha->id,
+        'code' => 'Z-QC',
+        'name' => 'Quick Cust Zone',
+        'type' => 'main',
+        'is_active' => true,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $locationId = (int) DB::table('locations')->insertGetId([
+        'branch_id' => $this->sha->id,
+        'zone_id' => $zoneId,
+        'code' => 'LOC-QC-1',
+        'status' => 'active',
+        'pick_priority' => 1,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $batchId = (int) DB::table('batches')->insertGetId([
+        'product_id' => $productId,
+        'batch_code' => 'LOAD-QC-1',
+        'production_date' => now()->toDateString(),
+        'expiry_date' => now()->addMonths(6)->toDateString(),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    DB::table('stock_balances')->insert([
+        'branch_id' => $this->sha->id,
+        'product_id' => $productId,
+        'batch_id' => $batchId,
+        'location_id' => $locationId,
+        'status' => 'available',
+        'quantity_units' => 5 * $upc,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    Livewire\Livewire::test(CashierPosPage::class)
+        ->call('addToCart', $productId)
+        ->call('goToStep', 2)
+        ->assertSet('step', 2)
+        ->callAction('quickAddCustomer', [
+            'name' => 'Selam Mini Market',
+            'code' => 'SELAM-MM',
+            'phone' => '+251911223344',
+            'license_no' => 'LIC-9090',
+        ])
+        ->assertHasNoActionErrors()
+        ->assertSet('customerType', 'registered')
+        ->assertSet('step', 3);
+
+    $created = DB::table('customers')
+        ->where('branch_id', $this->sha->id)
+        ->where('code', 'SELAM-MM')
+        ->first();
+
+    expect($created)->not->toBeNull();
+    expect($created->name)->toBe('Selam Mini Market');
+    expect($created->status)->toBe('active');
+});

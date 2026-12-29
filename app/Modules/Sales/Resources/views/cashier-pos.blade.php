@@ -258,16 +258,27 @@
 
                         <div class="hb-panel-body" style="display: flex; flex-direction: column; gap: 16px;">
                             @if ($customerType === 'registered')
-                                <div class="hb-search-input-wrap">
-                                    <span class="hb-search-icon" aria-hidden="true">
-                                        <x-filament::icon icon="heroicon-o-magnifying-glass" />
-                                    </span>
-                                    <input
-                                        type="text"
-                                        wire:model.live.debounce.250ms="customerSearch"
-                                        placeholder="Search customer name, code, phone, or licence no..."
-                                        class="hb-search-input"
-                                    />
+                                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+                                    <div class="hb-search-input-wrap" style="flex: 1 1 240px;">
+                                        <span class="hb-search-icon" aria-hidden="true">
+                                            <x-filament::icon icon="heroicon-o-magnifying-glass" />
+                                        </span>
+                                        <input
+                                            type="text"
+                                            wire:model.live.debounce.250ms="customerSearch"
+                                            placeholder="Search customer name, code, phone, or licence no..."
+                                            class="hb-search-input"
+                                        />
+                                    </div>
+                                    <button
+                                        type="button"
+                                        wire:click="mountAction('quickAddCustomer')"
+                                        class="hb-btn hb-btn-solid"
+                                        style="white-space: nowrap;"
+                                    >
+                                        <x-filament::icon icon="heroicon-o-user-plus" />
+                                        Quick Add Customer
+                                    </button>
                                 </div>
 
                                 @if ($customerCheck !== null)

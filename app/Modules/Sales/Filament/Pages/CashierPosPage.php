@@ -7,9 +7,11 @@ use App\Modules\Catalog\Contracts\DepositResolverContract;
 use App\Modules\Catalog\Contracts\PriceResolverContract;
 use App\Modules\Core\Contracts\AccessServiceContract;
 use App\Modules\Core\Contracts\BranchContextContract;
+use App\Modules\Parties\Models\Customer;
 use App\Modules\Sales\Contracts\DepotSalesServiceContract;
 use App\Modules\Sales\Models\Payment;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Support\CodeGenerator;
 use App\Support\Rounding;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -18,6 +20,8 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\DB;
@@ -381,6 +385,97 @@ class CashierPosPage extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('quickAddCustomer')
+                ->label('Quick Add Customer')
+                ->icon('heroicon-o-user-plus')
+                ->color('primary')
+                ->modalHeading('Quick Add Customer')
+                ->modalDescription('Create a new customer for this branch and immediately continue selling.')
+                ->modalSubmitActionLabel('Save & Continue Selling')
+                ->form([
+                    TextInput::make('name')
+                        ->label('Customer / Shop Name')
+                        ->required()
+                        ->maxLength(200)
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(static function (?string $state, Get $get, Set $set): void {
+                            if (blank($state) || filled($get('code'))) {
+                                return;
+                            }
+
+                            $set('code', CodeGenerator::fromName($state, 60, 'customers'));
+                        }),
+                    TextInput::make('code')
+                        ->label('Customer Code')
+                        ->required()
+                        ->maxLength(60)
+                        ->helperText('Auto-generated from name. You can edit it if needed.'),
+                    TextInput::make('phone')
+                        ->label('Phone Number')
+                        ->tel()
+                        ->maxLength(40),
+                    TextInput::make('license_no')
+                        ->label('Business Licence No')
+                        ->maxLength(100),
+                    TextInput::make('id_number')
+                        ->label('ID Number')
+                        ->maxLength(80),
+                    TextInput::make('address')
+                        ->label('Address / Area')
+                        ->maxLength(255),
+                ])
+                ->action(function (array $data): void {
+                    $branchId = (int) (app(BranchContextContract::class)->currentBranchId() ?? 0);
+                    if ($branchId <= 0) {
+                        Notification::make()
+                            ->title('Select a specific branch first')
+                            ->body('Switch from Consolidated mode to an active branch before adding a customer.')
+                            ->danger()
+                            ->send();
+
+                        return;
+                    }
+
+                    $name = trim((string) $data['name']);
+                    $code = trim((string) ($data['code'] ?? ''));
+                    if ($code === '') {
+                        $code = CodeGenerator::fromName($name, 60, 'customers');
+                    }
+
+                    // Ensure code uniqueness within the active branch
+                    if (DB::table('customers')->where('branch_id', $branchId)->where('code', $code)->exists()) {
+                        $code = CodeGenerator::fromName($name, 60, 'customers');
+                    }
+
+                    /** @var Customer $customer */
+                    $customer = Customer::withoutGlobalScopes()->create([
+                        'branch_id' => $branchId,
+                        'code' => $code,
+                        'name' => $name,
+                        'type' => Customer::TYPE_ACCOUNT,
+                        'phone' => isset($data['phone']) && trim((string) $data['phone']) !== '' ? trim((string) $data['phone']) : null,
+                        'license_no' => isset($data['license_no']) && trim((string) $data['license_no']) !== '' ? trim((string) $data['license_no']) : null,
+                        'id_number' => isset($data['id_number']) && trim((string) $data['id_number']) !== '' ? trim((string) $data['id_number']) : null,
+                        'address' => isset($data['address']) && trim((string) $data['address']) !== '' ? trim((string) $data['address']) : null,
+                        'status' => Customer::STATUS_ACTIVE,
+                        'credit_limit' => '0.00',
+                        'terms_days' => 0,
+                    ]);
+
+                    $this->customerType = 'registered';
+                    $this->selectedCustomerId = $customer->id;
+                    $this->customerSearch = '';
+
+                    if ($this->step === 2 && $this->cart !== []) {
+                        $this->goToStep(3);
+                    }
+
+                    Notification::make()
+                        ->title("Customer {$customer->name} ({$customer->code}) added")
+                        ->body('Customer has been selected so you can continue selling right away.')
+                        ->success()
+                        ->send();
+                }),
             Action::make('recordPayment')
                 ->label('Pay Existing Invoice (F2)')
                 ->icon('heroicon-o-banknotes')
