@@ -36,7 +36,7 @@
                                 <td class="p-2">{{ $row['payment_method'] }}</td>
                                 <td class="p-2">{{ $row['description'] }}</td>
                                 <td class="p-2 text-center">{{ $row['has_receipt'] ? 'Yes' : '—' }}</td>
-                                <td class="p-2 text-right tabular-nums">{{ $row['amount'] }}</td>
+                                <td class="p-2 text-right tabular-nums">{{ \App\Support\Rounding::formatMoney($row['amount']) }}</td>
                                 <td class="p-2 uppercase text-xs">{{ $row['status'] }}</td>
                             </tr>
                         @empty
@@ -48,7 +48,7 @@
                     <tfoot>
                         <tr class="border-t-2 bg-gray-100 font-bold dark:bg-gray-800">
                             <td colspan="5" class="p-2 text-right">TOTAL</td>
-                            <td class="p-2 text-right tabular-nums">{{ $data['total_etb'] }}</td>
+                            <td class="p-2 text-right tabular-nums">{{ \App\Support\Rounding::formatMoney($data['total_etb']) }}</td>
                             <td class="p-2"></td>
                         </tr>
                     </tfoot>

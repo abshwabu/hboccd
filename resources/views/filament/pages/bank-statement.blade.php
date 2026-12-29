@@ -47,7 +47,7 @@
                         <x-filament::icon icon="heroicon-o-arrow-down-left" />
                     </span>
                 </div>
-                <div class="hb-kpi-value hb-num" style="color: var(--hb-emerald-text);">ETB {{ $data['total_credit'] }}</div>
+                <div class="hb-kpi-value hb-num" style="color: var(--hb-emerald-text);">ETB {{ \App\Support\Rounding::formatMoney($data['total_credit']) }}</div>
             </div>
 
             <div class="hb-kpi">
@@ -57,7 +57,7 @@
                         <x-filament::icon icon="heroicon-o-arrow-up-right" />
                     </span>
                 </div>
-                <div class="hb-kpi-value hb-num" style="color: var(--hb-crimson-text);">ETB {{ $data['total_debit'] }}</div>
+                <div class="hb-kpi-value hb-num" style="color: var(--hb-crimson-text);">ETB {{ \App\Support\Rounding::formatMoney($data['total_debit']) }}</div>
             </div>
 
             <div class="hb-kpi">
@@ -67,7 +67,7 @@
                         <x-filament::icon icon="heroicon-o-building-library" />
                     </span>
                 </div>
-                <div class="hb-kpi-value hb-num">ETB {{ $data['net'] }}</div>
+                <div class="hb-kpi-value hb-num">ETB {{ \App\Support\Rounding::formatMoney($data['net']) }}</div>
             </div>
         </div>
 
@@ -104,10 +104,10 @@
                                 <td class="hb-mono" style="font-weight: 600;">{{ $row['reference'] }}</td>
                                 <td style="color: var(--hb-ink-secondary);">{{ $row['description'] }}</td>
                                 <td class="hb-text-right hb-num" style="font-weight: 600; color: {{ (float) $row['credit'] > 0 ? 'var(--hb-emerald-text)' : 'var(--hb-ink-muted)' }};">
-                                    {{ $row['credit'] }}
+                                    {{ \App\Support\Rounding::formatMoney($row['credit']) }}
                                 </td>
                                 <td class="hb-text-right hb-num" style="font-weight: 600; color: {{ (float) $row['debit'] > 0 ? 'var(--hb-crimson-text)' : 'var(--hb-ink-muted)' }};">
-                                    {{ $row['debit'] }}
+                                    {{ \App\Support\Rounding::formatMoney($row['debit']) }}
                                 </td>
                                 <td>
                                     <span class="hb-pill {{ $row['status'] === 'matched' ? 'hb-tone-emerald' : 'hb-tone-amber' }}">
@@ -125,9 +125,9 @@
                         <tfoot>
                             <tr style="background: var(--hb-surface-subtle); font-weight: 700;">
                                 <td colspan="5" class="hb-text-right" style="padding: 12px 16px;">TOTAL</td>
-                                <td class="hb-text-right hb-num" style="padding: 12px 16px; color: var(--hb-emerald-text);">{{ $data['total_credit'] }}</td>
-                                <td class="hb-text-right hb-num" style="padding: 12px 16px; color: var(--hb-crimson-text);">{{ $data['total_debit'] }}</td>
-                                <td class="hb-num" style="padding: 12px 16px;">Net: {{ $data['net'] }}</td>
+                                <td class="hb-text-right hb-num" style="padding: 12px 16px; color: var(--hb-emerald-text);">{{ \App\Support\Rounding::formatMoney($data['total_credit']) }}</td>
+                                <td class="hb-text-right hb-num" style="padding: 12px 16px; color: var(--hb-crimson-text);">{{ \App\Support\Rounding::formatMoney($data['total_debit']) }}</td>
+                                <td class="hb-num" style="padding: 12px 16px;">Net: {{ \App\Support\Rounding::formatMoney($data['net']) }}</td>
                             </tr>
                         </tfoot>
                     @endif

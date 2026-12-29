@@ -211,7 +211,7 @@ test('OperationalAutoPostingSyncService syncs posted sales, supplier invoices, a
     app(BranchContextContract::class)->setBranch($this->sha->id);
 
     $this->get('/admin/trial-balance')->assertSuccessful()->assertSee('Sales — Full Goods');
-    $this->get('/admin/income-statement')->assertSuccessful()->assertSee('20000.00');
+    $this->get('/admin/income-statement')->assertSuccessful()->assertSee('20,000.00');
     $this->get('/admin/balance-sheet')->assertSuccessful()->assertSee('Cash on Hand');
 
     $tbPage = new TrialBalancePage;

@@ -35,7 +35,7 @@ class AdjustmentRequestResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('request_no')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('reason')->searchable(),
-                Tables\Columns\TextColumn::make('total_value')->label('Value (ETB)')->sortable(),
+                Tables\Columns\TextColumn::make('total_value')->label('Value (ETB)')->numeric(decimalPlaces: 2)->sortable(),
                 Tables\Columns\IconColumn::make('requires_gm_approval')->boolean()->label('GM Req.'),
                 Tables\Columns\TextColumn::make('status')
                     ->badge()

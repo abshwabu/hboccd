@@ -44,17 +44,17 @@
                         <td>{{ $acct['code'] }}</td>
                         <td>{{ $acct['name'] }}</td>
                         <td>{{ ucfirst((string) $acct['type']) }}</td>
-                        <td class="num">{{ $acct['debit'] }}</td>
-                        <td class="num">{{ $acct['credit'] }}</td>
-                        <td class="num">{{ $acct['net'] }}</td>
+                        <td class="num">{{ \App\Support\Rounding::formatMoney($acct['debit']) }}</td>
+                        <td class="num">{{ \App\Support\Rounding::formatMoney($acct['credit']) }}</td>
+                        <td class="num">{{ \App\Support\Rounding::formatMoney($acct['net']) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="6">No posted journal entries found.</td></tr>
                 @endforelse
                 <tr class="total-row">
                     <td colspan="3" class="num">TOTAL</td>
-                    <td class="num">{{ $report['total_debit'] }}</td>
-                    <td class="num">{{ $report['total_credit'] }}</td>
+                    <td class="num">{{ \App\Support\Rounding::formatMoney($report['total_debit']) }}</td>
+                    <td class="num">{{ \App\Support\Rounding::formatMoney($report['total_credit']) }}</td>
                     <td class="num">{{ $report['balanced'] ? 'BALANCED' : 'MISMATCH' }}</td>
                 </tr>
             </tbody>
@@ -74,14 +74,14 @@
                     <tr>
                         <td>{{ $row['code'] }}</td>
                         <td>{{ $row['name'] }}</td>
-                        <td class="num">{{ $row['amount'] }}</td>
+                        <td class="num">{{ \App\Support\Rounding::formatMoney($row['amount']) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="3">No revenue posted in this period.</td></tr>
                 @endforelse
                 <tr class="total-row">
                     <td colspan="2" class="num">TOTAL REVENUE</td>
-                    <td class="num">{{ $report['total_income'] }}</td>
+                    <td class="num">{{ \App\Support\Rounding::formatMoney($report['total_income']) }}</td>
                 </tr>
             </tbody>
         </table>
@@ -100,20 +100,20 @@
                     <tr>
                         <td>{{ $row['code'] }}</td>
                         <td>{{ $row['name'] }}</td>
-                        <td class="num">{{ $row['amount'] }}</td>
+                        <td class="num">{{ \App\Support\Rounding::formatMoney($row['amount']) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="3">No expenses posted in this period.</td></tr>
                 @endforelse
                 <tr class="total-row">
                     <td colspan="2" class="num">TOTAL COGS &amp; EXPENSES</td>
-                    <td class="num">{{ $report['total_expenses'] }}</td>
+                    <td class="num">{{ \App\Support\Rounding::formatMoney($report['total_expenses']) }}</td>
                 </tr>
             </tbody>
         </table>
 
         <div class="grand-box">
-            NET PROFIT / (LOSS): ETB {{ $report['net_profit'] }}
+            NET PROFIT / (LOSS): ETB {{ \App\Support\Rounding::formatMoney($report['net_profit']) }}
         </div>
     @elseif ($statementType === 'balance_sheet')
         <h3>Assets</h3>
@@ -130,14 +130,14 @@
                     <tr>
                         <td>{{ $row['code'] }}</td>
                         <td>{{ $row['name'] }}</td>
-                        <td class="num">{{ $row['amount'] }}</td>
+                        <td class="num">{{ \App\Support\Rounding::formatMoney($row['amount']) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="3">No asset balances recorded.</td></tr>
                 @endforelse
                 <tr class="total-row">
                     <td colspan="2" class="num">TOTAL ASSETS</td>
-                    <td class="num">{{ $report['total_assets'] }}</td>
+                    <td class="num">{{ \App\Support\Rounding::formatMoney($report['total_assets']) }}</td>
                 </tr>
             </tbody>
         </table>
@@ -156,14 +156,14 @@
                     <tr>
                         <td>{{ $row['code'] }}</td>
                         <td>{{ $row['name'] }}</td>
-                        <td class="num">{{ $row['amount'] }}</td>
+                        <td class="num">{{ \App\Support\Rounding::formatMoney($row['amount']) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="3">No liability balances recorded.</td></tr>
                 @endforelse
                 <tr class="total-row">
                     <td colspan="2" class="num">TOTAL LIABILITIES</td>
-                    <td class="num">{{ $report['total_liabilities'] }}</td>
+                    <td class="num">{{ \App\Support\Rounding::formatMoney($report['total_liabilities']) }}</td>
                 </tr>
             </tbody>
         </table>
@@ -182,17 +182,17 @@
                     <tr>
                         <td>{{ $row['code'] }}</td>
                         <td>{{ $row['name'] }}</td>
-                        <td class="num">{{ $row['amount'] }}</td>
+                        <td class="num">{{ \App\Support\Rounding::formatMoney($row['amount']) }}</td>
                     </tr>
                 @endforeach
                 <tr>
                     <td>—</td>
                     <td>Current Period Earnings (Net Profit / Loss)</td>
-                    <td class="num">{{ $report['current_earnings'] }}</td>
+                    <td class="num">{{ \App\Support\Rounding::formatMoney($report['current_earnings']) }}</td>
                 </tr>
                 <tr class="total-row">
                     <td colspan="2" class="num">TOTAL LIABILITIES &amp; EQUITY</td>
-                    <td class="num">{{ $report['liabilities_and_equity'] }}</td>
+                    <td class="num">{{ \App\Support\Rounding::formatMoney($report['liabilities_and_equity']) }}</td>
                 </tr>
             </tbody>
         </table>

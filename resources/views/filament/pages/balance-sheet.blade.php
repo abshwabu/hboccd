@@ -29,7 +29,7 @@
                         <x-filament::icon icon="heroicon-o-building-office-2" />
                     </span>
                 </div>
-                <div class="hb-kpi-value hb-num">ETB {{ $r['total_assets'] }}</div>
+                <div class="hb-kpi-value hb-num">ETB {{ \App\Support\Rounding::formatMoney($r['total_assets']) }}</div>
             </div>
 
             <div class="hb-kpi">
@@ -39,7 +39,7 @@
                         <x-filament::icon icon="heroicon-o-document-text" />
                     </span>
                 </div>
-                <div class="hb-kpi-value hb-num">ETB {{ $r['total_liabilities'] }}</div>
+                <div class="hb-kpi-value hb-num">ETB {{ \App\Support\Rounding::formatMoney($r['total_liabilities']) }}</div>
             </div>
 
             <div class="hb-kpi">
@@ -50,7 +50,7 @@
                     </span>
                 </div>
                 <div class="hb-kpi-value hb-num" style="color: {{ $r['balanced'] ? 'var(--hb-emerald-text)' : 'var(--hb-crimson-text)' }};">
-                    ETB {{ $r['liabilities_and_equity'] }}
+                    ETB {{ \App\Support\Rounding::formatMoney($r['liabilities_and_equity']) }}
                 </div>
             </div>
         </div>
@@ -62,7 +62,7 @@
                     <h3 class="hb-panel-title">Assets</h3>
                     <p class="hb-panel-sub">Cash, Bank, Receivables, Inventory, Input VAT, and Fixed Assets (1xxx)</p>
                 </div>
-                <span class="hb-pill hb-tone-blue hb-num">ETB {{ $r['total_assets'] }}</span>
+                <span class="hb-pill hb-tone-blue hb-num">ETB {{ \App\Support\Rounding::formatMoney($r['total_assets']) }}</span>
             </div>
 
             <div class="hb-table-wrap">
@@ -79,7 +79,7 @@
                             <tr>
                                 <td class="hb-mono" style="font-weight: 700;">{{ $row['code'] }}</td>
                                 <td style="font-weight: 600;">{{ $row['name'] }}</td>
-                                <td class="hb-text-right hb-num" style="font-weight: 600;">{{ $row['amount'] }}</td>
+                                <td class="hb-text-right hb-num" style="font-weight: 600;">{{ \App\Support\Rounding::formatMoney($row['amount']) }}</td>
                             </tr>
                         @empty
                             <tr>
@@ -91,7 +91,7 @@
                         <tfoot>
                             <tr style="background: var(--hb-surface-subtle); font-weight: 700;">
                                 <td colspan="2" class="hb-text-right" style="padding: 12px 16px;">TOTAL ASSETS</td>
-                                <td class="hb-text-right hb-num" style="padding: 12px 16px;">{{ $r['total_assets'] }}</td>
+                                <td class="hb-text-right hb-num" style="padding: 12px 16px;">{{ \App\Support\Rounding::formatMoney($r['total_assets']) }}</td>
                             </tr>
                         </tfoot>
                     @endif
@@ -106,7 +106,7 @@
                     <h3 class="hb-panel-title">Liabilities</h3>
                     <p class="hb-panel-sub">Accounts Payable, GRNI, Output VAT, Withholding Tax, and Customer Empties Deposits (2xxx)</p>
                 </div>
-                <span class="hb-pill hb-tone-amber hb-num">ETB {{ $r['total_liabilities'] }}</span>
+                <span class="hb-pill hb-tone-amber hb-num">ETB {{ \App\Support\Rounding::formatMoney($r['total_liabilities']) }}</span>
             </div>
 
             <div class="hb-table-wrap">
@@ -123,7 +123,7 @@
                             <tr>
                                 <td class="hb-mono" style="font-weight: 700;">{{ $row['code'] }}</td>
                                 <td style="font-weight: 600;">{{ $row['name'] }}</td>
-                                <td class="hb-text-right hb-num" style="font-weight: 600;">{{ $row['amount'] }}</td>
+                                <td class="hb-text-right hb-num" style="font-weight: 600;">{{ \App\Support\Rounding::formatMoney($row['amount']) }}</td>
                             </tr>
                         @empty
                             <tr>
@@ -135,7 +135,7 @@
                         <tfoot>
                             <tr style="background: var(--hb-surface-subtle); font-weight: 700;">
                                 <td colspan="2" class="hb-text-right" style="padding: 12px 16px;">TOTAL LIABILITIES</td>
-                                <td class="hb-text-right hb-num" style="padding: 12px 16px;">{{ $r['total_liabilities'] }}</td>
+                                <td class="hb-text-right hb-num" style="padding: 12px 16px;">{{ \App\Support\Rounding::formatMoney($r['total_liabilities']) }}</td>
                             </tr>
                         </tfoot>
                     @endif
@@ -169,19 +169,19 @@
                             <tr>
                                 <td class="hb-mono" style="font-weight: 700;">{{ $row['code'] }}</td>
                                 <td style="font-weight: 600;">{{ $row['name'] }}</td>
-                                <td class="hb-text-right hb-num" style="font-weight: 600;">{{ $row['amount'] }}</td>
+                                <td class="hb-text-right hb-num" style="font-weight: 600;">{{ \App\Support\Rounding::formatMoney($row['amount']) }}</td>
                             </tr>
                         @endforeach
                         <tr>
                             <td class="hb-mono" style="color: var(--hb-ink-muted);">—</td>
                             <td style="font-weight: 600;">Current Period Earnings (Net Profit / Loss)</td>
-                            <td class="hb-text-right hb-num" style="font-weight: 600;">{{ $r['current_earnings'] }}</td>
+                            <td class="hb-text-right hb-num" style="font-weight: 600;">{{ \App\Support\Rounding::formatMoney($r['current_earnings']) }}</td>
                         </tr>
                     </tbody>
                     <tfoot>
                         <tr style="background: var(--hb-surface-subtle); font-weight: 700;">
                             <td colspan="2" class="hb-text-right" style="padding: 12px 16px;">TOTAL LIABILITIES &amp; EQUITY</td>
-                            <td class="hb-text-right hb-num" style="padding: 12px 16px;">{{ $r['liabilities_and_equity'] }}</td>
+                            <td class="hb-text-right hb-num" style="padding: 12px 16px;">{{ \App\Support\Rounding::formatMoney($r['liabilities_and_equity']) }}</td>
                         </tr>
                     </tfoot>
                 </table>

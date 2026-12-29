@@ -146,7 +146,7 @@ class SupplierPaymentResource extends Resource
                     ->label('Receipt')
                     ->boolean()
                     ->getStateUsing(static fn (SupplierPayment $record): bool => filled($record->receipt_photo)),
-                Tables\Columns\TextColumn::make('amount_paid')->label('Paid (ETB)'),
+                Tables\Columns\TextColumn::make('amount_paid')->label('Paid (ETB)')->numeric(decimalPlaces: 2),
                 Tables\Columns\TextColumn::make('withholding_amount')->label('WHT (ETB)'),
                 Tables\Columns\TextColumn::make('status')->badge(),
             ])

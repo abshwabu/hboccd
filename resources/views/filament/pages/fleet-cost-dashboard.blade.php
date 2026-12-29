@@ -85,10 +85,10 @@
                             </div>
                             <div>
                                 <div class="hb-kpi-label" style="margin-bottom: 4px;">Cost per Case</div>
-                                <div class="hb-kpi-value hb-num">ETB {{ $metrics['cost_per_case'] }}</div>
+                                <div class="hb-kpi-value hb-num">ETB {{ \App\Support\Rounding::formatMoney($metrics['cost_per_case']) }}</div>
                             </div>
                             <div class="hb-kpi-foot">
-                                <span>Vehicle Cost: <strong class="hb-num">ETB {{ $metrics['vehicle_cost'] }}</strong></span>
+                                <span>Vehicle Cost: <strong class="hb-num">ETB {{ \App\Support\Rounding::formatMoney($metrics['vehicle_cost']) }}</strong></span>
                                 <span>Cases: <strong class="hb-num">{{ number_format((int) $metrics['cases_delivered']) }}</strong></span>
                             </div>
                         </div>
@@ -142,9 +142,9 @@
                                         {{ $row['litres_per_100km'] }} L/100km
                                     </span>
                                 </td>
-                                <td class="hb-text-right hb-num" style="font-weight: 600;">ETB {{ $row['total_cost'] }}</td>
+                                <td class="hb-text-right hb-num" style="font-weight: 600;">ETB {{ \App\Support\Rounding::formatMoney($row['total_cost']) }}</td>
                                 <td class="hb-text-right hb-num" style="font-weight: 700; color: var(--hb-crimson-text);">
-                                    ETB {{ $row['cost_per_case'] }}
+                                    ETB {{ \App\Support\Rounding::formatMoney($row['cost_per_case']) }}
                                 </td>
                             </tr>
                         @empty

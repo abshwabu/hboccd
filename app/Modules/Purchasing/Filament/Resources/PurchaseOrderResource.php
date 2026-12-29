@@ -185,8 +185,8 @@ class PurchaseOrderResource extends Resource
                         PurchaseOrder::STATUS_CANCELLED => 'danger',
                         default => 'gray',
                     }),
-                Tables\Columns\TextColumn::make('total_ex_vat')->label('Ex VAT (ETB)'),
-                Tables\Columns\TextColumn::make('total_incl_vat')->label('Incl VAT (ETB)'),
+                Tables\Columns\TextColumn::make('total_ex_vat')->label('Ex VAT (ETB)')->numeric(decimalPlaces: 2),
+                Tables\Columns\TextColumn::make('total_incl_vat')->label('Incl VAT (ETB)')->numeric(decimalPlaces: 2),
                 Tables\Columns\IconColumn::make('requires_gm_approval')->label('GM Req')->boolean(),
                 Tables\Columns\TextColumn::make('confirmed_delivery_date')->date()->placeholder('—'),
             ])

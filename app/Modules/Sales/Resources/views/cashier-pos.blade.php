@@ -41,11 +41,11 @@
                     <div class="hb-grid-3">
                         <div class="hb-subcard">
                             <span class="hb-kpi-label">Net Invoice Due</span>
-                            <div class="hb-kpi-value hb-num">ETB {{ $completedSale['net_due'] }}</div>
+                            <div class="hb-kpi-value hb-num">ETB {{ \App\Support\Rounding::formatMoney($completedSale['net_due']) }}</div>
                         </div>
                         <div class="hb-subcard">
                             <span class="hb-kpi-label">Amount Recorded</span>
-                            <div class="hb-kpi-value hb-num" style="color: var(--hb-emerald-text);">ETB {{ $completedSale['amount_paid'] }}</div>
+                            <div class="hb-kpi-value hb-num" style="color: var(--hb-emerald-text);">ETB {{ \App\Support\Rounding::formatMoney($completedSale['amount_paid']) }}</div>
                         </div>
                         <div class="hb-subcard">
                             <span class="hb-kpi-label">FS #</span>
@@ -103,7 +103,7 @@
                 <div>
                     <div style="font-size: 0.8125rem; font-weight: 700; color: var(--hb-ink);">3. Payment</div>
                     <div class="hb-num" style="font-size: 0.72rem; color: var(--hb-ink-muted);">
-                        ETB {{ $cartTotals['net_due'] }} due
+                        ETB {{ \App\Support\Rounding::formatMoney($cartTotals['net_due']) }} due
                     </div>
                 </div>
             </button>
@@ -171,7 +171,7 @@
                                         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--hb-border);">
                                             <div>
                                                 <div class="hb-num" style="font-size: 0.9375rem; font-weight: 700; color: var(--hb-ink);">
-                                                    {{ $product['price_incl_vat'] !== null ? 'ETB '.$product['price_incl_vat'] : 'Price at checkout' }}
+                                                    {{ $product['price_incl_vat'] !== null ? 'ETB '.\App\Support\Rounding::formatMoney($product['price_incl_vat']) : 'Price at checkout' }}
                                                 </div>
                                                 <span class="hb-pill hb-tone-{{ $stockTone }} hb-num" style="margin-top: 4px;">
                                                     {{ $product['available_cases'] }} cs @if ($product['available_loose'] > 0) + {{ $product['available_loose'] }} u @endif
@@ -292,8 +292,8 @@
                                                     Selected: {{ $customerCheck['name'] }} ({{ $customerCheck['code'] }})
                                                 </p>
                                                 <p class="hb-guide-text hb-num">
-                                                    Credit Limit: <strong>ETB {{ $customerCheck['credit_limit'] }}</strong> ·
-                                                    Open Exposure: <strong>ETB {{ $customerCheck['open_exposure'] }}</strong> ·
+                                                    Credit Limit: <strong>ETB {{ \App\Support\Rounding::formatMoney($customerCheck['credit_limit']) }}</strong> ·
+                                                    Open Exposure: <strong>ETB {{ \App\Support\Rounding::formatMoney($customerCheck['open_exposure']) }}</strong> ·
                                                     Empties Held: <strong>{{ $emptiesCasesCount }} cases</strong>
                                                     @if (! $customerCheck['credit_allowed'])
                                                         — <span>{{ $customerCheck['credit_reason'] }}</span>
@@ -324,7 +324,7 @@
                                             </div>
                                             <div style="text-align: right;">
                                                 <span class="hb-pill {{ $selectedCustomerId === (int) $cust->id ? 'hb-tone-crimson' : 'hb-tone-slate' }} hb-num">
-                                                    {{ $selectedCustomerId === (int) $cust->id ? 'Selected ✓' : 'Limit ETB '.$cust->credit_limit }}
+                                                    {{ $selectedCustomerId === (int) $cust->id ? 'Selected ✓' : 'Limit ETB '.\App\Support\Rounding::formatMoney($cust->credit_limit) }}
                                                 </span>
                                             </div>
                                         </button>
@@ -388,7 +388,7 @@
                                 <h2 class="hb-panel-title">Step 3 — Payment &amp; Complete Sale</h2>
                                 <p class="hb-panel-sub">Choose payment method, enter FS # if printing a fiscal receipt, and record payment.</p>
                             </div>
-                            <span class="hb-pill hb-tone-emerald hb-num">Net Due: ETB {{ $cartTotals['net_due'] }}</span>
+                            <span class="hb-pill hb-tone-emerald hb-num">Net Due: ETB {{ \App\Support\Rounding::formatMoney($cartTotals['net_due']) }}</span>
                         </div>
 
                         <div class="hb-panel-body" style="display: flex; flex-direction: column; gap: 18px;">
@@ -551,11 +551,11 @@
                             <div style="min-width: 0;">
                                 <div style="font-size: 0.8125rem; font-weight: 700; color: var(--hb-ink);">{{ $item['name'] }}</div>
                                 <div class="hb-num" style="font-size: 0.72rem; color: var(--hb-ink-muted);">
-                                    {{ $item['qty_cases'] }} cs × ETB {{ $item['unit_price_incl_vat'] }}
+                                    {{ $item['qty_cases'] }} cs × ETB {{ \App\Support\Rounding::formatMoney($item['unit_price_incl_vat']) }}
                                 </div>
                             </div>
                             <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                                <strong class="hb-num" style="font-size: 0.8125rem; color: var(--hb-ink);">ETB {{ $item['line_total'] }}</strong>
+                                <strong class="hb-num" style="font-size: 0.8125rem; color: var(--hb-ink);">ETB {{ \App\Support\Rounding::formatMoney($item['line_total']) }}</strong>
                                 <button type="button" wire:click="removeFromCart({{ $item['id'] }})" style="border: none; background: transparent; color: var(--hb-ink-muted); cursor: pointer; font-size: 0.85rem;" title="Remove">&times;</button>
                             </div>
                         </div>
@@ -569,21 +569,21 @@
                     <div style="display: flex; flex-direction: column; gap: 6px; font-size: 0.8125rem;">
                         <div style="display: flex; justify-content: space-between; color: var(--hb-ink-secondary);">
                             <span>Full Goods (Incl. VAT)</span>
-                            <span class="hb-num">ETB {{ $cartTotals['goods_incl_vat'] }}</span>
+                            <span class="hb-num">ETB {{ \App\Support\Rounding::formatMoney($cartTotals['goods_incl_vat']) }}</span>
                         </div>
                         <div style="display: flex; justify-content: space-between; color: var(--hb-ink-secondary);">
                             <span>Returnable Deposits</span>
-                            <span class="hb-num">ETB {{ $cartTotals['deposit_total'] }}</span>
+                            <span class="hb-num">ETB {{ \App\Support\Rounding::formatMoney($cartTotals['deposit_total']) }}</span>
                         </div>
                         @if ((float) $cartTotals['empties_credit'] > 0)
                             <div style="display: flex; justify-content: space-between; color: var(--hb-emerald-text);">
                                 <span>Empties Credit</span>
-                                <span class="hb-num">- ETB {{ $cartTotals['empties_credit'] }}</span>
+                                <span class="hb-num">- ETB {{ \App\Support\Rounding::formatMoney($cartTotals['empties_credit']) }}</span>
                             </div>
                         @endif
                         <div style="display: flex; justify-content: space-between; padding-top: 10px; margin-top: 4px; border-top: 1px solid var(--hb-border); font-size: 1rem; font-weight: 700; color: var(--hb-ink);">
                             <span>Net Due</span>
-                            <span class="hb-num">ETB {{ $cartTotals['net_due'] }}</span>
+                            <span class="hb-num">ETB {{ \App\Support\Rounding::formatMoney($cartTotals['net_due']) }}</span>
                         </div>
                     </div>
 
@@ -643,10 +643,10 @@
                                     <td class="hb-mono" style="font-weight: 700;">{{ $inv->invoice_no }}</td>
                                     <td class="hb-mono">{{ $inv->fs_number ?? '—' }}</td>
                                     <td><span class="hb-pill hb-tone-slate">{{ strtoupper($inv->status) }}</span></td>
-                                    <td class="hb-text-right hb-num">ETB {{ $inv->goods_incl_vat }}</td>
-                                    <td class="hb-text-right hb-num">ETB {{ $inv->deposit_total }}</td>
-                                    <td class="hb-text-right hb-num">ETB {{ $inv->empties_credit_total }}</td>
-                                    <td class="hb-text-right hb-num" style="font-weight: 700;">ETB {{ $inv->net_due }}</td>
+                                    <td class="hb-text-right hb-num">ETB {{ \App\Support\Rounding::formatMoney($inv->goods_incl_vat) }}</td>
+                                    <td class="hb-text-right hb-num">ETB {{ \App\Support\Rounding::formatMoney($inv->deposit_total) }}</td>
+                                    <td class="hb-text-right hb-num">ETB {{ \App\Support\Rounding::formatMoney($inv->empties_credit_total) }}</td>
+                                    <td class="hb-text-right hb-num" style="font-weight: 700;">ETB {{ \App\Support\Rounding::formatMoney($inv->net_due) }}</td>
                                 </tr>
                             @empty
                                 <tr>
@@ -664,7 +664,7 @@
                             @foreach ($uncollected as $order)
                                 <li class="hb-num">
                                     <strong>{{ $order->order_no }}</strong>
-                                    — Paid {{ $order->paid_at?->diffForHumans() ?? 'recently' }} (ETB {{ $order->goods_incl_vat }})
+                                    — Paid {{ $order->paid_at?->diffForHumans() ?? 'recently' }} (ETB {{ \App\Support\Rounding::formatMoney($order->goods_incl_vat) }})
                                 </li>
                             @endforeach
                         </ul>

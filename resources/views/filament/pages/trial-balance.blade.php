@@ -29,7 +29,7 @@
                         <x-filament::icon icon="heroicon-o-arrow-trending-up" />
                     </span>
                 </div>
-                <div class="hb-kpi-value hb-num">ETB {{ $r['total_debit'] }}</div>
+                <div class="hb-kpi-value hb-num">ETB {{ \App\Support\Rounding::formatMoney($r['total_debit']) }}</div>
             </div>
 
             <div class="hb-kpi">
@@ -39,7 +39,7 @@
                         <x-filament::icon icon="heroicon-o-arrow-trending-down" />
                     </span>
                 </div>
-                <div class="hb-kpi-value hb-num">ETB {{ $r['total_credit'] }}</div>
+                <div class="hb-kpi-value hb-num">ETB {{ \App\Support\Rounding::formatMoney($r['total_credit']) }}</div>
             </div>
 
             <div class="hb-kpi">
@@ -91,9 +91,9 @@
                                 <td class="hb-mono" style="font-weight: 700;">{{ $acct['code'] }}</td>
                                 <td style="font-weight: 600;">{{ $acct['name'] }}</td>
                                 <td><span class="hb-pill {{ $tone }}">{{ ucfirst((string) $acct['type']) }}</span></td>
-                                <td class="hb-text-right hb-num">{{ $acct['debit'] }}</td>
-                                <td class="hb-text-right hb-num">{{ $acct['credit'] }}</td>
-                                <td class="hb-text-right hb-num" style="font-weight: 600;">{{ $acct['net'] }}</td>
+                                <td class="hb-text-right hb-num">{{ \App\Support\Rounding::formatMoney($acct['debit']) }}</td>
+                                <td class="hb-text-right hb-num">{{ \App\Support\Rounding::formatMoney($acct['credit']) }}</td>
+                                <td class="hb-text-right hb-num" style="font-weight: 600;">{{ \App\Support\Rounding::formatMoney($acct['net']) }}</td>
                             </tr>
                         @empty
                             <tr>
@@ -105,8 +105,8 @@
                         <tfoot>
                             <tr style="background: var(--hb-surface-subtle); font-weight: 700;">
                                 <td colspan="3" class="hb-text-right" style="padding: 12px 16px;">TOTAL</td>
-                                <td class="hb-text-right hb-num" style="padding: 12px 16px;">{{ $r['total_debit'] }}</td>
-                                <td class="hb-text-right hb-num" style="padding: 12px 16px;">{{ $r['total_credit'] }}</td>
+                                <td class="hb-text-right hb-num" style="padding: 12px 16px;">{{ \App\Support\Rounding::formatMoney($r['total_debit']) }}</td>
+                                <td class="hb-text-right hb-num" style="padding: 12px 16px;">{{ \App\Support\Rounding::formatMoney($r['total_credit']) }}</td>
                                 <td class="hb-text-right hb-num" style="padding: 12px 16px; color: {{ $r['balanced'] ? 'var(--hb-emerald-text)' : 'var(--hb-crimson-text)' }};">
                                     {{ $r['balanced'] ? '0.00' : 'Mismatch' }}
                                 </td>

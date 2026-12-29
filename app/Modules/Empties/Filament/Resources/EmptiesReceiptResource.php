@@ -37,7 +37,7 @@ class EmptiesReceiptResource extends Resource
                 Tables\Columns\TextColumn::make('received_at')->dateTime('Y-m-d H:i')->sortable(),
                 Tables\Columns\TextColumn::make('reference_type')->badge(),
                 Tables\Columns\TextColumn::make('party_type')->badge(),
-                Tables\Columns\TextColumn::make('total_credit_etb')->label('Credit (ETB)')->sortable(),
+                Tables\Columns\TextColumn::make('total_credit_etb')->label('Credit (ETB)')->numeric(decimalPlaces: 2)->sortable(),
                 Tables\Columns\TextColumn::make('balance_before.total_value_etb')->label('Owed Before')->placeholder('—'),
                 Tables\Columns\TextColumn::make('balance_after.total_value_etb')->label('Owed Now')->placeholder('—'),
                 Tables\Columns\TextColumn::make('status')

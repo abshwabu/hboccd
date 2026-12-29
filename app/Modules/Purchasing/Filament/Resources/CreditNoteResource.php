@@ -52,7 +52,7 @@ class CreditNoteResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('credit_note_no')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('credit_date')->date()->sortable(),
-                Tables\Columns\TextColumn::make('amount')->label('Amount (ETB)'),
+                Tables\Columns\TextColumn::make('amount')->label('Amount (ETB)')->numeric(decimalPlaces: 2),
                 Tables\Columns\TextColumn::make('claim.claim_no')->label('Claim')->placeholder('—'),
                 Tables\Columns\TextColumn::make('appliedInvoice.supplier_invoice_no')->label('Applied Invoice')->placeholder('—'),
             ])

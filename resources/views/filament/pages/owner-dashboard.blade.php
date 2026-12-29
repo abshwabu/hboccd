@@ -101,14 +101,14 @@
                         <x-filament::icon icon="heroicon-o-banknotes" />
                     </span>
                 </div>
-                <div class="hb-kpi-value hb-num">ETB {{ $d['cash_position']['total_etb'] }}</div>
+                <div class="hb-kpi-value hb-num">ETB {{ \App\Support\Rounding::formatMoney($d['cash_position']['total_etb']) }}</div>
                 <div style="display: flex; flex-direction: column; gap: 6px;">
                     <div class="hb-progress-track">
                         <div class="hb-progress-fill hb-fill-emerald" style="width: {{ $bankSharePct }}%;"></div>
                     </div>
                     <div class="hb-kpi-foot" style="padding-top: 8px;">
-                        <span>Cash: <strong class="hb-num">ETB {{ $d['cash_position']['cash_etb'] }}</strong></span>
-                        <span>Bank: <strong class="hb-num">ETB {{ $d['cash_position']['bank_etb'] }}</strong></span>
+                        <span>Cash: <strong class="hb-num">ETB {{ \App\Support\Rounding::formatMoney($d['cash_position']['cash_etb']) }}</strong></span>
+                        <span>Bank: <strong class="hb-num">ETB {{ \App\Support\Rounding::formatMoney($d['cash_position']['bank_etb']) }}</strong></span>
                     </div>
                 </div>
             </div>
@@ -121,7 +121,7 @@
                         <x-filament::icon icon="heroicon-o-cube" />
                     </span>
                 </div>
-                <div class="hb-kpi-value hb-num">ETB {{ $d['stock_value_etb'] }}</div>
+                <div class="hb-kpi-value hb-num">ETB {{ \App\Support\Rounding::formatMoney($d['stock_value_etb']) }}</div>
                 <div class="hb-kpi-foot">
                     <span>Available stock (weighted avg)</span>
                     <span class="hb-pill hb-tone-slate">FEFO</span>
@@ -136,11 +136,11 @@
                         <x-filament::icon icon="heroicon-o-credit-card" />
                     </span>
                 </div>
-                <div class="hb-kpi-value hb-num">ETB {{ $d['receivables']['total_etb'] }}</div>
+                <div class="hb-kpi-value hb-num">ETB {{ \App\Support\Rounding::formatMoney($d['receivables']['total_etb']) }}</div>
                 <div class="hb-kpi-foot">
                     <span>Overdue ({{ $overduePct }}%)</span>
                     <span class="hb-pill {{ $recOverdue > 0 ? 'hb-tone-crimson' : 'hb-tone-emerald' }} hb-num">
-                        ETB {{ $d['receivables']['overdue_etb'] }}
+                        ETB {{ \App\Support\Rounding::formatMoney($d['receivables']['overdue_etb']) }}
                     </span>
                 </div>
             </div>
@@ -155,7 +155,7 @@
                 </div>
                 <div class="hb-kpi-value hb-num">{{ number_format($exceptionsTotal) }} <span style="font-size: 0.75rem; font-weight: 500; color: var(--hb-ink-muted);">open items</span></div>
                 <div class="hb-kpi-foot">
-                    <span>Claims: <strong class="hb-num">{{ $d['open_claims']['count'] }}</strong> (ETB {{ $d['open_claims']['total_etb'] }})</span>
+                    <span>Claims: <strong class="hb-num">{{ $d['open_claims']['count'] }}</strong> (ETB {{ \App\Support\Rounding::formatMoney($d['open_claims']['total_etb']) }})</span>
                     <span>Appr: <strong class="hb-num">{{ $d['pending_approvals_and_exceptions']['pending_approvals'] }}</strong> · Dev: <strong class="hb-num">{{ $d['pending_approvals_and_exceptions']['open_deviations'] }}</strong></span>
                 </div>
             </div>
@@ -204,11 +204,11 @@
                                         {{ strtoupper($row['channel']) }}
                                     </span>
                                 </td>
-                                <td class="hb-text-right hb-num" style="font-weight: 600;">ETB {{ $row['current_etb'] }}</td>
-                                <td class="hb-text-right hb-num" style="color: var(--hb-ink-muted);">ETB {{ $row['previous_etb'] }}</td>
+                                <td class="hb-text-right hb-num" style="font-weight: 600;">ETB {{ \App\Support\Rounding::formatMoney($row['current_etb']) }}</td>
+                                <td class="hb-text-right hb-num" style="color: var(--hb-ink-muted);">ETB {{ \App\Support\Rounding::formatMoney($row['previous_etb']) }}</td>
                                 <td class="hb-text-right">
                                     <span class="hb-pill {{ $deltaNum > 0 ? 'hb-tone-emerald' : ($deltaNum < 0 ? 'hb-tone-crimson' : 'hb-tone-slate') }} hb-num">
-                                        {{ $deltaNum > 0 ? '+' : '' }}ETB {{ $row['delta_etb'] }}
+                                        {{ $deltaNum > 0 ? '+' : '' }}ETB {{ \App\Support\Rounding::formatMoney($row['delta_etb']) }}
                                     </span>
                                 </td>
                             </tr>
@@ -246,7 +246,7 @@
                         </div>
                         <div class="hb-kpi-foot">
                             <span>Deposit Valuation</span>
-                            <strong class="hb-num">ETB {{ $d['empties_exposure']['customer_etb'] }}</strong>
+                            <strong class="hb-num">ETB {{ \App\Support\Rounding::formatMoney($d['empties_exposure']['customer_etb']) }}</strong>
                         </div>
                     </div>
 
@@ -263,7 +263,7 @@
                         </div>
                         <div class="hb-kpi-foot">
                             <span>Deposit Valuation</span>
-                            <strong class="hb-num">ETB {{ $d['empties_exposure']['bottler_etb'] }}</strong>
+                            <strong class="hb-num">ETB {{ \App\Support\Rounding::formatMoney($d['empties_exposure']['bottler_etb']) }}</strong>
                         </div>
                     </div>
                 </div>

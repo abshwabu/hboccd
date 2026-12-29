@@ -301,9 +301,9 @@ class SupplierInvoiceResource extends Resource
                 Tables\Columns\TextColumn::make('invoice_no')->label('Ref')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('supplier_invoice_no')->label('Bottler Inv No')->searchable(),
                 Tables\Columns\TextColumn::make('invoice_date')->date()->sortable(),
-                Tables\Columns\TextColumn::make('total_g')->label('Gross G (ETB)'),
-                Tables\Columns\TextColumn::make('total_h')->label('WHT H (ETB)'),
-                Tables\Columns\TextColumn::make('total_i')->label('Payable I (ETB)')->sortable(),
+                Tables\Columns\TextColumn::make('total_g')->label('Gross G (ETB)')->numeric(decimalPlaces: 2),
+                Tables\Columns\TextColumn::make('total_h')->label('WHT H (ETB)')->numeric(decimalPlaces: 2),
+                Tables\Columns\TextColumn::make('total_i')->label('Payable I (ETB)')->numeric(decimalPlaces: 2)->sortable(),
                 Tables\Columns\TextColumn::make('max_difference_amount')
                     ->label('Max Diff')
                     ->badge()

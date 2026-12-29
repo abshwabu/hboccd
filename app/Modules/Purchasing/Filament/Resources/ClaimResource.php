@@ -65,7 +65,7 @@ class ClaimResource extends Resource
                 Tables\Columns\TextColumn::make('claim_no')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('claim_type')->badge(),
                 Tables\Columns\TextColumn::make('qty_cases')->label('Cases'),
-                Tables\Columns\TextColumn::make('amount')->label('Amount (ETB)'),
+                Tables\Columns\TextColumn::make('amount')->label('Amount (ETB)')->numeric(decimalPlaces: 2),
                 Tables\Columns\TextColumn::make('deadline')->date()->sortable(),
                 Tables\Columns\TextColumn::make('status')->badge(),
             ])

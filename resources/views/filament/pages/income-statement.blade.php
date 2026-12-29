@@ -35,7 +35,7 @@
                         <x-filament::icon icon="heroicon-o-arrow-down-left" />
                     </span>
                 </div>
-                <div class="hb-kpi-value hb-num" style="color: var(--hb-emerald-text);">ETB {{ $r['total_income'] }}</div>
+                <div class="hb-kpi-value hb-num" style="color: var(--hb-emerald-text);">ETB {{ \App\Support\Rounding::formatMoney($r['total_income']) }}</div>
             </div>
 
             <div class="hb-kpi">
@@ -45,7 +45,7 @@
                         <x-filament::icon icon="heroicon-o-arrow-up-right" />
                     </span>
                 </div>
-                <div class="hb-kpi-value hb-num" style="color: var(--hb-crimson-text);">ETB {{ $r['total_expenses'] }}</div>
+                <div class="hb-kpi-value hb-num" style="color: var(--hb-crimson-text);">ETB {{ \App\Support\Rounding::formatMoney($r['total_expenses']) }}</div>
             </div>
 
             <div class="hb-kpi">
@@ -56,7 +56,7 @@
                     </span>
                 </div>
                 <div class="hb-kpi-value hb-num" style="color: {{ $netProfitFloat >= 0 ? 'var(--hb-emerald-text)' : 'var(--hb-crimson-text)' }};">
-                    ETB {{ $r['net_profit'] }}
+                    ETB {{ \App\Support\Rounding::formatMoney($r['net_profit']) }}
                 </div>
             </div>
         </div>
@@ -68,7 +68,7 @@
                     <h3 class="hb-panel-title">Revenue &amp; Other Income</h3>
                     <p class="hb-panel-sub">All posted income accounts (4xxx) for the selected period</p>
                 </div>
-                <span class="hb-pill hb-tone-emerald hb-num">ETB {{ $r['total_income'] }}</span>
+                <span class="hb-pill hb-tone-emerald hb-num">ETB {{ \App\Support\Rounding::formatMoney($r['total_income']) }}</span>
             </div>
 
             <div class="hb-table-wrap">
@@ -88,7 +88,7 @@
                                 <td class="hb-mono" style="font-weight: 700;">{{ $row['code'] }}</td>
                                 <td style="font-weight: 600;">{{ $row['name'] }}</td>
                                 <td class="hb-text-right hb-num" style="color: var(--hb-ink-muted);">{{ $pct }}</td>
-                                <td class="hb-text-right hb-num" style="font-weight: 600; color: var(--hb-emerald-text);">{{ $row['amount'] }}</td>
+                                <td class="hb-text-right hb-num" style="font-weight: 600; color: var(--hb-emerald-text);">{{ \App\Support\Rounding::formatMoney($row['amount']) }}</td>
                             </tr>
                         @empty
                             <tr>
@@ -100,7 +100,7 @@
                         <tfoot>
                             <tr style="background: var(--hb-surface-subtle); font-weight: 700;">
                                 <td colspan="3" class="hb-text-right" style="padding: 12px 16px;">TOTAL REVENUE</td>
-                                <td class="hb-text-right hb-num" style="padding: 12px 16px; color: var(--hb-emerald-text);">{{ $r['total_income'] }}</td>
+                                <td class="hb-text-right hb-num" style="padding: 12px 16px; color: var(--hb-emerald-text);">{{ \App\Support\Rounding::formatMoney($r['total_income']) }}</td>
                             </tr>
                         </tfoot>
                     @endif
@@ -115,7 +115,7 @@
                     <h3 class="hb-panel-title">Cost of Goods Sold &amp; Operating Expenses</h3>
                     <p class="hb-panel-sub">All posted COGS (5xxx) and operating expense accounts (6xxx)</p>
                 </div>
-                <span class="hb-pill hb-tone-crimson hb-num">ETB {{ $r['total_expenses'] }}</span>
+                <span class="hb-pill hb-tone-crimson hb-num">ETB {{ \App\Support\Rounding::formatMoney($r['total_expenses']) }}</span>
             </div>
 
             <div class="hb-table-wrap">
@@ -135,7 +135,7 @@
                                 <td class="hb-mono" style="font-weight: 700;">{{ $row['code'] }}</td>
                                 <td style="font-weight: 600;">{{ $row['name'] }}</td>
                                 <td class="hb-text-right hb-num" style="color: var(--hb-ink-muted);">{{ $pct }}</td>
-                                <td class="hb-text-right hb-num" style="font-weight: 600; color: var(--hb-crimson-text);">{{ $row['amount'] }}</td>
+                                <td class="hb-text-right hb-num" style="font-weight: 600; color: var(--hb-crimson-text);">{{ \App\Support\Rounding::formatMoney($row['amount']) }}</td>
                             </tr>
                         @empty
                             <tr>
@@ -147,7 +147,7 @@
                         <tfoot>
                             <tr style="background: var(--hb-surface-subtle); font-weight: 700;">
                                 <td colspan="3" class="hb-text-right" style="padding: 12px 16px;">TOTAL COGS &amp; EXPENSES</td>
-                                <td class="hb-text-right hb-num" style="padding: 12px 16px; color: var(--hb-crimson-text);">{{ $r['total_expenses'] }}</td>
+                                <td class="hb-text-right hb-num" style="padding: 12px 16px; color: var(--hb-crimson-text);">{{ \App\Support\Rounding::formatMoney($r['total_expenses']) }}</td>
                             </tr>
                         </tfoot>
                     @endif
@@ -162,7 +162,7 @@
                 <div style="font-size: 1.05rem; font-weight: 700; color: var(--hb-ink);">Net Profit / (Loss)</div>
             </div>
             <div class="hb-num" style="font-size: 1.5rem; font-weight: 800; color: {{ $netProfitFloat >= 0 ? 'var(--hb-emerald-text)' : 'var(--hb-crimson-text)' }};">
-                ETB {{ $r['net_profit'] }}
+                ETB {{ \App\Support\Rounding::formatMoney($r['net_profit']) }}
             </div>
         </div>
     </div>

@@ -33,7 +33,7 @@
                 @forelse ($summary['fuel_logs'] as $log)
                     <li class="flex justify-between border-b pb-1">
                         <span>{{ $log->date }} · {{ $log->station }} ({{ $log->litres }} L)</span>
-                        <span class="font-semibold">ETB {{ $log->total }}</span>
+                        <span class="font-semibold">ETB {{ \App\Support\Rounding::formatMoney($log->total) }}</span>
                     </li>
                 @empty
                     <li class="text-gray-500">No fuel logs recorded.</li>
@@ -48,7 +48,7 @@
                     @forelse ($summary['work_orders'] as $wo)
                         <div class="flex justify-between border-b py-1">
                             <span>{{ $wo->wo_no }} ({{ $wo->type }})</span>
-                            <span>{{ $wo->status }} · ETB {{ $wo->total_cost }}</span>
+                            <span>{{ $wo->status }} · ETB {{ \App\Support\Rounding::formatMoney($wo->total_cost) }}</span>
                         </div>
                     @empty
                         <p class="text-gray-500">No work orders.</p>
@@ -59,7 +59,7 @@
                     @forelse ($summary['incidents'] as $inc)
                         <div class="flex justify-between border-b py-1">
                             <span>{{ $inc->occurred_at?->toDateString() }} · {{ $inc->type }}</span>
-                            <span>ETB {{ $inc->estimated_loss }}</span>
+                            <span>ETB {{ \App\Support\Rounding::formatMoney($inc->estimated_loss) }}</span>
                         </div>
                     @empty
                         <p class="text-gray-500">No incidents recorded.</p>

@@ -34,7 +34,7 @@
                     </span>
                 </div>
                 <div class="hb-kpi-value hb-num" style="font-size: 1.15rem;">
-                    Dr {{ $r['trial_balance']['total_debit'] }} / Cr {{ $r['trial_balance']['total_credit'] }}
+                    Dr {{ \App\Support\Rounding::formatMoney($r['trial_balance']['total_debit']) }} / Cr {{ \App\Support\Rounding::formatMoney($r['trial_balance']['total_credit']) }}
                 </div>
                 <div class="hb-kpi-sub" style="color: var(--hb-crimson); font-weight: 600;">
                     Open detailed Trial Balance &amp; Export →
@@ -49,7 +49,7 @@
                     </span>
                 </div>
                 <div class="hb-kpi-value hb-num" style="font-size: 1.15rem;">
-                    Net Profit: ETB {{ $r['income_statement']['net_profit'] }}
+                    Net Profit: ETB {{ \App\Support\Rounding::formatMoney($r['income_statement']['net_profit']) }}
                 </div>
                 <div class="hb-kpi-sub" style="color: var(--hb-crimson); font-weight: 600;">
                     Open detailed P&amp;L &amp; Export →
@@ -64,7 +64,7 @@
                     </span>
                 </div>
                 <div class="hb-kpi-value hb-num" style="font-size: 1.15rem;">
-                    Assets {{ $r['balance_sheet']['total_assets'] }} / L+E {{ $r['balance_sheet']['liabilities_and_equity'] }}
+                    Assets {{ \App\Support\Rounding::formatMoney($r['balance_sheet']['total_assets']) }} / L+E {{ \App\Support\Rounding::formatMoney($r['balance_sheet']['liabilities_and_equity']) }}
                 </div>
                 <div class="hb-kpi-sub" style="color: var(--hb-crimson); font-weight: 600;">
                     Open detailed Balance Sheet &amp; Export →
@@ -95,27 +95,27 @@
                         <tr>
                             <td style="font-weight: 600;">Output VAT (15%)</td>
                             <td style="color: var(--hb-ink-secondary);">VAT collected on posted sales invoices (Account 2100)</td>
-                            <td class="hb-text-right hb-num" style="font-weight: 600;">{{ $r['tax']['output_vat'] }}</td>
+                            <td class="hb-text-right hb-num" style="font-weight: 600;">{{ \App\Support\Rounding::formatMoney($r['tax']['output_vat']) }}</td>
                         </tr>
                         <tr>
                             <td style="font-weight: 600;">Input VAT (15%)</td>
                             <td style="color: var(--hb-ink-secondary);">Recoverable VAT on supplier invoices (Account 1300)</td>
-                            <td class="hb-text-right hb-num" style="font-weight: 600;">{{ $r['tax']['input_vat'] }}</td>
+                            <td class="hb-text-right hb-num" style="font-weight: 600;">{{ \App\Support\Rounding::formatMoney($r['tax']['input_vat']) }}</td>
                         </tr>
                         <tr style="background: var(--hb-surface-subtle);">
                             <td style="font-weight: 700;">Net VAT Payable</td>
                             <td style="color: var(--hb-ink-secondary);">Output VAT minus Input VAT</td>
-                            <td class="hb-text-right hb-num" style="font-weight: 700; color: var(--hb-crimson-text);">{{ $r['tax']['net_vat_payable'] }}</td>
+                            <td class="hb-text-right hb-num" style="font-weight: 700; color: var(--hb-crimson-text);">{{ \App\Support\Rounding::formatMoney($r['tax']['net_vat_payable']) }}</td>
                         </tr>
                         <tr>
                             <td style="font-weight: 600;">Withholding Tax Payable</td>
                             <td style="color: var(--hb-ink-secondary);">Withholding tax withheld on supplier payments (Account 2110)</td>
-                            <td class="hb-text-right hb-num" style="font-weight: 600;">{{ $r['tax']['withholding_payable'] }}</td>
+                            <td class="hb-text-right hb-num" style="font-weight: 600;">{{ \App\Support\Rounding::formatMoney($r['tax']['withholding_payable']) }}</td>
                         </tr>
                         <tr>
                             <td style="font-weight: 600;">Excise Cost</td>
                             <td style="color: var(--hb-ink-secondary);">Soft drinks (B) &amp; carbonated water (C) excise included in cost</td>
-                            <td class="hb-text-right hb-num" style="font-weight: 600;">{{ $r['tax']['excise_cost'] }}</td>
+                            <td class="hb-text-right hb-num" style="font-weight: 600;">{{ \App\Support\Rounding::formatMoney($r['tax']['excise_cost']) }}</td>
                         </tr>
                     </tbody>
                 </table>

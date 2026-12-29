@@ -60,13 +60,19 @@
                             @forelse ($result->rows as $row)
                                 <tr>
                                     @foreach ($result->columns as $col)
-                                        <td>
+                                        @php($rawVal = $row[$col->key] ?? '')
+                                        @php($displayVal = match ($col->type) {
+                                            'money' => is_numeric($rawVal) ? \App\Support\Rounding::formatMoney($rawVal) : $rawVal,
+                                            'integer', 'number' => is_numeric($rawVal) ? \App\Support\Rounding::formatInt($rawVal) : $rawVal,
+                                            default => $rawVal,
+                                        })
+                                        <td class="{{ in_array($col->type, ['money', 'integer', 'number', 'percent'], true) ? 'hb-num' : '' }}">
                                             @if ($col->drillDownRoute !== null && isset($row['drill_down_url']))
                                                 <a href="{{ $row['drill_down_url'] }}" style="color: var(--hb-crimson); text-decoration: underline; font-weight: 600;">
-                                                    {{ $row[$col->key] ?? '' }}
+                                                    {{ $displayVal }}
                                                 </a>
                                             @else
-                                                {{ $row[$col->key] ?? '' }}
+                                                {{ $displayVal }}
                                             @endif
                                         </td>
                                     @endforeach
@@ -83,9 +89,15 @@
                             <tfoot>
                                 <tr style="background: var(--hb-surface-subtle); font-weight: 700;">
                                     @foreach ($result->columns as $idx => $col)
-                                        <td style="padding: 12px 16px;">
-                                            @if (array_key_exists($col->key, $result->summary))
-                                                {{ $result->summary[$col->key] }}
+                                        @php($sumRaw = $result->summary[$col->key] ?? null)
+                                        @php($sumDisplay = $sumRaw !== null ? match ($col->type) {
+                                            'money' => is_numeric($sumRaw) ? \App\Support\Rounding::formatMoney($sumRaw) : $sumRaw,
+                                            'integer', 'number' => is_numeric($sumRaw) ? \App\Support\Rounding::formatInt($sumRaw) : $sumRaw,
+                                            default => $sumRaw,
+                                        } : null)
+                                        <td style="padding: 12px 16px;" class="{{ in_array($col->type, ['money', 'integer', 'number', 'percent'], true) ? 'hb-num' : '' }}">
+                                            @if ($sumDisplay !== null)
+                                                {{ $sumDisplay }}
                                             @elseif ($idx === 0)
                                                 TOTAL
                                             @endif
