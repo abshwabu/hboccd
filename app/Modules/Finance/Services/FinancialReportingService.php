@@ -130,18 +130,31 @@ class FinancialReportingService implements FinancialReportingServiceContract
         $income = BigDecimal::of('0.00');
         $expenses = BigDecimal::of('0.00');
 
+        $assetAccounts = [];
+        $liabilityAccounts = [];
+        $equityAccounts = [];
+
         foreach ($tb['accounts'] as $acct) {
             $dr = BigDecimal::of($acct['debit']);
             $cr = BigDecimal::of($acct['credit']);
 
-            match ($acct['type']) {
-                Account::TYPE_ASSET => $assets = $assets->plus($dr->minus($cr)),
-                Account::TYPE_LIABILITY => $liabilities = $liabilities->plus($cr->minus($dr)),
-                Account::TYPE_EQUITY => $equity = $equity->plus($cr->minus($dr)),
-                Account::TYPE_INCOME => $income = $income->plus($cr->minus($dr)),
-                Account::TYPE_EXPENSE => $expenses = $expenses->plus($dr->minus($cr)),
-                default => null,
-            };
+            if ($acct['type'] === Account::TYPE_ASSET) {
+                $amt = Rounding::money($dr->minus($cr));
+                $assets = $assets->plus($amt);
+                $assetAccounts[] = ['code' => $acct['code'], 'name' => $acct['name'], 'amount' => (string) $amt];
+            } elseif ($acct['type'] === Account::TYPE_LIABILITY) {
+                $amt = Rounding::money($cr->minus($dr));
+                $liabilities = $liabilities->plus($amt);
+                $liabilityAccounts[] = ['code' => $acct['code'], 'name' => $acct['name'], 'amount' => (string) $amt];
+            } elseif ($acct['type'] === Account::TYPE_EQUITY) {
+                $amt = Rounding::money($cr->minus($dr));
+                $equity = $equity->plus($amt);
+                $equityAccounts[] = ['code' => $acct['code'], 'name' => $acct['name'], 'amount' => (string) $amt];
+            } elseif ($acct['type'] === Account::TYPE_INCOME) {
+                $income = $income->plus($cr->minus($dr));
+            } elseif ($acct['type'] === Account::TYPE_EXPENSE) {
+                $expenses = $expenses->plus($dr->minus($cr));
+            }
         }
 
         $assets = Rounding::money($assets);
@@ -159,6 +172,9 @@ class FinancialReportingService implements FinancialReportingServiceContract
             'current_earnings' => (string) $currentEarnings,
             'liabilities_and_equity' => (string) $liabilitiesAndEquity,
             'balanced' => $assets->compareTo($liabilitiesAndEquity) === 0,
+            'assets' => $assetAccounts,
+            'liabilities' => $liabilityAccounts,
+            'equity' => $equityAccounts,
         ];
     }
 

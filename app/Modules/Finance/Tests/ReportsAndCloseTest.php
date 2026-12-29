@@ -9,6 +9,9 @@ use App\Modules\Core\Models\Branch;
 use App\Modules\Finance\Contracts\AutoPostingServiceContract;
 use App\Modules\Finance\Contracts\FinancialReportingServiceContract;
 use App\Modules\Finance\Database\Seeders\ChartOfAccountsSeeder;
+use App\Modules\Finance\Filament\Pages\BalanceSheetPage;
+use App\Modules\Finance\Filament\Pages\IncomeStatementPage;
+use App\Modules\Finance\Filament\Pages\TrialBalancePage;
 use App\Modules\Finance\Models\FiscalPeriod;
 use App\Modules\Finance\Models\MonthEndClose;
 use App\Modules\Finance\Services\OperationalAutoPostingSyncService;
@@ -202,4 +205,28 @@ test('OperationalAutoPostingSyncService syncs posted sales, supplier invoices, a
     expect($tax['net_vat_payable'])->toBe('1500.00');
     expect($tax['withholding_payable'])->toBe('300.00');
     expect($tax['excise_cost'])->toBe('1000.00');
+
+    // Verify all 3 dedicated statement pages render & export CSV and PDF cleanly
+    $this->actingAs($this->gm);
+    app(BranchContextContract::class)->setBranch($this->sha->id);
+
+    $this->get('/admin/trial-balance')->assertSuccessful()->assertSee('Sales — Full Goods');
+    $this->get('/admin/income-statement')->assertSuccessful()->assertSee('20000.00');
+    $this->get('/admin/balance-sheet')->assertSuccessful()->assertSee('Cash on Hand');
+
+    $tbPage = new TrialBalancePage;
+    $tbPage->asOfDate = '2026-12-31';
+    expect($tbPage->exportCsv()->getStatusCode())->toBe(200);
+    expect($tbPage->exportPdf()->getStatusCode())->toBe(200);
+
+    $plPage = new IncomeStatementPage;
+    $plPage->fromDate = '2026-12-01';
+    $plPage->toDate = '2026-12-31';
+    expect($plPage->exportCsv()->getStatusCode())->toBe(200);
+    expect($plPage->exportPdf()->getStatusCode())->toBe(200);
+
+    $bsPage = new BalanceSheetPage;
+    $bsPage->asOfDate = '2026-12-31';
+    expect($bsPage->exportCsv()->getStatusCode())->toBe(200);
+    expect($bsPage->exportPdf()->getStatusCode())->toBe(200);
 });

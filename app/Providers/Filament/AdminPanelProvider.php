@@ -12,9 +12,12 @@ use App\Modules\Credit\Filament\Pages\CollectionsAndChequesPage;
 use App\Modules\Credit\Filament\Pages\CustomerReturnsPage;
 use App\Modules\Credit\Filament\Pages\PromotionsManagerPage;
 use App\Modules\Finance\Filament\Pages\AccountMappingsPage;
+use App\Modules\Finance\Filament\Pages\BalanceSheetPage;
 use App\Modules\Finance\Filament\Pages\BankStatementPage;
 use App\Modules\Finance\Filament\Pages\FinancialStatementsPage;
+use App\Modules\Finance\Filament\Pages\IncomeStatementPage;
 use App\Modules\Finance\Filament\Pages\OperatingExpensesPage;
+use App\Modules\Finance\Filament\Pages\TrialBalancePage;
 use App\Modules\Fleet\Filament\Pages\FleetCostDashboardPage;
 use App\Modules\Fleet\Filament\Pages\FleetOperationsPage;
 use App\Modules\Hr\Filament\Pages\HrDashboardPage;
@@ -114,6 +117,9 @@ class AdminPanelProvider extends PanelProvider
                 AccountMappingsPage::class,
                 BankStatementPage::class,
                 FinancialStatementsPage::class,
+                TrialBalancePage::class,
+                IncomeStatementPage::class,
+                BalanceSheetPage::class,
                 OperatingExpensesPage::class,
                 HrDashboardPage::class,
                 FleetOperationsPage::class,

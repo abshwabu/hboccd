@@ -1,34 +1,125 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm flex flex-wrap items-center gap-4 text-sm">
-            <label class="flex items-center gap-2 font-medium">
-                <input type="checkbox" wire:model.live="consolidated" class="rounded border-gray-300" />
-                Consolidated (All Branches)
-            </label>
-            <input type="date" wire:model.live="fromDate" class="rounded-lg border-gray-300 text-xs" />
-            <input type="date" wire:model.live="toDate" class="rounded-lg border-gray-300 text-xs" />
+    @php($r = $this->reports)
+
+    <div class="hb-page">
+        {{-- Filter Toolbar --}}
+        <div class="hb-toolbar">
+            <div class="hb-toolbar-meta">
+                <h2 class="hb-toolbar-title">Financial Statements &amp; Ethiopian Tax Summary</h2>
+                <p class="hb-toolbar-sub">Open any statement below for the full account-by-account breakdown and CSV / PDF export</p>
+            </div>
+            <div class="hb-toolbar-controls">
+                <label class="hb-field" style="cursor: pointer;">
+                    <input type="checkbox" wire:model.live="consolidated" class="rounded" />
+                    <span>Consolidated (All Branches)</span>
+                </label>
+                <div class="hb-field">
+                    <label for="fin-from">From</label>
+                    <input id="fin-from" type="date" wire:model.live="fromDate" class="hb-input hb-num" />
+                </div>
+                <div class="hb-field">
+                    <label for="fin-to">To</label>
+                    <input id="fin-to" type="date" wire:model.live="toDate" class="hb-input hb-num" />
+                </div>
+            </div>
         </div>
 
-        @php($r = $this->reports)
-        <div class="grid gap-4 sm:grid-cols-3 text-sm">
-            <div class="rounded-xl border bg-white p-4">
-                <p class="text-xs text-gray-500">Trial Balance</p>
-                <p class="font-bold">Dr {{ $r['trial_balance']['total_debit'] }} / Cr {{ $r['trial_balance']['total_credit'] }}</p>
-            </div>
-            <div class="rounded-xl border bg-white p-4">
-                <p class="text-xs text-gray-500">Net Profit ({{ $fromDate }} to {{ $toDate }})</p>
-                <p class="font-bold">{{ $r['income_statement']['net_profit'] }} ETB</p>
-            </div>
-            <div class="rounded-xl border bg-white p-4">
-                <p class="text-xs text-gray-500">Balance Sheet</p>
-                <p class="font-bold">Assets {{ $r['balance_sheet']['total_assets'] }} / L+E {{ $r['balance_sheet']['liabilities_and_equity'] }}</p>
-            </div>
+        {{-- 3 Clickable Statement Cards --}}
+        <div class="hb-grid-3">
+            <a href="{{ \App\Modules\Finance\Filament\Pages\TrialBalancePage::getUrl() }}" class="hb-kpi" style="text-decoration: none;">
+                <div class="hb-kpi-head">
+                    <span class="hb-kpi-label">Trial Balance</span>
+                    <span class="hb-icon-box hb-tone-blue">
+                        <x-filament::icon icon="heroicon-o-scale" />
+                    </span>
+                </div>
+                <div class="hb-kpi-value hb-num" style="font-size: 1.15rem;">
+                    Dr {{ $r['trial_balance']['total_debit'] }} / Cr {{ $r['trial_balance']['total_credit'] }}
+                </div>
+                <div class="hb-kpi-sub" style="color: var(--hb-crimson); font-weight: 600;">
+                    Open detailed Trial Balance &amp; Export →
+                </div>
+            </a>
+
+            <a href="{{ \App\Modules\Finance\Filament\Pages\IncomeStatementPage::getUrl() }}" class="hb-kpi" style="text-decoration: none;">
+                <div class="hb-kpi-head">
+                    <span class="hb-kpi-label">Income Statement (P&amp;L)</span>
+                    <span class="hb-icon-box hb-tone-emerald">
+                        <x-filament::icon icon="heroicon-o-presentation-chart-line" />
+                    </span>
+                </div>
+                <div class="hb-kpi-value hb-num" style="font-size: 1.15rem;">
+                    Net Profit: ETB {{ $r['income_statement']['net_profit'] }}
+                </div>
+                <div class="hb-kpi-sub" style="color: var(--hb-crimson); font-weight: 600;">
+                    Open detailed P&amp;L &amp; Export →
+                </div>
+            </a>
+
+            <a href="{{ \App\Modules\Finance\Filament\Pages\BalanceSheetPage::getUrl() }}" class="hb-kpi" style="text-decoration: none;">
+                <div class="hb-kpi-head">
+                    <span class="hb-kpi-label">Balance Sheet</span>
+                    <span class="hb-icon-box hb-tone-slate">
+                        <x-filament::icon icon="heroicon-o-building-office-2" />
+                    </span>
+                </div>
+                <div class="hb-kpi-value hb-num" style="font-size: 1.15rem;">
+                    Assets {{ $r['balance_sheet']['total_assets'] }} / L+E {{ $r['balance_sheet']['liabilities_and_equity'] }}
+                </div>
+                <div class="hb-kpi-sub" style="color: var(--hb-crimson); font-weight: 600;">
+                    Open detailed Balance Sheet &amp; Export →
+                </div>
+            </a>
         </div>
 
-        <div class="rounded-xl border bg-white p-4 text-xs space-y-1">
-            <h2 class="text-sm font-bold text-gray-900">Ethiopian Tax Reports (Reports Only — No Filing)</h2>
-            <p>Output VAT: <strong>{{ $r['tax']['output_vat'] }}</strong> | Input VAT: <strong>{{ $r['tax']['input_vat'] }}</strong> | Net VAT Payable: <strong>{{ $r['tax']['net_vat_payable'] }}</strong> ETB</p>
-            <p>Withholding Tax Payable: <strong>{{ $r['tax']['withholding_payable'] }}</strong> ETB | Excise Cost: <strong>{{ $r['tax']['excise_cost'] }}</strong> ETB</p>
+        {{-- Ethiopian Tax Reports Panel --}}
+        <div class="hb-panel">
+            <div class="hb-panel-header">
+                <div>
+                    <h3 class="hb-panel-title">Ethiopian Tax Reports (Reports Only — No Filing)</h3>
+                    <p class="hb-panel-sub">VAT, Withholding Tax (3%), and Excise Cost summary from {{ $fromDate }} to {{ $toDate }}</p>
+                </div>
+                <span class="hb-pill hb-tone-slate hb-num">{{ $fromDate }} → {{ $toDate }}</span>
+            </div>
+
+            <div class="hb-table-wrap">
+                <table class="hb-table">
+                    <thead>
+                        <tr>
+                            <th>Tax Category</th>
+                            <th>Description</th>
+                            <th class="hb-text-right">Amount (ETB)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="font-weight: 600;">Output VAT (15%)</td>
+                            <td style="color: var(--hb-ink-secondary);">VAT collected on posted sales invoices (Account 2100)</td>
+                            <td class="hb-text-right hb-num" style="font-weight: 600;">{{ $r['tax']['output_vat'] }}</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">Input VAT (15%)</td>
+                            <td style="color: var(--hb-ink-secondary);">Recoverable VAT on supplier invoices (Account 1300)</td>
+                            <td class="hb-text-right hb-num" style="font-weight: 600;">{{ $r['tax']['input_vat'] }}</td>
+                        </tr>
+                        <tr style="background: var(--hb-surface-subtle);">
+                            <td style="font-weight: 700;">Net VAT Payable</td>
+                            <td style="color: var(--hb-ink-secondary);">Output VAT minus Input VAT</td>
+                            <td class="hb-text-right hb-num" style="font-weight: 700; color: var(--hb-crimson-text);">{{ $r['tax']['net_vat_payable'] }}</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">Withholding Tax Payable</td>
+                            <td style="color: var(--hb-ink-secondary);">Withholding tax withheld on supplier payments (Account 2110)</td>
+                            <td class="hb-text-right hb-num" style="font-weight: 600;">{{ $r['tax']['withholding_payable'] }}</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600;">Excise Cost</td>
+                            <td style="color: var(--hb-ink-secondary);">Soft drinks (B) &amp; carbonated water (C) excise included in cost</td>
+                            <td class="hb-text-right hb-num" style="font-weight: 600;">{{ $r['tax']['excise_cost'] }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </x-filament-panels::page>
