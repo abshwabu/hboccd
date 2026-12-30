@@ -9,6 +9,7 @@ use App\Support\Concerns\Auditable;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -50,7 +51,7 @@ use Spatie\Permission\Traits\HasRoles;
     'two_factor_confirmed_at',
 ])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret'])]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasAvatar
 {
     /** @use HasFactory<UserFactory> */
     use Auditable, HasApiTokens, HasFactory, HasRoles, Notifiable;
@@ -74,6 +75,35 @@ class User extends Authenticatable implements FilamentUser
     public function canAccessPanel(Panel $panel): bool
     {
         return (bool) $this->is_active;
+    }
+
+    public function getFilamentAvatarUrl(): ?string
+    {
+        $palette = [
+            '#b91c1c', // Crimson
+            '#1d4ed8', // Royal Blue
+            '#047857', // Emerald
+            '#7c3aed', // Violet
+            '#b45309', // Amber
+            '#0f766e', // Teal
+            '#be185d', // Rose
+            '#4338ca', // Indigo
+            '#15803d', // Forest
+            '#c2410c', // Burnt Orange
+        ];
+
+        $name = trim((string) $this->name);
+        $initial = $name !== '' ? mb_strtoupper(mb_substr($name, 0, 1)) : 'U';
+        $seed = ($this->id ?? 0) + crc32($name);
+        $bg = $palette[abs($seed) % count($palette)];
+
+        $svg = sprintf(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="%s"/><text x="50%%" y="53%%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="system-ui,-apple-system,sans-serif" font-size="28" font-weight="700">%s</text></svg>',
+            $bg,
+            htmlspecialchars($initial, ENT_QUOTES | ENT_XML1, 'UTF-8'),
+        );
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
 
     /**

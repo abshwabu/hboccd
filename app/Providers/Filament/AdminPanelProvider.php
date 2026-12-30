@@ -27,6 +27,7 @@ use App\Modules\Hr\Filament\Pages\PayrollPage;
 use App\Modules\Reporting\Filament\Pages\OwnerDashboardPage;
 use App\Modules\Reporting\Filament\Pages\ReportViewerPage;
 use App\Modules\Van\Filament\Pages\VanSettlementPage;
+use App\Modules\Warehouse\Filament\Pages\WarehouseProductsPage;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -91,7 +92,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->globalSearch(false)
             ->databaseNotifications()
-            ->databaseNotificationsPolling('10s')
+            ->databaseNotificationsPolling('4s')
             ->sidebarCollapsibleOnDesktop()
             ->navigationGroups(array_map(
                 static fn (string $label): NavigationGroup => NavigationGroup::make($label),
@@ -132,6 +133,7 @@ class AdminPanelProvider extends PanelProvider
                 FleetCostDashboardPage::class,
                 OwnerDashboardPage::class,
                 ReportViewerPage::class,
+                WarehouseProductsPage::class,
             ])
             ->widgets([
                 Widgets\AccountWidget::class,
